@@ -223,7 +223,7 @@ function lock(quiet){const p=S.cur;let top=false;
  else{S.combo=0;if(!quiet&&!p.pw)sfx('lock')}
  spawn();ui()}
 /* points for 1-4 rows at once, times level; back-to-back clears add a combo bonus */
-const PTS=[0,100,300,700,1500],NAMES=['','','Double!','Triple!','Quad!'];
+const PTS=[0,100,300,500,800],NAMES=['','','Double!','Triple!','Quad!'];
 function runPower(t,x,y){let n=0,rows=0;const lv=S.level,clr=(i,j)=>{if(j>=0&&j<H&&i>=0&&i<W&&S.grid[j][i]){S.grid[j][i]=0;n++;burstAt(i,j,3)}};
  if(t==='bomb'){for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)clr(x+i,y+j);fx.flash=.6;fx.shake=10}
  if(t==='drill'){for(let j=y;j<H;j++)clr(x,j);fx.shake=4}
