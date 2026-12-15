@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Reef Drop</title>
+<meta name="claude:search" content="Reef Drop is a falling-block puzzle game for phones: shapes made of four glowing stones fall through a well, and the player moves, rotates and drops them to fill rows that then clear. It plays with swipes and taps or a compact side pad of buttons, has synthesized music and sound effects, and a settings screen with six background themes (reef, sunset, space, forest, candy, midnight). A block-stacking arcade game in the style of classic line-clear puzzlers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--b1:#0a5470;--b2:#04283a;--b3:#021823;--ink:#e8fbff;--dim:#8fc7d6;--acc:#ff7a59;--acc-ink:#2a0d05;--btn:#0c4d66;--glass:rgba(255,255,255,.08);--frame:#0e6a8a;--veil:rgba(2,24,35,.78)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:linear-gradient(var(--b1),var(--b2) 45%,var(--b3));color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+ padding:env(safe-area-inset-top,0) max(10px,env(safe-area-inset-right,0)) env(safe-area-inset-bottom,0) max(10px,env(safe-area-inset-left,0))}
+#app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:6px;padding-block:8px;position:relative}
+header{display:flex;align-items:center;gap:6px}
+h1{font-size:clamp(22px,6vw,28px);line-height:1.05;margin:0;font-weight:700;flex:1}
+.stat{background:var(--glass);border-radius:10px;padding:2px 8px;text-align:center;min-width:50px}
+.stat b{display:block;font-size:18px;line-height:1.15}
+.stat span,.box{font-size:13px;color:var(--dim)}
+main{flex:1;display:flex;gap:8px;min-height:0}
+main.left{flex-direction:row-reverse}
+#well{flex:1;display:flex;justify-content:center;align-items:center;min-height:0;position:relative}
+canvas#board{border-radius:12px;box-shadow:0 0 0 3px var(--frame),0 10px 36px rgba(0,0,0,.45)}
+aside{width:clamp(78px,21vw,96px);display:flex;flex-direction:column;gap:6px}
+.box{background:var(--glass);border-radius:10px;padding:4px;text-align:center}
+.box canvas{width:100%;aspect-ratio:1;display:block}
+.box b{color:var(--ink);font-size:17px}
+.pad{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto}
+button{font:inherit;font-weight:700;color:var(--ink);background:var(--btn);border:0;border-radius:12px;min-height:44px;min-width:44px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25);touch-action:none;display:grid;place-items:center;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:none}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.hot{background:var(--acc);color:var(--acc-ink)}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.pad .wide{grid-column:span 2;font-size:15px}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--veil);border-radius:12px;text-align:center;padding:20px}
+#overlay[hidden],#settings[hidden]{display:none}
+#overlay h2{font-size:clamp(30px,9vw,44px);line-height:1.05;margin:0 0 8px}
+#overlay p{margin:0 0 16px;color:var(--dim);max-width:28ch}
+#overlay button{padding:0 28px;font-size:20px;margin-inline:auto}
+#settings{position:absolute;inset:0;z-index:5;background:var(--veil);display:flex;align-items:flex-end;justify-content:center;padding:8px 0}
+.sheet{background:var(--b2);border-radius:18px;width:100%;max-height:100%;overflow-y:auto;padding:16px;box-shadow:0 -6px 30px rgba(0,0,0,.4);touch-action:pan-y}
+.sheet .top{display:flex;align-items:center;justify-content:space-between}
+.sheet h2{margin:0;font-size:28px;line-height:1.05}
+.sheet .top button{padding:0 18px}
+.sheet h3{margin:16px 0 8px;font-size:16px;color:var(--dim);font-weight:500}
+.themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.themes button{height:74px;align-content:end;justify-items:start;padding:8px;font-size:14px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);border:3px solid transparent}
+.themes button[aria-pressed=true]{border-color:var(--acc)}
+.dots{display:flex;gap:3px;margin-bottom:4px}.dots i{width:10px;height:10px;border-radius:3px}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
+.tg input[type=checkbox]{appearance:none;width:52px;height:30px;border-radius:30px;background:var(--glass);position:relative;cursor:pointer;margin:0;flex:none;box-shadow:inset 0 0 0 2px var(--dim)}
+.tg input[type=checkbox]::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--dim);transition:left .15s}
+.tg input:checked{background:var(--acc);box-shadow:none}.tg input:checked::after{left:26px;background:#fff}
+.tg input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--acc);height:30px;touch-action:pan-x}
+.seg{display:flex;gap:4px;background:var(--glass);border-radius:12px;padding:3px}
+.seg button{min-height:38px;padding:0 14px;background:transparent;box-shadow:none;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+#restart{width:100%;margin-top:16px;font-size:17px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1>Reef Drop</h1>
+  <div class="stat"><b id="score">0</b><span>score</span></div>
+  <div class="stat"><b id="level">1</b><span>level</span></div>
+  <button id="bP" aria-label="Pause"><svg class="i" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+  <button id="bS" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+ </header>
+ <main id="main">
+  <div id="well">
+   <canvas id="board"></canvas>
+   <div id="overlay"><div>
+    <h2 id="otitle">Reef Drop</h2>
+    <p id="otext">Fill a whole row to clear it. Swipe to move, tap to turn, flick down to drop, swipe up to hold.</p>
+    <button id="go" class="hot">Play</button>
+   </div></div>
+  </div>
+  <aside>
+   <div class="box">Next<canvas id="next" width="80" height="80"></canvas></div>
+   <div class="box">Hold<canvas id="hold" width="80" height="80"></canvas></div>
+   <div class="box"><b id="lines">0</b> rows<br><b id="best">0</b> best</div>
+   <div class="pad">
+    <button id="bL" aria-label="Move left"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="bR" aria-label="Move right"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="bD" aria-label="Soft drop"><svg class="i" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+    <button id="bT" aria-label="Rotate" class="hot"><svg class="i" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-4.9M19 4v4h-4"/></svg></button>
+    <button id="bHold" aria-label="Hold piece" style="font-size:14px">Hold</button>
+    <button id="bH" aria-label="Hard drop"><svg class="i" viewBox="0 0 24 24"><path d="M6 5l6 6 6-6M6 11l6 6 6-6M5 21h14"/></svg></button>
+   </div>
+  </aside>
+ </main>
+ <div id="settings" hidden><div class="sheet" role="dialog" aria-label="Settings">
+  <div class="top"><h2>Settings</h2><button id="close" class="hot">Done</button></div>
+  <h3>Theme</h3>
+  <div class="themes" id="themes"></div>
+  <h3>Sound</h3>
+  <label class="tg"><span>Music</span><input type="checkbox" id="sMusic"></label>
+  <input type="range" id="sMvol" min="0" max="1" step="0.05" aria-label="Music volume">
+  <label class="tg"><span>Sound effects</span><input type="checkbox" id="sSfx"></label>
+  <input type="range" id="sSvol" min="0" max="1" step="0.05" aria-label="Sound effects volume">
+  <h3>Play</h3>
+  <label class="tg"><span>Vibration</span><input type="checkbox" id="sVib"></label>
+  <label class="tg"><span>Ghost piece (landing outline)</span><input type="checkbox" id="sGhost"></label>
+  <div class="tg"><span>Controls side</span><div class="seg" id="side"><button data-v="left">Left</button><button data-v="right">Right</button></div></div>
+  <button id="restart">New game</button>
+ </div></div>
+</div>
+<script>
+{
+const W=10,H=20;
+const SHAPES={I:[[0,1],[1,1],[2,1],[3,1]],O:[[1,0],[2,0],[1,1],[2,1]],T:[[1,0],[0,1],[1,1],[2,1]],
+ S:[[1,0],[2,0],[0,1],[1,1]],Z:[[0,0],[1,0],[1,1],[2,1]],J:[[0,0],[0,1],[1,1],[2,1]],L:[[2,0],[0,1],[1,1],[2,1]]};
+const pal=a=>Object.fromEntries('IOTSZJL'.split('').map((k,i)=>[k,a[i]]));
+const THEMES={
+ reef:{name:'Reef',scheme:'dark',bg:['#0a5470','#04283a','#021823'],well:['#0b6283','#031c29'],ink:'#e8fbff',dim:'#8fc7d6',acc:'#ff7a59',accInk:'#2a0d05',btn:'#0c4d66',frame:'#0e6a8a',veil:'rgba(2,24,35,.8)',line:'rgba(255,255,255,.05)',part:'rgba(220,250,255,.7)',style:'stone',deco:'reef',
+  p:pal(['#3fe0d0','#ffd166','#c77dff','#7bd88f','#ff6b6b','#4ea8ff','#ff9f43'])},
+ sunset:{name:'Sunset',scheme:'dark',bg:['#ff9a62','#b8406a','#3a1745'],well:['#ffb37a','#5b2150'],ink:'#fff4ec',dim:'#ffd2bd',acc:'#ffe066',accInk:'#3a1745',btn:'#7a2d5a',frame:'#ffcf8a',veil:'rgba(58,23,69,.8)',line:'rgba(255,255,255,.07)',part:'rgba(255,240,180,.9)',style:'stone',deco:'sunset',
+  p:pal(['#7ff0ff','#ffe066','#ff8fd8','#b6f06b','#ff4b5c','#8e7dff','#ff9a3c'])},
+ space:{name:'Space',scheme:'dark',bg:['#1b1446','#0b0a24','#05040f'],well:['#1d1752','#06051a'],ink:'#eef0ff',dim:'#a6a8e0',acc:'#5ef1ff',accInk:'#05040f',btn:'#2a2366',frame:'#4b3fb0',veil:'rgba(5,4,15,.82)',line:'rgba(255,255,255,.05)',part:'rgba(160,240,255,.9)',style:'stone',deco:'space',
+  p:pal(['#5ef1ff','#fff275','#d16bff','#6bff95','#ff5e8a','#5e8bff','#ffa95e'])},
+ forest:{name:'Forest',scheme:'dark',bg:['#2f6b3e','#163b24','#0b1f14'],well:['#2b5d4a','#0a1f16'],ink:'#f1ffe9',dim:'#a9d3a8',acc:'#ffd84d',accInk:'#1a2a10',btn:'#24513a',frame:'#4f8f5e',veil:'rgba(11,31,20,.82)',line:'rgba(255,255,255,.05)',part:'rgba(255,240,130,.9)',style:'stone',deco:'forest',
+  p:pal(['#9be7ff','#ffd84d','#e08cff','#a5e05a','#ff7b6b','#6fb1ff','#ffad5a'])},
+ candy:{name:'Candy',scheme:'light',bg:['#ffe3f1','#ffd0e6','#ffb8d9'],well:['#fff6fb','#ffcfe7'],ink:'#4a1036',dim:'#9a4a7a',acc:'#ff4f9a',accInk:'#fff',btn:'#ffffff',frame:'#ff8cc0',veil:'rgba(255,227,241,.85)',line:'rgba(120,20,80,.07)',part:'rgba(255,79,154,.8)',style:'stone',deco:'candy',
+  p:pal(['#4cc9f0','#ffc43d','#a970ff','#5fd68a','#ff5d8f','#5b8cff','#ff9248'])},
+ midnight:{name:'Midnight',scheme:'dark',bg:['#1c1c1c','#121212','#0a0a0a'],well:['#1e1e1e','#0e0e0e'],ink:'#f2f2f2',dim:'#a0a0a0',acc:'#ffffff',accInk:'#111',btn:'#2a2a2a',frame:'#3a3a3a',veil:'rgba(10,10,10,.85)',line:'rgba(255,255,255,.07)',part:'rgba(255,255,255,.8)',style:'flat',deco:'none',
+  p:pal(['#4dd0e1','#ffd54f','#ba68c8','#81c784','#e57373','#64b5f6','#ffb74d'])}};
+const $=id=>document.getElementById(id);
+const cv=$('board'),cx=cv.getContext('2d'),bg=document.createElement('canvas'),bx=bg.getContext('2d');
+let cell=24,S,dropT=0,last=0,parts=[],T=THEMES.reef;
+
+/* settings */
+const DEF={theme:'reef',music:true,mvol:.45,sfx:true,svol:.7,vib:true,ghost:true,side:'right'};
+let set={...DEF};try{Object.assign(set,JSON.parse(localStorage.getItem('reefdrop-settings')||'{}'))}catch(e){}
+function save(){try{localStorage.setItem('reefdrop-settings',JSON.stringify(set))}catch(e){}}
+
+/* audio */
+let AC,musG,sfxG,mNext=0,mStep=0;
+function audio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();musG=AC.createGain();sfxG=AC.createGain();musG.connect(AC.destination);sfxG.connect(AC.destination);vol()}if(AC.state==='suspended')AC.resume()}catch(e){}}
+function vol(){if(!AC)return;musG.gain.value=set.music?set.mvol*.6:0;sfxG.gain.value=set.sfx?set.svol:0}
+function tone(f,d,type,v,slide,at,dest){const t=at??AC.currentTime;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+ if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(dest||sfxG);o.start(t);o.stop(t+d+.03)}
+const hz=m=>440*2**((m-69)/12);
+const SFX={
+ move:()=>tone(240,.04,'square',.06),
+ rotate:()=>tone(520,.07,'triangle',.18,820),
+ soft:()=>tone(150,.03,'square',.04),
+ lock:()=>tone(120,.1,'triangle',.3,70),
+ hard:()=>{tone(320,.14,'sawtooth',.12,55);tone(90,.12,'triangle',.3,50)},
+ hold:()=>tone(440,.09,'sine',.22,330),
+ clear:n=>{const t=AC.currentTime;[72,76,79,84,88].slice(0,n+1).forEach((m,i)=>tone(hz(m),.16,'square',.12,0,t+i*.06))},
+ level:()=>{const t=AC.currentTime;[67,71,74,79].forEach((m,i)=>tone(hz(m),.2,'triangle',.25,0,t+i*.09))},
+ over:()=>{const t=AC.currentTime;[64,60,57,52].forEach((m,i)=>tone(hz(m),.35,'triangle',.25,0,t+i*.22))}};
+function sfx(k,a){if(set.sfx&&AC&&AC.state==='running')try{SFX[k](a)}catch(e){}}
+/* original chiptune loop: Am - F - C - G with two arpeggio figures */
+const PROG=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],PA=[0,2,1,2,0,3,1,2],PB=[3,2,1,2,0,1,2,1];
+setInterval(()=>{
+ if(!AC||!set.music||S.state!=='play'||AC.state!=='running'){mNext=0;return}
+ const e=60/(104+Math.min(S.level-1,12)*5)/2;if(!mNext||mNext<AC.currentTime)mNext=AC.currentTime+.06;
+ while(mNext<AC.currentTime+.2){const ch=PROG[(mStep>>3)%4],st=mStep%8,n=((mStep>>5)&1?PB:PA)[st];
+  tone(hz((n<3?ch[n]:ch[0]+12)+12),e*.85,'square',.07,0,mNext,musG);
+  if(st%2===0)tone(hz(ch[0]-12),e*1.8,'triangle',.22,0,mNext,musG);
+  if(st%4===2)tone(6000,.03,'square',.015,0,mNext,musG);
+  mNext+=e;mStep++}},50);
+
+/* game */
+function fresh(){return{grid:Array.from({length:H},()=>Array(W).fill(0)),bag:[],cur:null,next:null,hold:null,canHold:true,score:0,lines:0,level:1,state:'menu'}}
+function bagNext(){if(!S.bag.length){S.bag=Object.keys(SHAPES);for(let i=6;i>0;i--){const j=Math.random()*(i+1)|0;[S.bag[i],S.bag[j]]=[S.bag[j],S.bag[i]]}}return S.bag.pop()}
+function piece(k){return{k,cells:SHAPES[k].map(c=>[...c]),x:3,y:k==='I'?-1:0}}
+function fits(p,dx=0,dy=0,cells=p.cells){return cells.every(([a,b])=>{const x=p.x+a+dx,y=p.y+b+dy;return x>=0&&x<W&&y<H&&(y<0||!S.grid[y][x])})}
+function spawn(){S.cur=piece(S.next||bagNext());S.next=bagNext();S.canHold=true;if(!fits(S.cur))over()}
+function rotate(){const p=S.cur;if(p.k==='O')return;const n=p.k==='I'?4:3,r=p.cells.map(([a,b])=>[n-1-b,a]);
+ for(const k of[0,-1,1,-2,2])if(fits(p,k,0,r)){p.cells=r;p.x+=k;sfx('rotate');buzz(5);return}}
+function move(d){if(fits(S.cur,d,0)){S.cur.x+=d;sfx('move');return true}return false}
+function soft(){if(fits(S.cur,0,1)){S.cur.y++;S.score+=1;dropT=0;sfx('soft');return}lock()}
+function hard(){let n=0;while(fits(S.cur,0,1)){S.cur.y++;n++}S.score+=n*2;sfx('hard');buzz(15);lock(true)}
+function hold(){if(!S.canHold)return;const k=S.cur.k;if(S.hold)S.cur=piece(S.hold);else spawn();S.hold=k;S.canHold=false;sfx('hold')}
+function ghostY(){let d=0;while(fits(S.cur,0,d+1))d++;return S.cur.y+d}
+function lock(quiet){const p=S.cur;let top=false;
+ for(const[a,b]of p.cells){const y=p.y+b;if(y<0)top=true;else S.grid[y][p.x+a]=p.k}
+ if(top)return over();
+ let n=0;for(let y=H-1;y>=0;y--)if(S.grid[y].every(Boolean)){S.grid.splice(y,1);S.grid.unshift(Array(W).fill(0));n++;
+  for(let i=0;i<10;i++)parts.push({x:Math.random()*W,y:y+.5,r:2+Math.random()*4,v:.04+Math.random()*.06});y++}
+ if(n){const lv=S.level;S.score+=[0,100,300,500,800][n]*S.level;S.lines+=n;S.level=1+(S.lines/10|0);sfx('clear',n);buzz(30);if(S.level>lv)setTimeout(()=>sfx('level'),300)}
+ else if(!quiet)sfx('lock');
+ spawn();ui()}
+function over(){S.state='over';if(S.score>best())try{localStorage.setItem('reefdrop-best',S.score)}catch(e){}
+ sfx('over');show('Game over','You scored '+S.score+' with '+S.lines+' rows cleared.','Play again');ui();buzz(200)}
+function best(){try{return+localStorage.getItem('reefdrop-best')||0}catch(e){return 0}}
+function speed(){return Math.max(70,800*.85**(S.level-1))}
+function buzz(ms){if(set.vib)try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function show(t,p,b){$('otitle').textContent=t;$('otext').textContent=p;$('go').textContent=b;$('overlay').hidden=false}
+function start(){audio();if(S.state==='over'||!S.cur){S=fresh();spawn()}S.state='play';$('overlay').hidden=true;last=performance.now();ui()}
+function pause(){if(S.state!=='play')return;S.state='pause';show('Paused','Your stack is waiting.','Resume')}
+function ui(){$('score').textContent=S.score;$('level').textContent=S.level;$('lines').textContent=S.lines;$('best').textContent=Math.max(best(),S.score);mini($('next'),S.next);mini($('hold'),S.hold)}
+
+/* drawing */
+function shade(h,f){const n=parseInt(h.slice(1),16);const g=v=>Math.round(v*f);return`rgb(${g(n>>16)},${g(n>>8&255)},${g(n&255)})`}
+function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
+function stone(c,x,y,s,k,a=1){const col=T.p[k];c.globalAlpha=a;
+ if(T.style==='flat'){c.fillStyle=col;c.fillRect(x+1,y+1,s-2,s-2);c.fillStyle='rgba(255,255,255,.25)';c.fillRect(x+1,y+1,s-2,s*.18);c.fillStyle='rgba(0,0,0,.25)';c.fillRect(x+1,y+s*.82,s-2,s*.18-1)}
+ else{const g=c.createLinearGradient(x,y,x+s,y+s);g.addColorStop(0,'#fff');g.addColorStop(.2,col);g.addColorStop(1,shade(col,.55));
+  c.fillStyle=g;rr(c,x+1,y+1,s-2,s-2,s*.28);c.fill();c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(x+s*.34,y+s*.3,s*.16,s*.09,-.6,0,7);c.fill()}
+ c.globalAlpha=1}
+function mini(c,k){const m=c.getContext('2d');m.clearRect(0,0,80,80);if(!k)return;const s=17,cs=SHAPES[k],xs=cs.map(a=>a[0]),ys=cs.map(a=>a[1]);
+ const ox=(80-(Math.max(...xs)-Math.min(...xs)+1)*s)/2-Math.min(...xs)*s,oy=(80-(Math.max(...ys)-Math.min(...ys)+1)*s)/2-Math.min(...ys)*s;
+ cs.forEach(([a,b])=>stone(m,ox+a*s,oy+b*s,s,k,c.id==='hold'&&!S.canHold?.4:1))}
+function rnd(seed){return()=>(seed=(seed*16807)%2147483647)/2147483647}
+const DECO={
+ reef(c,w,h,s){c.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<4;i++){c.beginPath();c.moveTo(w*(.1+i*.25),0);c.lineTo(w*(.2+i*.25),0);c.lineTo(w*(.05+i*.3),h);c.lineTo(w*(i*.3-.05),h);c.fill()}
+  c.strokeStyle='#1d7a5a';c.lineWidth=s*.22;c.lineCap='round';for(const x of[.12,.7,.88]){c.beginPath();c.moveTo(w*x,h);c.bezierCurveTo(w*x-s,h-s*2,w*x+s,h-s*3,w*x,h-s*4.5);c.stroke()}
+  c.fillStyle='#0a3d52';c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=w/8)c.quadraticCurveTo(x+w/16,h-s*(.7+((x/s)%3)*.25),x+w/8,h);c.fill()},
+ sunset(c,w,h,s){const cy=h*.68,r=w*.32;const g=c.createLinearGradient(0,cy-r,0,cy+r);g.addColorStop(0,'#fff1a8');g.addColorStop(1,'#ff6f6f');c.fillStyle=g;c.globalAlpha=.55;c.beginPath();c.arc(w/2,cy,r,0,7);c.fill();c.globalAlpha=1;
+  c.fillStyle='#ffb37a';for(let i=0;i<4;i++)c.fillRect(0,cy+r*.15+i*r*.2,w,r*.06+i*1.5);
+  [['#8e3a64',.78],['#5b2150',.86]].forEach(([col,y],j)=>{c.fillStyle=col;c.beginPath();c.moveTo(0,h);c.lineTo(0,h*y);c.bezierCurveTo(w*.3,h*(y-.05+j*.03),w*.6,h*(y+.05),w,h*(y-.02));c.lineTo(w,h);c.fill()})},
+ space(c,w,h,s){const r=rnd(7);for(let i=0;i<90;i++){c.fillStyle=`rgba(255,255,255,${.3+r()*.6})`;c.beginPath();c.arc(r()*w,r()*h,r()*1.6+.3,0,7);c.fill()}
+  const px=w*.78,py=h*.84,pr=w*.2,g=c.createLinearGradient(px-pr,py-pr,px+pr,py+pr);g.addColorStop(0,'#7b5cff');g.addColorStop(1,'#20145a');c.fillStyle=g;c.beginPath();c.arc(px,py,pr,0,7);c.fill();
+  c.strokeStyle='rgba(180,200,255,.5)';c.lineWidth=3;c.beginPath();c.ellipse(px,py,pr*1.7,pr*.35,-.3,0,7);c.stroke()},
+ forest(c,w,h,s){c.fillStyle='rgba(255,250,220,.75)';c.beginPath();c.arc(w*.75,h*.12,s*1.3,0,7);c.fill();
+  const tree=(x,b,ht,col)=>{c.fillStyle=col;for(let i=0;i<3;i++){const y=b-ht*i*.28,wd=ht*(.42-i*.1);c.beginPath();c.moveTo(x-wd,y);c.lineTo(x,y-ht*.5);c.lineTo(x+wd,y);c.fill()}};
+  const r=rnd(3);for(let i=0;i<7;i++)tree(r()*w,h*.9,s*(4+r()*2),'#1d4a33');for(let i=0;i<6;i++)tree(r()*w,h,s*(5+r()*2),'#0f2e1f');
+  for(let i=0;i<14;i++){c.fillStyle='rgba(255,240,130,.6)';c.beginPath();c.arc(r()*w,h*.3+r()*h*.55,1.6,0,7);c.fill()}},
+ candy(c,w,h,s){const cloud=(x,y,k)=>{c.fillStyle='rgba(255,255,255,.85)';[[0,0,1],[.9,-.3,1.2],[1.9,0,.9],[1,.3,1]].forEach(([a,b,r])=>{c.beginPath();c.arc(x+a*s*k,y+b*s*k,s*k*r*.7,0,7);c.fill()})};
+  cloud(w*.1,h*.15,1);cloud(w*.55,h*.4,.8);cloud(w*.2,h*.7,1.1);
+  c.fillStyle='rgba(255,140,190,.35)';c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=s*2)c.arc(x+s,h,s,Math.PI,0);c.fill()},
+ none(){}};
+function paintBg(){const d=devicePixelRatio||1,w=W*cell,h=H*cell;bg.width=w*d;bg.height=h*d;bx.setTransform(d,0,0,d,0,0);
+ const g=bx.createLinearGradient(0,0,0,h);g.addColorStop(0,T.well[0]);g.addColorStop(1,T.well[1]);bx.fillStyle=g;bx.fillRect(0,0,w,h);
+ DECO[T.deco](bx,w,h,cell);bx.strokeStyle=T.line;bx.lineWidth=1;
+ for(let x=1;x<W;x++){bx.beginPath();bx.moveTo(x*cell,0);bx.lineTo(x*cell,h);bx.stroke()}
+ if(T.deco==='none')for(let y=1;y<H;y++){bx.beginPath();bx.moveTo(0,y*cell);bx.lineTo(w,y*cell);bx.stroke()}}
+function fit(){const w=$('well'),s=Math.floor(Math.min(w.clientWidth/W,w.clientHeight/H));cell=Math.max(10,s);const d=devicePixelRatio||1;
+ cv.width=cell*W*d;cv.height=cell*H*d;cv.style.width=cell*W+'px';cv.style.height=cell*H+'px';cx.setTransform(d,0,0,d,0,0);paintBg()}
+function draw(){const s=cell;cx.drawImage(bg,0,0,W*s,H*s);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(S.grid[y][x])stone(cx,x*s,y*s,s,S.grid[y][x]);
+ if(S.cur&&S.state!=='over'){const p=S.cur;
+  if(set.ghost){const gy=ghostY();cx.strokeStyle=T.p[p.k];cx.lineWidth=2;cx.globalAlpha=.55;p.cells.forEach(([a,b])=>{if(gy+b>=0){rr(cx,(p.x+a)*s+3,(gy+b)*s+3,s-6,s-6,s*.25);cx.stroke()}});cx.globalAlpha=1}
+  p.cells.forEach(([a,b])=>{if(p.y+b>=0)stone(cx,(p.x+a)*s,(p.y+b)*s,s,p.k)})}
+ cx.strokeStyle=T.part;cx.lineWidth=1.5;parts.forEach(b=>{cx.beginPath();cx.arc(b.x*s,b.y*s,b.r,0,7);cx.stroke()})}
+function loop(t){const dt=Math.min(t-last,100);last=t;
+ if(S.state==='play'){dropT+=dt;if(dropT>=speed()){dropT=0;if(fits(S.cur,0,1))S.cur.y++;else lock()}}
+ parts=parts.filter(b=>(b.y-=b.v*dt/16)>-1);draw();requestAnimationFrame(loop)}
+
+/* theme + settings UI */
+function applyTheme(){T=THEMES[set.theme]||THEMES.reef;const r=document.documentElement.style;
+ Object.entries({'--b1':T.bg[0],'--b2':T.bg[1],'--b3':T.bg[2],'--ink':T.ink,'--dim':T.dim,'--acc':T.acc,'--acc-ink':T.accInk,'--btn':T.btn,'--frame':T.frame,'--veil':T.veil,
+  '--glass':T.scheme==='light'?'rgba(255,255,255,.55)':'rgba(255,255,255,.08)'}).forEach(([k,v])=>r.setProperty(k,v));
+ r.colorScheme=T.scheme;$('main').className=set.side==='left'?'left':'';
+ document.querySelectorAll('#themes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===set.theme));
+ document.querySelectorAll('#side button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===set.side));
+ if(S){fit();ui()}}
+$('themes').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button data-t="${k}" style="background:linear-gradient(${t.well[0]},${t.bg[2]})"><span class="dots">${'TZOS'.split('').map(p=>`<i style="background:${t.p[p]}"></i>`).join('')}</span>${t.name}</button>`).join('');
+$('themes').addEventListener('click',e=>{const b=e.target.closest('button');if(b){set.theme=b.dataset.t;save();applyTheme();sfx('rotate')}});
+$('side').addEventListener('click',e=>{const b=e.target.closest('button');if(b){set.side=b.dataset.v;save();applyTheme()}});
+[['sMusic','music'],['sSfx','sfx'],['sVib','vib'],['sGhost','ghost']].forEach(([id,k])=>{$(id).checked=set[k];$(id).addEventListener('change',e=>{set[k]=e.target.checked;save();audio();vol()})});
+[['sMvol','mvol'],['sSvol','svol']].forEach(([id,k])=>{$(id).value=set[k];$(id).addEventListener('input',e=>{set[k]=+e.target.value;save();vol()})});
+$('sSvol').addEventListener('change',()=>sfx('clear',2));
+let wasPlaying=false;
+$('bS').addEventListener('click',()=>{audio();wasPlaying=S.state==='play';if(wasPlaying){S.state='pause';show('Paused','Your stack is waiting.','Resume')}$('settings').hidden=false;$('close').focus()});
+$('close').addEventListener('click',()=>{$('settings').hidden=true;if(wasPlaying)start()});
+$('restart').addEventListener('click',()=>{$('settings').hidden=true;S=fresh();start()});
+
+/* input */
+const act={L:()=>move(-1),R:()=>move(1),D:()=>{soft();ui()},T:rotate,H:hard,Hold:()=>{hold();ui()}};
+function doAct(k){if(S.state==='play')act[k]()}
+function padBtn(id,k){const b=$(id);let t1,t2;const stop=()=>{clearTimeout(t1);clearInterval(t2)};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();audio();doAct(k);if('LRD'.includes(k)&&k.length===1)t1=setTimeout(()=>t2=setInterval(()=>doAct(k),55),170)});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop))}
+[['bL','L'],['bR','R'],['bD','D'],['bT','T'],['bH','H'],['bHold','Hold']].forEach(a=>padBtn(...a));
+$('bP').addEventListener('click',()=>S.state==='play'?pause():S.state==='pause'&&start());
+$('go').addEventListener('click',start);
+let sx=null,sy,st,moved,lx;
+cv.addEventListener('pointerdown',e=>{audio();sx=lx=e.clientX;sy=e.clientY;st=performance.now();moved=false});
+cv.addEventListener('pointermove',e=>{if(sx==null||S.state!=='play')return;const dx=e.clientX-lx;
+ if(Math.abs(dx)>cell*.9){move(dx>0?1:-1);lx=e.clientX;moved=true}
+ if(e.clientY-sy>cell*1.2&&Math.abs(e.clientX-sx)<cell){soft();sy+=cell;moved=true;ui()}});
+cv.addEventListener('pointerup',e=>{if(sx==null)return;const dy=e.clientY-sy,dt=performance.now()-st;
+ if(S.state==='play'){if(!moved&&Math.abs(dy)<10&&Math.abs(e.clientX-sx)<10)rotate();else if(dy>40&&dt<220)hard();else if(dy<-50&&dt<300){hold();ui()}}sx=null});
+addEventListener('keydown',e=>{if(!$('settings').hidden)return;const m={ArrowLeft:'L',ArrowRight:'R',ArrowDown:'D',ArrowUp:'T',' ':'H',c:'Hold',C:'Hold'}[e.key];
+ if(m){e.preventDefault();audio();doAct(m)}else if(e.key==='p'||e.key==='P'){S.state==='play'?pause():S.state==='pause'&&start()}else if(e.key==='Enter'&&S.state!=='play')start()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+const ro=new ResizeObserver(()=>S&&fit());ro.observe($('well'));
+
+function boot(d){S=d&&d.grid?d:fresh();applyTheme();
+ if(S.state==='play'){S.state='pause';show('Paused','Your stack is waiting.','Resume')}else if(S.state==='over')show('Game over','You scored '+S.score+'.','Play again');
+ fit();ui();requestAnimationFrame(t=>{last=t;loop(t)})}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
