@@ -7,11 +7,19 @@ Free browser games that run on phones and desktops. Each game is a single HTML f
 ### Reef Drop (`reef-drop/`)
 A falling-block puzzle game made for Android phones. Shapes fall into the well; fill a whole row to clear it.
 
-- **Modes:** *Classic*, or *Power*, where about 1 in 5 pieces carries a glowing power block that fires when it lands:
+- **Modes:** *Classic*, *Power* or *Super*. In Power mode about 1 in 5 pieces carries a glowing power block that fires when it lands:
   - Bomb: clears a 3×3 area
   - Laser: wipes its whole row
   - Drill: clears the column below it
   - Quake: drops every block down to fill gaps
+- **Super mode** adds five more landing powers and three buttons you can use at any time:
+  - Paint: removes every block of the colour it lands on
+  - Freeze: slows the fall for 15 seconds
+  - Gold: doubles all points for 20 seconds
+  - Patch: fills the holes in the bottom 3 rows
+  - Tiny: the next 3 pieces are single 1×1 blocks
+  - Buttons (keys 1, 2, 3): **Swap** the falling piece (2 energy), **Slow-mo** for 10 seconds (3), **Blast** the bottom row (5)
+  - Energy: clearing 1 / 2 / 3 / 4 rows at once gives 1 / 3 / 4 / 6 energy, up to 10
 - **Scoring:** 1 / 2 / 3 / 4 rows at once = 100 / 300 / 500 / 800 × level, plus a combo bonus (50 × combo × level) for clearing on back-to-back pieces
 - **Controls:** swipe to move, tap to rotate, flick down to drop, swipe up to hold. A small button pad on the side does the same things. Keyboard: arrows move/rotate/soft-drop, Space or Enter hard-drops, C holds, P pauses, Enter also starts or resumes.
 - **Themes:** six hand-drawn cartoon worlds, each with its own block style, line-clear effect and moving scenery:
@@ -26,4 +34,4 @@ A falling-block puzzle game made for Android phones. Shapes fall into the well; 
 - **Sound:** synthesized sound effects and an original music loop for each theme (no audio files)
 - **Settings:** volume, vibration, ghost piece, controls on the left or right
 
-To play, open `reef-drop/index.html` in a browser.
+Play online: https://divydev.github.io/FreeGames/reef-drop/ (or open `reef-drop/index.html` in a browser).

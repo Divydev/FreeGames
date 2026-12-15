@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Reef Drop</title>
-<meta name="claude:search" content="Reef Drop is a falling-block puzzle game for phones: shapes made of four glowing stones fall through a well, and the player moves, rotates and drops them to fill rows that then clear. It plays with swipes and taps or a compact side pad of buttons, has synthesized music and sound effects, a Power mode with bomb, laser, drill and quake blocks, bonus points for multi-row clears and combos, and a settings screen with six themes, each with its own music; each theme is a full cartoon scene behind a glass well with its own block style and moving creatures: a reef with fish, a desert sunset with birds, space with a UFO and shooting stars, a moonlit forest with fireflies, candy land with balloons, and a rainy neon city. A block-stacking arcade game in the style of classic line-clear puzzlers.">
+<meta name="claude:search" content="Reef Drop is a falling-block puzzle game for phones: shapes made of four glowing stones fall through a well, and the player moves, rotates and drops them to fill rows that then clear. It plays with swipes and taps or a compact side pad of buttons, has synthesized music and sound effects, a Power mode with bomb, laser, drill and quake blocks, a Super mode with nine powers (adding paint, freeze, gold, patch and tiny) and Swap, Slow-mo and Blast buttons charged by an energy meter, bonus points for multi-row clears and combos, and a settings screen with six themes, each with its own music; each theme is a full cartoon scene behind a glass well with its own block style and moving creatures: a reef with fish, a desert sunset with birds, space with a UFO and shooting stars, a moonlit forest with fireflies, candy land with balloons, and a rainy neon city. A block-stacking arcade game in the style of classic line-clear puzzlers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -41,6 +41,15 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 #overlay p{margin:0 0 16px;color:var(--dim);max-width:28ch}
 #overlay button{padding:0 28px;font-size:20px;margin-inline:auto}
 [hidden]{display:none!important}
+.stat.x,.pw{display:none}body.super .stat.x{display:block}body.super .pw{display:flex}body.super .nx{display:none}
+@media(max-width:460px){body.super h1{display:none}}
+.pw{flex-direction:column;gap:5px}
+.meter{height:10px;border-radius:6px;background:rgba(0,0,0,.3);overflow:hidden;border:1.5px solid var(--edge)}
+.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.pw button{min-height:40px;font-size:14px;display:flex;justify-content:space-between;align-items:center;padding:0 7px}
+.pw button small{font-size:12px;background:rgba(0,0,0,.25);border-radius:6px;padding:0 5px}
+.pw button.off{opacity:.4}
+#modes{flex-wrap:wrap}
 #modes{display:flex;gap:10px;justify-content:center}#modes button{padding:0 20px}
 #overlay .small{font-size:14px;margin:14px auto 0;max-width:30ch}
 #settings{position:absolute;inset:0;z-index:5;background:var(--veil);display:flex;align-items:flex-end;justify-content:center;padding:8px 0}
@@ -73,6 +82,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:30px;touch-action:pa
   <h1>Reef Drop</h1>
   <div class="stat"><b id="score">0</b><span>score</span></div>
   <div class="stat"><b id="level">1</b><span>level</span></div>
+  <div class="stat x"><b id="lines2">0</b><span>rows</span></div>
+  <div class="stat x"><b id="best2">0</b><span>best</span></div>
   <button id="bP" aria-label="Pause"><svg class="i" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
   <button id="bS" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
  </header>
@@ -82,15 +93,22 @@ input[type=range]{width:100%;accent-color:var(--acc);height:30px;touch-action:pa
    <div id="overlay"><div>
     <h2 id="otitle">Reef Drop</h2>
     <p id="otext">Clear several rows at once for big points. Swipe to move, tap to turn, flick down to drop, swipe up to hold.</p>
-    <div id="modes"><button id="goC">Classic</button><button id="goP" class="hot">Power</button></div>
+    <div id="modes"><button id="goC">Classic</button><button id="goP" class="hot">Power</button><button id="goS">Super</button></div>
     <button id="go" class="hot" hidden>Resume</button>
-    <p id="ohelp" class="small">Power mode adds glowing blocks that blast, zap, drill or shake the stack when they land.</p>
+    <p id="ohelp" class="small">Power: glowing blocks fire when they land. Super: nine powers plus Swap, Slow-mo and Blast buttons, charged by clearing rows.</p>
    </div></div>
   </div>
   <aside>
    <div class="box">Next<canvas id="next" width="80" height="80"></canvas></div>
    <div class="box">Hold<canvas id="hold" width="80" height="80"></canvas></div>
-   <div class="box"><b id="lines">0</b> rows<br><b id="best">0</b> best</div>
+   <div class="box nx"><b id="lines">0</b> rows<br><b id="best">0</b> best</div>
+   <div class="box pw" id="pw">
+    <span>Energy <b id="enTxt">0</b>/10</span>
+    <div class="meter"><i id="en"></i></div>
+    <button id="p1" aria-label="Swap piece, costs 2 energy">Swap<small>2</small></button>
+    <button id="p2" aria-label="Slow-mo, costs 3 energy">Slow<small>3</small></button>
+    <button id="p3" aria-label="Blast bottom row, costs 5 energy">Blast<small>5</small></button>
+   </div>
    <div class="pad">
     <button id="bL" aria-label="Move left"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button id="bR" aria-label="Move right"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -114,7 +132,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:30px;touch-action:pa
   <label class="tg"><span>Vibration</span><input type="checkbox" id="sVib"></label>
   <label class="tg"><span>Ghost piece (landing outline)</span><input type="checkbox" id="sGhost"></label>
   <div class="tg"><span>Controls side</span><div class="seg" id="side"><button data-v="left">Left</button><button data-v="right">Right</button></div></div>
-  <div class="tg"><span>Game mode (next game)</span><div class="seg" id="mode"><button data-v="classic">Classic</button><button data-v="power">Power</button></div></div>
+  <div class="tg"><span>Game mode (next game)</span><div class="seg" id="mode"><button data-v="classic">Classic</button><button data-v="power">Power</button><button data-v="super">Super</button></div></div>
   <button id="restart">New game</button>
  </div></div>
 </div>
@@ -171,6 +189,14 @@ const SFX={
  laser:()=>{tone(1400,.3,'sawtooth',.14,180);tone(700,.3,'square',.08,90)},
  drill:()=>{const t=AC.currentTime;for(let i=0;i<8;i++)tone(320-i*25,.05,'square',.1,0,t+i*.045)},
  quake:()=>{tone(70,.6,'triangle',.4,40);noise(.6,.25)},
+ paint:()=>{noise(.35,.3);tone(300,.35,'sine',.2,1200)},
+ freeze:()=>{const t=AC.currentTime;[96,91,88,84].forEach((m,i)=>tone(hz(m),.25,'sine',.15,0,t+i*.06))},
+ gold:()=>{const t=AC.currentTime;tone(988,.1,'square',.12,0,t);tone(1319,.35,'square',.12,0,t+.08)},
+ patch:()=>{const t=AC.currentTime;for(let i=0;i<4;i++)tone(500+i*120,.06,'triangle',.18,0,t+i*.05)},
+ tiny:()=>{const t=AC.currentTime;[84,88,91].forEach((m,i)=>tone(hz(m),.07,'square',.08,0,t+i*.05))},
+ swap:()=>tone(400,.12,'triangle',.2,900),
+ slow:()=>tone(900,.5,'sine',.2,200),
+ denied:()=>tone(140,.12,'square',.1),
  quad:()=>{const t=AC.currentTime+.3;[72,76,79,84].forEach((m,i)=>tone(hz(m),.3,'triangle',.22,0,t+i*.05))}};
 function noise(d,v){const b=AC.createBuffer(1,AC.sampleRate*d|0,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;
  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=v;s.connect(g);g.connect(sfxG);s.start()}
@@ -194,18 +220,21 @@ setInterval(()=>{
   mNext+=e;mStep++}},50);
 
 /* game */
-function fresh(){return{grid:Array.from({length:H},()=>Array(W).fill(0)),bag:[],cur:null,next:null,hold:null,canHold:true,score:0,lines:0,level:1,state:'menu',mode:set.mode,nextPw:null,holdPw:null,combo:0}}
+function fresh(){return{grid:Array.from({length:H},()=>Array(W).fill(0)),bag:[],cur:null,next:null,hold:null,canHold:true,score:0,lines:0,level:1,state:'menu',mode:set.mode,nextPw:null,holdPw:null,combo:0,energy:0,freezeT:0,goldT:0,slowT:0,tiny:0}}
 function bagNext(){if(!S.bag.length){S.bag=Object.keys(SHAPES);for(let i=6;i>0;i--){const j=Math.random()*(i+1)|0;[S.bag[i],S.bag[j]]=[S.bag[j],S.bag[i]]}}return S.bag.pop()}
 function piece(k,pw){return{k,pw:pw||null,cells:SHAPES[k].map(c=>[...c]),x:3,y:k==='I'?-1:0}}
 function fits(p,dx=0,dy=0,cells=p.cells){return cells.every(([a,b])=>{const x=p.x+a+dx,y=p.y+b+dy;return x>=0&&x<W&&y<H&&(y<0||!S.grid[y][x])})}
-function spawn(){S.cur=piece(S.next||bagNext(),S.nextPw);S.next=bagNext();S.nextPw=rollPower();S.canHold=true;if(!fits(S.cur))over()}
-const POWERS=['bomb','laser','drill','quake'],PNAME={bomb:'Bomb!',laser:'Laser!',drill:'Drill!',quake:'Quake!'};
-function rollPower(){return S.mode==='power'&&Math.random()<.22?{i:Math.random()*4|0,t:POWERS[Math.random()*4|0]}:null}
-function rotate(){const p=S.cur;if(p.k==='O')return;const n=p.k==='I'?4:3,r=p.cells.map(([a,b])=>[n-1-b,a]);
+function spawn(){if(S.tiny>0){S.tiny--;S.cur={k:Object.keys(SHAPES)[Math.random()*7|0],pw:null,cells:[[0,0]],x:4,y:0,tiny:1};S.canHold=false;if(!fits(S.cur))over();return}
+ S.cur=piece(S.next||bagNext(),S.nextPw);S.next=bagNext();S.nextPw=rollPower();S.canHold=true;if(!fits(S.cur))over()}
+const POWERS=['bomb','laser','drill','quake'],SUPER=POWERS.concat(['paint','freeze','gold','patch','tiny']),
+ PNAME={bomb:'Bomb!',laser:'Laser!',drill:'Drill!',quake:'Quake!',paint:'Paint!',freeze:'Freeze!',gold:'Gold x2!',patch:'Patch!',tiny:'Tiny x3!'};
+function rollPower(){const L=S.mode==='power'?POWERS:S.mode==='super'?SUPER:null;return L&&Math.random()<(L===SUPER?.25:.22)?{i:Math.random()*4|0,t:L[Math.random()*L.length|0]}:null}
+function addPts(n){n*=S.goldT>0?2:1;S.score+=n;return n}
+function rotate(){const p=S.cur;if(p.k==='O'||p.cells.length===1)return;const n=p.k==='I'?4:3,r=p.cells.map(([a,b])=>[n-1-b,a]);
  for(const k of[0,-1,1,-2,2])if(fits(p,k,0,r)){p.cells=r;p.x+=k;sfx('rotate');buzz(5);return}}
 function move(d){if(fits(S.cur,d,0)){S.cur.x+=d;sfx('move');return true}return false}
-function soft(){if(fits(S.cur,0,1)){S.cur.y++;S.score+=1;dropT=0;sfx('soft');return}lock()}
-function hard(){let n=0;while(fits(S.cur,0,1)){S.cur.y++;n++}S.score+=n*2;sfx('hard');buzz(15);lock(true)}
+function soft(){if(fits(S.cur,0,1)){S.cur.y++;addPts(1);dropT=0;sfx('soft');return}lock()}
+function hard(){let n=0;while(fits(S.cur,0,1)){S.cur.y++;n++}addPts(n*2);sfx('hard');buzz(15);lock(true)}
 function hold(){if(!S.canHold)return;const k=S.cur.k,pw=S.cur.pw;if(S.hold)S.cur=piece(S.hold,S.holdPw);else spawn();S.hold=k;S.holdPw=pw;S.canHold=false;sfx('hold')}
 function ghostY(){let d=0;while(fits(S.cur,0,d+1))d++;return S.cur.y+d}
 function lock(quiet){const p=S.cur;let top=false;
@@ -215,7 +244,7 @@ function lock(quiet){const p=S.cur;let top=false;
  let n=0,ry=0;for(let y=H-1;y>=0;y--)if(S.grid[y].every(Boolean)){S.grid.splice(y,1);S.grid.unshift(Array(W).fill(0));n++;ry=y;burst(y);y++}
  const rows=n+extra;
  if(rows){const lv=S.level;S.combo=(S.combo||0)+1;
-  const pts=PTS[Math.min(rows,4)]*lv+(S.combo>1?50*(S.combo-1)*lv:0);S.score+=pts;S.lines+=rows;S.level=1+(S.lines/10|0);
+  const pts=addPts(PTS[Math.min(rows,4)]*lv+(S.combo>1?50*(S.combo-1)*lv:0));if(S.mode==='super')S.energy=Math.min(10,(S.energy||0)+EN[Math.min(rows,4)]);S.lines+=rows;S.level=1+(S.lines/10|0);
   if(n)popup((rows>1?NAMES[Math.min(rows,4)]+' ':'')+'+'+pts,ry+.5,rows>=4?1.5:rows>1?1.25:1);
   if(S.combo>1)popup('Combo x'+S.combo,ry+1.7,.9);
   sfx('clear',rows);if(rows>=4)sfx('quad');buzz(rows>=4?[40,40,80]:30);
@@ -223,24 +252,38 @@ function lock(quiet){const p=S.cur;let top=false;
  else{S.combo=0;if(!quiet&&!p.pw)sfx('lock')}
  spawn();ui()}
 /* points for 1-4 rows at once, times level; back-to-back clears add a combo bonus */
-const PTS=[0,100,300,500,800],NAMES=['','','Double!','Triple!','Quad!'];
+const EN=[0,1,3,4,6],PTS=[0,100,300,500,800],NAMES=['','','Double!','Triple!','Quad!'];
 function runPower(t,x,y){let n=0,rows=0;const lv=S.level,clr=(i,j)=>{if(j>=0&&j<H&&i>=0&&i<W&&S.grid[j][i]){S.grid[j][i]=0;n++;burstAt(i,j,3)}};
  if(t==='bomb'){for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)clr(x+i,y+j);fx.flash=.6;fx.shake=10}
  if(t==='drill'){for(let j=y;j<H;j++)clr(x,j);fx.shake=4}
  if(t==='laser'){for(let i=0;i<W;i++)clr(i,y);S.grid.splice(y,1);S.grid.unshift(Array(W).fill(0));rows=1;fx.flash=.5;fx.beam={y,life:350}}
+ if(t==='paint'){const tk=(y+1<H&&S.grid[y+1][x])||S.grid[y][x];for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(S.grid[j][i]===tk)clr(i,j);fx.flash=.4}
+ if(t==='freeze')S.freezeT=15000;
+ if(t==='gold')S.goldT=20000;
+ if(t==='tiny')S.tiny=3;
+ if(t==='patch'){const col=S.grid[y][x]||'O';for(let j=H-3;j<H;j++)for(let i=0;i<W;i++)if(!S.grid[j][i]){let cov=false;for(let u=0;u<j;u++)if(S.grid[u][i])cov=true;
+   if(cov||((i===0||S.grid[j][i-1])&&(i===W-1||S.grid[j][i+1]))){S.grid[j][i]=col;burstAt(i,j,2);n++}}}
  if(t==='quake'){for(let i=0;i<W;i++){const col=[];for(let j=0;j<H;j++)if(S.grid[j][i])col.push(S.grid[j][i]);for(let j=0;j<H;j++)S.grid[j][i]=0;col.forEach((v,m)=>S.grid[H-col.length+m][i]=v)}n=10;fx.shake=14}
- S.score+=n*10*lv;popup(PNAME[t]+(n?' +'+n*10*lv:''),y-.6,1.2);sfx(t);buzz(t==='bomb'||t==='quake'?[60,30,60]:40);return rows}
+ const pp=addPts(n*10*lv);popup(PNAME[t]+(n?' +'+pp:''),y-.6,1.2);sfx(t);buzz(t==='bomb'||t==='quake'?[60,30,60]:40);return rows}
 function over(){S.state='over';if(S.score>best())try{localStorage.setItem('reefdrop-best',S.score)}catch(e){}
  sfx('over');show('Game over','You scored '+S.score+' with '+S.lines+' rows cleared.',0);ui();buzz(200)}
 function best(){try{return+localStorage.getItem('reefdrop-best')||0}catch(e){return 0}}
-function speed(){return Math.max(70,800*.85**(S.level-1))}
+function speed(){return Math.max(70,800*.85**(S.level-1))*(S.freezeT>0?2:1)*(S.slowT>0?2:1)}
 function buzz(ms){if(set.vib)try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 function show(t,p,resume){$('otitle').textContent=t;$('otext').textContent=p;$('go').hidden=!resume;$('modes').hidden=!!resume;$('ohelp').hidden=!!resume;
- $('goC').className=set.mode==='classic'?'hot':'';$('goP').className=set.mode==='power'?'hot':'';$('overlay').hidden=false}
-function start(){audio();if(S.state==='over'||!S.cur){S=fresh();spawn()}S.state='play';$('overlay').hidden=true;last=performance.now();ui()}
+ ['classic','power','super'].forEach((m,i)=>$(['goC','goP','goS'][i]).className=set.mode===m?'hot':'');$('overlay').hidden=false}
+function start(){audio();if(S.state==='over'||!S.cur){S=fresh();spawn()}S.state='play';$('overlay').hidden=true;last=performance.now();modeUI();ui()}
+const ACTS=[{n:'Swap',c:2,f:useSwap,s:'swap'},{n:'Slow-mo',c:3,f:()=>(S.slowT=10000,true),s:'slow'},{n:'Blast',c:5,f:useBlast,s:'bomb'}];
+function useSwap(){const ks=Object.keys(SHAPES).filter(k=>k!==S.cur.k),k=ks[Math.random()*ks.length|0],np=piece(k,S.cur.tiny?null:S.cur.pw);
+ np.x=S.cur.x;np.y=S.cur.y;if(!fits(np)){np.x=3;np.y=k==='I'?-1:0}if(!fits(np))return false;S.cur=np;return true}
+function useBlast(){if(!S.grid[H-1].some(Boolean))return false;burst(H-1);S.grid.splice(H-1,1);S.grid.unshift(Array(W).fill(0));while(!fits(S.cur)&&S.cur.y>-4)S.cur.y--;fx.flash=.5;fx.shake=8;return true}
+function usePower(i){if(S.state!=='play'||S.mode!=='super')return;const a=ACTS[i];if((S.energy||0)<a.c){sfx('denied');return}
+ if(a.f()){S.energy-=a.c;sfx(a.s);popup(a.n+'!',7,1.1);buzz(20);ui()}else sfx('denied')}
+function modeUI(){document.body.classList.toggle('super',S.mode==='super')}
 function newGame(m){if(m){set.mode=m;save();syncSeg()}S=fresh();spawn();start()}
 function pause(){if(S.state!=='play')return;S.state='pause';show('Paused','Your stack is waiting.','Resume')}
-function ui(){$('score').textContent=S.score;$('level').textContent=S.level;$('lines').textContent=S.lines;$('best').textContent=Math.max(best(),S.score);mini($('next'),S.next,S.nextPw);mini($('hold'),S.hold,S.holdPw)}
+function ui(){$('score').textContent=S.score;$('level').textContent=S.level;$('lines').textContent=S.lines;$('best').textContent=Math.max(best(),S.score);mini($('next'),S.next,S.nextPw);mini($('hold'),S.hold,S.holdPw);
+ const e=S.energy||0;$('lines2').textContent=S.lines;$('best2').textContent=Math.max(best(),S.score);$('enTxt').textContent=e;$('en').style.width=e*10+'%';ACTS.forEach((a,i)=>$('p'+(i+1)).classList.toggle('off',e<a.c))}
 
 /* drawing */
 function mix(h,t,f){const a=parseInt(h.slice(1),16),b=parseInt(t.slice(1),16),c=s=>Math.round(((a>>s)&255)*(1-f)+((b>>s)&255)*f);return`rgb(${c(16)},${c(8)},${c(0)})`}
@@ -289,6 +332,11 @@ function powerIcon(c,x,y,s,t,time){const X=x+s/2,Y=y+s/2,r=s*.34;c.save();
  if(t==='bomb'){c.fillStyle='#1a1030';c.beginPath();c.arc(X-s*.04,Y+s*.05,s*.14,0,7);c.fill();c.save();c.translate(X+s*.06,Y-s*.06);c.rotate(.8);c.fillRect(-s*.05,-s*.04,s*.1,s*.08);c.restore();c.lineWidth=s*.045;c.beginPath();c.moveTo(X+s*.08,Y-s*.08);c.quadraticCurveTo(X+s*.1,Y-s*.18,X+s*.17,Y-s*.17);c.stroke();c.fillStyle='#ff3c2a';star4(c,X+s*.18,Y-s*.18,s*.13);c.fillStyle='#fff';c.beginPath();c.arc(X-s*.09,Y,s*.03,0,7);c.fill()}
  if(t==='laser'){const a=r*.65,h=s*.08;c.strokeStyle='#ff2f6a';c.lineWidth=s*.07;c.beginPath();c.moveTo(X-a,Y);c.lineTo(X+a,Y);c.moveTo(X-a+h,Y-h);c.lineTo(X-a,Y);c.lineTo(X-a+h,Y+h);c.moveTo(X+a-h,Y-h);c.lineTo(X+a,Y);c.lineTo(X+a-h,Y+h);c.stroke()}
  if(t==='drill'){c.fillStyle='#2a7bff';c.beginPath();c.moveTo(X-s*.14,Y-s*.1);c.lineTo(X+s*.14,Y-s*.1);c.lineTo(X,Y+s*.21);c.closePath();c.fill();c.strokeStyle='#fff';c.lineWidth=s*.03;c.beginPath();c.moveTo(X-s*.08,Y-s*.03);c.lineTo(X+s*.07,Y-s*.06);c.moveTo(X-s*.04,Y+s*.06);c.lineTo(X+s*.04,Y+s*.03);c.stroke();c.fillStyle='#1a1030';c.fillRect(X-s*.06,Y-s*.2,s*.12,s*.09)}
+ if(t==='paint'){c.fillStyle='#ff4f9a';c.beginPath();c.moveTo(X,Y-s*.19);c.bezierCurveTo(X+s*.05,Y-s*.08,X+s*.15,Y,X+s*.15,Y+s*.07);c.arc(X,Y+s*.07,s*.15,0,Math.PI);c.bezierCurveTo(X-s*.15,Y,X-s*.05,Y-s*.08,X,Y-s*.19);c.fill();c.fillStyle='#4cc9f0';c.beginPath();c.arc(X-s*.05,Y+s*.08,s*.045,0,7);c.fill();c.fillStyle='#ffc43d';c.beginPath();c.arc(X+s*.05,Y+s*.1,s*.04,0,7);c.fill()}
+ if(t==='freeze'){c.strokeStyle='#2a9ae0';c.lineWidth=s*.045;c.beginPath();for(let a=0;a<3;a++){const A=a*Math.PI/3,dx=Math.cos(A)*r*.72,dy=Math.sin(A)*r*.72;c.moveTo(X-dx,Y-dy);c.lineTo(X+dx,Y+dy)}c.stroke();c.lineWidth=s*.035;c.beginPath();for(let a=0;a<6;a++){const A=a*Math.PI/3,px=X+Math.cos(A)*r*.5,py=Y+Math.sin(A)*r*.5;c.moveTo(px+Math.cos(A+.9)*s*.06,py+Math.sin(A+.9)*s*.06);c.lineTo(px,py);c.lineTo(px+Math.cos(A-.9)*s*.06,py+Math.sin(A-.9)*s*.06)}c.stroke()}
+ if(t==='gold'){c.fillStyle='#ffc400';c.beginPath();c.arc(X,Y,r*.72,0,7);c.fill();c.lineWidth=s*.04;c.stroke();c.fillStyle='#1a1030';c.font=`700 ${Math.round(s*.24)}px Fredoka,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('x2',X,Y+s*.01)}
+ if(t==='patch'){c.fillStyle='#22b05a';const a=s*.055,b=s*.18;c.fillRect(X-a,Y-b,a*2,b*2);c.fillRect(X-b,Y-a,b*2,a*2)}
+ if(t==='tiny'){c.fillStyle='#a970ff';c.fillRect(X-s*.07,Y-s*.07,s*.14,s*.14);c.strokeStyle='#1a1030';c.lineWidth=s*.035;c.beginPath();[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([u,v])=>{c.moveTo(X+u*s*.22,Y+v*s*.22);c.lineTo(X+u*s*.12,Y+v*s*.12)});c.stroke()}
  if(t==='quake'){c.strokeStyle='#ff8a00';c.lineWidth=s*.06;c.beginPath();c.moveTo(X-r*.72,Y);[-.4,-.1,.2,.5].forEach((f,i)=>c.lineTo(X+r*f,Y+(i%2?s*.12:-s*.12)));c.lineTo(X+r*.72,Y);c.stroke()}
  c.restore()}
 let pops=[];const fx={flash:0,shake:0,beam:null};
@@ -323,13 +371,19 @@ function draw(t){const s=cell;cx.clearRect(0,0,W*s,H*s);cx.save();if(fx.shake>.5
   p.cells.forEach(([a,b],i)=>{if(p.y+b>=0){put(p.k,(p.x+a)*s,(p.y+b)*s);if(p.pw&&p.pw.i===i)powerIcon(cx,(p.x+a)*s,(p.y+b)*s,s,p.pw.t,t)}})}
  if(fx.beam){cx.fillStyle=`rgba(255,255,255,${fx.beam.life/350})`;cx.fillRect(0,fx.beam.y*s+s*.2,W*s,s*.6)}
  drawParts();
+ if(S.freezeT>0){cx.fillStyle='rgba(170,225,255,.14)';cx.fillRect(0,0,W*s,H*s)}
+ if(S.goldT>0){cx.strokeStyle='#ffc400';cx.lineWidth=4;cx.strokeRect(2,2,W*s-4,H*s-4)}
+ const chips=[];if(S.goldT>0)chips.push(['Gold x2 '+Math.ceil(S.goldT/1000)+'s','#ffd34d']);if(S.freezeT>0)chips.push(['Freeze '+Math.ceil(S.freezeT/1000)+'s','#8fdcff']);
+ if(S.slowT>0)chips.push(['Slow-mo '+Math.ceil(S.slowT/1000)+'s','#d6b8ff']);if(S.tiny>0||S.cur?.tiny)chips.push(['Tiny x'+(S.tiny+(S.cur?.tiny?1:0)),'#ffffff']);
+ cx.textAlign='left';cx.textBaseline='middle';cx.lineJoin='round';cx.font=`700 ${Math.max(13,Math.round(s*.55))}px Fredoka,system-ui,sans-serif`;
+ chips.forEach(([txt,col],i)=>{const y=s*.6+i*s*.75;cx.lineWidth=4;cx.strokeStyle='rgba(20,10,40,.85)';cx.strokeText(txt,s*.3,y);cx.fillStyle=col;cx.fillText(txt,s*.3,y)});
  if(fx.flash>0){cx.fillStyle=`rgba(255,255,255,${fx.flash*.5})`;cx.fillRect(0,0,W*s,H*s)}
  cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
  for(const p of pops){cx.globalAlpha=Math.min(1,p.life/400);cx.font=`700 ${Math.round(s*.8*p.sz)}px Fredoka,system-ui,sans-serif`;const y=p.y*s-(1300-p.life)/1300*s*1.4;
   cx.lineWidth=Math.max(3,s*.18);cx.strokeStyle='rgba(20,10,40,.85)';cx.strokeText(p.txt,W*s/2,y);cx.fillStyle=p.sz>1.1?T.acc:'#fff';cx.fillText(p.txt,W*s/2,y)}
  cx.globalAlpha=1;cx.restore()}
 function loop(t){const dt=Math.min(t-last,100);last=t;
- if(S.state==='play'){dropT+=dt;if(dropT>=speed()){dropT=0;if(fits(S.cur,0,1))S.cur.y++;else lock()}}
+ if(S.state==='play'){for(const k of['freezeT','goldT','slowT'])if(S[k]>0)S[k]=Math.max(0,S[k]-dt);dropT+=dt;if(dropT>=speed()){dropT=0;if(fits(S.cur,0,1))S.cur.y++;else lock()}}
  parts=parts.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.rot=(p.rot||0)+(p.vr||0)*dt;return(p.life-=dt)>0});
  fx.flash=Math.max(0,fx.flash-dt/400);fx.shake*=.9;if(fx.beam&&(fx.beam.life-=dt)<=0)fx.beam=null;pops=pops.filter(p=>(p.life-=dt)>0);draw(t);amb(t,dt);requestAnimationFrame(loop)}
 
@@ -410,7 +464,8 @@ function padBtn(id,k){const b=$(id);let t1,t2;const stop=()=>{clearTimeout(t1);c
  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop))}
 [['bL','L'],['bR','R'],['bD','D'],['bT','T'],['bH','H'],['bHold','Hold']].forEach(a=>padBtn(...a));
 $('bP').addEventListener('click',()=>S.state==='play'?pause():S.state==='pause'&&start());
-$('go').addEventListener('click',start);$('goC').addEventListener('click',()=>newGame('classic'));$('goP').addEventListener('click',()=>newGame('power'));
+$('go').addEventListener('click',start);$('goC').addEventListener('click',()=>newGame('classic'));$('goP').addEventListener('click',()=>newGame('power'));$('goS').addEventListener('click',()=>newGame('super'));
+[0,1,2].forEach(i=>$('p'+(i+1)).addEventListener('pointerdown',e=>{e.preventDefault();audio();usePower(i)}));
 let sx=null,sy,st,moved,lx;
 cv.addEventListener('pointerdown',e=>{audio();sx=lx=e.clientX;sy=e.clientY;st=performance.now();moved=false});
 cv.addEventListener('pointermove',e=>{if(sx==null||S.state!=='play')return;const dx=e.clientX-lx;
@@ -420,12 +475,13 @@ cv.addEventListener('pointerup',e=>{if(sx==null)return;const dy=e.clientY-sy,dt=
  if(S.state==='play'){if(!moved&&Math.abs(dy)<10&&Math.abs(e.clientX-sx)<10)rotate();else if(dy>40&&dt<220)hard();else if(dy<-50&&dt<300){hold();ui()}}sx=null});
 addEventListener('keydown',e=>{if(!$('settings').hidden)return;
  if(e.key==='Enter'&&S.state!=='play'){e.preventDefault();S.state==='pause'?start():newGame();return}
+ if(e.key.length===1&&'123'.includes(e.key)){usePower(+e.key-1);return}
  const m={ArrowLeft:'L',ArrowRight:'R',ArrowDown:'D',ArrowUp:'T',' ':'H',Enter:'H',c:'Hold',C:'Hold'}[e.key];
  if(m){e.preventDefault();audio();doAct(m)}else if(e.key==='p'||e.key==='P'){S.state==='play'?pause():S.state==='pause'&&start()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 const ro=new ResizeObserver(()=>S&&fit());ro.observe($('well'));
 
-function boot(d){S=d&&d.grid?d:fresh();applyTheme();
+function boot(d){S=d&&d.grid?d:fresh();applyTheme();modeUI();
  if(S.state==='play'){S.state='pause';show('Paused','Your stack is waiting.','Resume')}else if(S.state==='over')show('Game over','You scored '+S.score+'.',0);
  fit();ui();requestAnimationFrame(t=>{last=t;loop(t)})}
 window.claude?.hot?.snapshot?.(()=>S);
