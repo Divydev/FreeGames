@@ -19,8 +19,11 @@
 - Carry up to 20 bricks; speed drops 1.7% per brick. Arrow hit or losing a bump = drop the whole stack. Bump rule: the player carrying **more** loses; on a tie both drop.
 - Raids open after 30 s: standing on a rival's pad steals 1 brick every 0.4 s.
 - Bricks rain onto the field whenever fewer than 110 are lying around.
-- Coins: 120/80/60/40/30/20 by place + bricks delivered. Nothing to spend them on yet (upgrades and characters are the next step).
-- Saved data: one key, `towertussle-save` (coins, wins, games, best floors, mode, music, sound, vibration, `sens`).
+- Coins: 120/80/60/40/30/20 by place + bricks delivered. XP: 80/60/45/35/25/20 by place + bricks delivered. Level L needs 80 + 40·L XP to reach L+1 (`levelInfo`).
+- Armory (menu → Armory; the player's warrior stands on the plaza and sways): 4 gear slots (`GEAR`), each Basic → Leather → Iron → Gold (`TIER_COST` 0/150/450/1000 coins, `TIER_LVL` needs level 1/1/3/5). Boots +0/4/8/12% speed; Backpack carries 20/23/26/30; Armor keeps 0/20/35/50% of the stack when hit or bumped; Helmet stun ×1/0.8/0.65/0.5. Gear tiers change the warrior's colours (gold and iron are shiny), Armor ≥ Leather adds a chest plate, bigger backpack per tier, Gold helmet gets a taller plume.
+- Powers (`POWERS`), one chosen in the Armory: Dash (level 1, 1.4 s: ×1.9 speed, wins every bump and keeps its stack), Shield (level 2, 5 s: bubble blocks arrows, fire splash and bumps), Magnet (level 4, 4 s: pulls bricks within 7 m). Picking up 15 bricks (`CHARGE`) charges it; use with the round button (bottom right) or Space / E / Shift. Charging pauses while a power runs; getting hit cancels Magnet.
+- Bots get gear tiers around the player's average tier (so they keep pace) and a random power, used by simple rules in `botThink()`.
+- Saved data: one key, `towertussle-save` (coins, wins, games, best floors, mode, music, sound, vibration, `sens`, `xp`, `gear`, `power`).
 - Joystick sensitivity (menu and pause, 1–5, default 3): how far you drag for full speed (`SENS_R`: 92 → 36 px). The joystick ring resizes to match.
 - Warriors (`makeWarrior`): steel helmet with a team-coloured plume, shoulder pads, tunic, belt, swinging arms and legs; arms go up when stunned. The brick stack rides on the backpack.
 
@@ -29,5 +32,4 @@
 - Bots are a simple state machine in `botThink()`: gather (nearest safe brick) → home at a random goal of 7–17 bricks; sometimes chase a heavier player nearby, or raid a keep after raids open.
 - Camera follows the player from above-behind; it sits higher in portrait. The menu shows a slow orbit of the island.
 - Controls: drag anywhere for a floating joystick (touch or mouse), WASD/arrows, P/Esc pause, Enter starts.
-- Next planned (proposed, details not yet confirmed by the user): Armory screen with gear (boots, backpack, armor, helmet) bought with coins, one power per match (Dash, Shield, Magnet), warrior level/XP.
 - Plan: Android app later in a `tower-tussle-android/` folder, the same way as Reef Drop.
