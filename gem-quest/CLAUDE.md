@@ -11,7 +11,8 @@ Built from a copy of `../reef-drop/index.html`: the engine, themes, music, setti
 
 - Start screen → **Play** → Journey map (`jMap`) → level card (`jCard`) → level (`jStart`). Win (`jWin`) when all gems are collected; fail (`jFail`) on "Out of pieces" or "Stack full".
 - Levels in `JLV`: `j` junk rows, `g` gems, `n` piece limit, `sp` speed level (fixed, no level-ups), `u` power unlocked on that level. Worlds in `WORLDS` (index ranges into `JLV`). Junk layout and gem spots are seeded per level (`rng`), so a level is the same every time; the piece order is random.
-- Gems live inside grid cells as a `*` suffix on the colour letter (e.g. `'T*'`), so every grid operation moves them. `isGem` tests a cell; `gotGems` counts them from row clears, power clears (`clr` in `runPower`) and Blast. Code that compares cell colours must use `cell[0]`.
+- Hidden items (code still calls them gems): odd levels (`kindOf(i)` = 'crit') are critters in bubbles to rescue, even levels ('tre') treasures to collect. Their look and name follow the current theme (`ITEM`, `itemArt`); `drawItem` adds a pulsing glow in the theme accent. When freed, `freeIt` sends them flying to the counter (`fx.fly`).
+- Items live inside grid cells as a `*` suffix on the colour letter (e.g. `'T*'`), so every grid operation moves them. `isGem` tests a cell; `gotGems` counts them from row clears, power clears (`clr` in `runPower`) and Blast. Code that compares cell colours must use `cell[0]`.
 - Stars: pieces used / limit ≤ 60% → 3, ≤ 80% → 2, else 1 (`jStars`). Progress in `gemquest-journey` (`{s:{levelIndex:stars}}`).
 - Powers: `jPowers(i)` = landing powers unlocked up to level i; a level that introduces a power raises the power chance to 40%. Undo is a button (`#bU`, key U): 3 per level, takes back the last placed piece via the `snap`/`prevSnap` snapshots taken in `lock()`.
 - New powers (also in Reef Drop's Super): Magnet (compacts 3 columns), Rainbow (fills the last gap of rows the piece touches), Lightning (zaps 8 random blocks, `fx.bolt`).
@@ -19,4 +20,4 @@ Built from a copy of `../reef-drop/index.html`: the engine, themes, music, setti
 
 ## Next ideas (agreed direction)
 
-More worlds (one per theme), more powers unlocking in later worlds (Drill, Rainbow, Freeze, Quake, Paint, Gold, Patch, Tiny, then brand-new ones), and the theme makeover (faces on blocks, theme-specific row clears) once approved.
+More worlds (one per theme), more powers unlocking in later worlds (Drill, Rainbow, Freeze, Quake, Paint, Gold, Patch, Tiny, then brand-new ones), Theme makeover is done (shared with Reef Drop: `FACE`, `face()`, `sweep()`, landing squash `fx.sq`); the Bat Cave theme is still to come.

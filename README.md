@@ -5,11 +5,11 @@ Free browser games that run on phones and desktops. Each game is a single HTML f
 ## Games
 
 ### Gem Quest (`gem-quest/`)
-A level-based falling-block puzzle game (made from Reef Drop's engine). Each level starts with junk rows that hide gems; clear the rows the gems sit in and collect them all before you run out of pieces.
+A level-based falling-block puzzle game (made from Reef Drop's engine). Each level starts with junk rows that hide something: odd levels hide **critters trapped in bubbles** to rescue, even levels hide **treasures** to collect. Clear the rows they sit in to free them all before you run out of pieces. What you find depends on the theme: fish and pearls (Reef), birds and sun coins (Sunset), aliens and star crystals (Space), bunnies and golden acorns (Forest), gummy bears and lollipops (Candy), robots and power chips (Neon), penguins and ice crystals (Arctic), baby dragons and dragon eggs (Volcano), bats and sweets (Haunted).
 
 - **Journey map:** levels grouped into worlds (World 1, Coral Cove, has 10 levels so far). Each level earns 1–3 stars: 3 for using at most 60% of the pieces, 2 for at most 80%. Finishing a level unlocks the next.
 - **Powers unlock as you go:** Bomb (level 2), Magnet (4), Laser (6), Lightning (8) and the Undo button (10, three undos per level). Each new power is introduced on the level that unlocks it.
-- **Same look and feel as Reef Drop:** nine themes with their own music, phone and desktop layouts, Bar / Thumb / gesture controls, and the same keyboard keys (plus U to undo).
+- **Same look and feel as Reef Drop:** cute blocks with faces, themed row clears, nine themes with their own music, phone and desktop layouts, Bar / Thumb / gesture controls, and the same keyboard keys (plus U to undo).
 - **Play:** https://divydev.github.io/FreeGames/gem-quest/
 
 ### Tower Tussle (`tower-tussle/`)
@@ -25,6 +25,7 @@ Play online: https://divydev.github.io/FreeGames/tower-tussle/ (or open `tower-t
 ### Reef Drop (`reef-drop/`)
 A falling-block puzzle game made for Android phones. Shapes fall into the well; fill a whole row to clear it.
 
+- **Cute blocks:** blocks have faces that blink, watch the falling piece, cheer when you clear rows and look worried when the stack gets high; each theme has its own face style. Landing pieces squash, and a theme character sweeps across each cleared row (a fish, a bunny, a penguin, a ghost with bats...).
 - **Modes:** *Classic*, *Power* or *Super*. In Power mode about 1 in 5 pieces carries a glowing power block that fires when it lands:
   - Bomb: clears a 3×3 area
   - Laser: wipes its whole row
