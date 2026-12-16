@@ -12,6 +12,16 @@ A level-based falling-block puzzle game (made from Reef Drop's engine). Each lev
 - **Same look and feel as Reef Drop:** nine themes with their own music, phone and desktop layouts, Bar / Thumb / gesture controls, and the same keyboard keys (plus U to undo).
 - **Play:** https://divydev.github.io/FreeGames/gem-quest/
 
+### Tower Tussle (`tower-tussle/`)
+A 3D island battle for phones and desktops. Run over bricks to stack them on your back, carry them home to add floors to your keep, and steal from rivals while their archers shoot at you. You against 5 bots, 3-minute matches.
+
+- **Modes:** *Knockout*, where a keep with no bricks left is out and the last keep standing wins, and *Tallest*, where nobody is knocked out and the tallest keep at the bell wins.
+- **Rules:** 10 bricks = 1 floor. You can carry up to 20, but a big stack slows you down. An arrow hit, or bumping into a rival who carries less than you, makes you drop the whole stack. After 30 seconds raids open: stand on a rival's pad to steal bricks from their keep. Your archers (one more every 3 floors) defend your own.
+- **Controls:** drag anywhere to run (floating joystick), or WASD / arrow keys. P pauses.
+- **Sound:** synthesized sound effects and music (no audio files).
+
+Play online: https://divydev.github.io/FreeGames/tower-tussle/ (or open `tower-tussle/index.html` in a browser).
+
 ### Reef Drop (`reef-drop/`)
 A falling-block puzzle game made for Android phones. Shapes fall into the well; fill a whole row to clear it.
 
