@@ -7,12 +7,14 @@ Free browser games that run on phones and desktops. Each game is a single HTML f
 ### Gem Quest (`gem-quest/`)
 A level-based falling-block puzzle game (made from Reef Drop's engine). Each level starts with junk rows that hide something: odd levels hide **critters trapped in bubbles** to rescue, even levels hide **treasures** to collect. Clear the rows they sit in to free them all before you run out of pieces. What you find depends on the theme: fish and pearls (Reef), birds and sun coins (Sunset), aliens and star crystals (Space), bunnies and golden acorns (Forest), gummy bears and lollipops (Candy), robots and power chips (Neon), penguins and golden fish (Arctic), baby dragons and dragon eggs (Volcano), ghosts and sweets (Haunted), baby bats and amethysts (Bat Cave).
 
-- **Journey map:** 30 levels in three worlds, each with its own theme (Settings → Theme → *Match world*, the default) and its own twist:
+- **Journey map:** 50 levels in five worlds, each with its own theme (Settings → Theme → *Match world*, the default) and its own twist:
   - World 1, Coral Cove (levels 1–10): learn the basics
   - World 2, Bat Cave (11–20): **rising rows**: every few pieces a new junk row pushes up from the bottom
   - World 3, Frost Peak (21–30): **ice blocks**: a row clear only melts the ice, so frozen blocks need clearing twice (later levels add rising rows too)
+  - World 4, Lava Falls (31–40): **lava bombs** count down with every piece; clear their row before they reach zero
+  - World 5, Haunted Hollow (41–50): **ghost blocks** fade in and out of sight, and the levels mix every twist
 - **Stars:** each level earns 1–3 stars: 3 for using at most 60% of the pieces, 2 for at most 80%. Finishing a level unlocks the next.
-- **Powers unlock as you go:** Bomb (level 2), Magnet (4), Laser (6), Lightning (8), the Undo button (10, three undos per level), Drill (12), Rainbow (14), Quake (16), **Seeker** (18, new: flies to the 2 nearest critters or treasures and frees them), Paint (22), Patch (24), Tiny (26) and Freeze (28). Each new power is introduced on the level that unlocks it.
+- **Powers unlock as you go:** Bomb (level 2), Magnet (4), Laser (6), Lightning (8), the Undo button (10, three undos per level), Drill (12), Rainbow (14), Quake (16), **Seeker** (18, new: flies to the 2 nearest critters or treasures and frees them), Paint (22), Patch (24), Tiny (26), Freeze (28), **Fireball** (32, burns a 3-wide hole 4 rows deep), **Bonus +5** (36, five extra pieces), **Cross** (42, clears its row and column) and **Chill** (46, adds 5 to every lava bomb timer). Each new power is introduced on the level that unlocks it.
 - **Same look and feel as Reef Drop:** cute blocks with faces, themed row clears, ten themes with their own music, phone and desktop layouts, Bar / Thumb / gesture controls, and the same keyboard keys (plus U to undo).
 - **Play:** https://divydev.github.io/FreeGames/gem-quest/
 

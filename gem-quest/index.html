@@ -373,7 +373,7 @@ function fits(p,dx=0,dy=0,cells=p.cells){return cells.every(([a,b])=>{const x=p.
 function spawn(){if(S.tiny>0){S.tiny--;S.cur={k:Object.keys(SHAPES)[Math.random()*7|0],pw:null,cells:[[0,0]],x:4,y:0,tiny:1};S.canHold=false;if(!fits(S.cur))over();return}
  S.cur=piece(S.next||bagNext(),S.nextPw);S.next=bagNext();S.nextPw=rollPower();S.canHold=true;if(!fits(S.cur))over()}
 const POWERS=['bomb','laser','drill','quake'],SUPER=POWERS.concat(['paint','freeze','gold','patch','tiny','magnet','rainbow','lightning']),
- PNAME={bomb:'Bomb!',laser:'Laser!',drill:'Drill!',quake:'Quake!',paint:'Paint!',freeze:'Freeze!',gold:'Gold x2!',patch:'Patch!',tiny:'Tiny x3!',magnet:'Magnet!',rainbow:'Rainbow!',lightning:'Lightning!',seek:'Seeker!'};
+ PNAME={bomb:'Bomb!',laser:'Laser!',drill:'Drill!',quake:'Quake!',paint:'Paint!',freeze:'Freeze!',gold:'Gold x2!',patch:'Patch!',tiny:'Tiny x3!',magnet:'Magnet!',rainbow:'Rainbow!',lightning:'Lightning!',seek:'Seeker!',fire:'Fireball!',plus5:'+5 pieces!',cross:'Cross!',chill:'Chill!'};
 function rollPower(){const J=S.mode==='journey',L=J?jPowers(S.jl):S.mode==='power'?POWERS:S.mode==='super'?SUPER:null;return L&&L.length&&Math.random()<(J?(JLV[S.jl].u&&JLV[S.jl].u!=='undo'?.4:.25):L===SUPER?.25:.22)?{i:Math.random()*4|0,t:L[Math.random()*L.length|0]}:null}
 /* Journey: worlds of levels; collect every gem in the junk before the pieces run out. Same layout every time (seeded). */
 const JLV=[ /* j junk rows, g gems, n piece limit, sp speed level, u power unlocked on this level */
@@ -384,15 +384,23 @@ const JLV=[ /* j junk rows, g gems, n piece limit, sp speed level, u power unloc
  {j:6,g:5,n:38,sp:4,r:7,u:'quake'},{j:6,g:6,n:42,sp:5,r:7},{j:7,g:6,n:42,sp:5,r:7,u:'seek'},{j:7,g:7,n:46,sp:5,r:6},{j:8,g:8,n:50,sp:6,r:6},
  /* World 3, Frost Peak: ic = share of junk blocks frozen in ice (a row clear only melts the ice) */
  {j:4,g:3,n:30,sp:4,ic:.15},{j:5,g:4,n:34,sp:4,ic:.2,u:'paint'},{j:5,g:4,n:34,sp:4,ic:.25},{j:6,g:5,n:38,sp:5,ic:.25,u:'patch'},{j:6,g:5,n:40,sp:5,ic:.3},
- {j:7,g:6,n:44,sp:5,ic:.3,u:'tiny'},{j:7,g:6,n:44,sp:6,ic:.35,r:9},{j:8,g:7,n:48,sp:6,ic:.35,u:'freeze'},{j:8,g:7,n:50,sp:6,ic:.4,r:8},{j:9,g:8,n:55,sp:7,ic:.4,r:8}];
-const WORLDS=[{name:'Coral Cove',from:0,to:10,th:'reef'},{name:'Bat Cave',from:10,to:20,th:'cave',m:['Rising rows','Every few pieces a new junk row pushes up from the bottom. Clear fast!']},{name:'Frost Peak',from:20,to:30,th:'arctic',m:['Ice blocks','Frozen blocks stay put when their row clears: the clear only melts the ice. Clear them once more.']}];
+ {j:7,g:6,n:44,sp:5,ic:.3,u:'tiny'},{j:7,g:6,n:44,sp:6,ic:.35,r:9},{j:8,g:7,n:48,sp:6,ic:.35,u:'freeze'},{j:8,g:7,n:50,sp:6,ic:.4,r:8},{j:9,g:8,n:55,sp:7,ic:.4,r:8},
+ /* World 4, Lava Falls: f lava bombs that explode after ft pieces unless their row is cleared */
+ {j:5,g:4,n:34,sp:5,f:1,ft:16},{j:5,g:4,n:34,sp:5,f:1,ft:14,u:'fire'},{j:6,g:5,n:38,sp:5,f:2,ft:16},{j:6,g:5,n:38,sp:6,f:2,ft:14},{j:6,g:5,n:40,sp:6,f:2,ft:13,r:9},
+ {j:7,g:6,n:42,sp:6,f:2,ft:14,u:'plus5'},{j:7,g:6,n:44,sp:6,f:3,ft:15,ic:.15},{j:7,g:6,n:44,sp:7,f:3,ft:13},{j:8,g:7,n:48,sp:7,f:3,ft:13,r:8},{j:8,g:7,n:50,sp:7,f:3,ft:12,ic:.2},
+ /* World 5, Haunted Hollow: gh = share of ghost blocks that fade in and out; mixes every twist */
+ {j:5,g:4,n:36,sp:6,gh:.25},{j:6,g:5,n:40,sp:6,gh:.3,u:'cross'},{j:6,g:5,n:40,sp:7,gh:.3,r:9},{j:7,g:6,n:44,sp:7,gh:.3,ic:.2},{j:7,g:6,n:44,sp:7,gh:.35,f:2,ft:15},
+ {j:7,g:6,n:46,sp:8,gh:.35,r:8,u:'chill'},{j:8,g:7,n:48,sp:8,gh:.4,ic:.25,f:2,ft:14},{j:8,g:7,n:50,sp:8,gh:.4,r:8,f:2,ft:14},{j:9,g:8,n:54,sp:9,gh:.4,ic:.3,r:8},{j:9,g:9,n:58,sp:9,gh:.45,ic:.3,r:8,f:3,ft:16}];
+const WORLDS=[{name:'Coral Cove',from:0,to:10,th:'reef'},{name:'Bat Cave',from:10,to:20,th:'cave',m:['Rising rows','Every few pieces a new junk row pushes up from the bottom. Clear fast!']},{name:'Frost Peak',from:20,to:30,th:'arctic',m:['Ice blocks','Frozen blocks stay put when their row clears: the clear only melts the ice. Clear them once more.']},
+ {name:'Lava Falls',from:30,to:40,th:'volcano',m:['Lava bombs','Each lava bomb counts down by one with every piece. Clear its row before it reaches zero!']},
+ {name:'Haunted Hollow',from:40,to:50,th:'haunted',m:['Ghost blocks','Some blocks fade in and out of sight, so remember where they are. Later levels mix every twist.']}];
 const wOf=i=>Math.max(0,WORLDS.findIndex(w=>i>=w.from&&i<w.to));
 function wTheme(){try{return WORLDS[wOf(S&&S.jl!=null?S.jl:jOpen())].th}catch(e){return'reef'}}
 function autoTheme(){if(set.theme==='auto'&&T&&T.amb!==wTheme())applyTheme()}
-const isIce=v=>v&&v[1]==='#';
+const isIce=v=>v&&v[1]==='#',isFuse=v=>v&&v[1]==='!',fuseN=v=>+v.slice(2);
 function riseRow(){if(S.grid[0].some(Boolean))return false;const K=Object.keys(SHAPES),h=Math.random()*W|0;S.grid.shift();S.grid.push(Array.from({length:W},(_,x)=>x===h?0:K[Math.random()*7|0]));fx.shake=7;sfx('hard');buzz(40);popup('Rows rise!',H-3,1);return true}
-const PNICE={bomb:'Bomb',laser:'Laser',drill:'Drill',quake:'Quake',paint:'Paint',freeze:'Freeze',gold:'Gold',patch:'Patch',tiny:'Tiny',magnet:'Magnet',rainbow:'Rainbow',lightning:'Lightning',undo:'Undo',seek:'Seeker'},PN=k=>PNICE[k]||k;
-const PDESC={bomb:'Blasts the 3×3 blocks around it.',magnet:'Pulls the blocks in 3 columns down into the gaps.',laser:'Clears the whole row it lands in.',lightning:'A bolt that zaps 8 random blocks.',undo:'A button that takes back your last piece, 3 times per level.',rainbow:'Fills the last gap of any row it lands in.',drill:'Clears the column below it.',quake:'Drops every block down to fill the gaps.',seek:'Flies to the 2 nearest critters or treasures and frees them.',paint:'Removes every block of the colour it lands on.',patch:'Fills the holes in the bottom 3 rows.',tiny:'Your next 3 pieces are single small blocks.',freeze:'Slows the fall for 15 seconds.'};
+const PNICE={bomb:'Bomb',laser:'Laser',drill:'Drill',quake:'Quake',paint:'Paint',freeze:'Freeze',gold:'Gold',patch:'Patch',tiny:'Tiny',magnet:'Magnet',rainbow:'Rainbow',lightning:'Lightning',undo:'Undo',seek:'Seeker',fire:'Fireball',plus5:'Bonus +5',cross:'Cross',chill:'Chill'},PN=k=>PNICE[k]||k;
+const PDESC={bomb:'Blasts the 3×3 blocks around it.',magnet:'Pulls the blocks in 3 columns down into the gaps.',laser:'Clears the whole row it lands in.',lightning:'A bolt that zaps 8 random blocks.',undo:'A button that takes back your last piece, 3 times per level.',rainbow:'Fills the last gap of any row it lands in.',drill:'Clears the column below it.',quake:'Drops every block down to fill the gaps.',seek:'Flies to the 2 nearest critters or treasures and frees them.',paint:'Removes every block of the colour it lands on.',patch:'Fills the holes in the bottom 3 rows.',tiny:'Your next 3 pieces are single small blocks.',freeze:'Slows the fall for 15 seconds.',fire:'Burns a 3-wide hole 4 rows deep below it.',plus5:'Gives you 5 extra pieces.',cross:'Clears its whole row and its whole column.',chill:'Cools every lava bomb: +5 pieces on each timer.'};
 function jPowers(i){return JLV.slice(0,i+1).map(l=>l.u).filter(u=>u&&u!=='undo')}
 function jHasUndo(i){return JLV.slice(0,i+1).some(l=>l.u==='undo')}
 let JP;try{JP=JSON.parse(localStorage.getItem('gemquest-journey')||'{}')}catch(e){JP={}}JP.s=JP.s||{};
@@ -412,6 +420,8 @@ function jStart(i){const L=JLV[i],R=rng(i*7919+13),K=Object.keys(SHAPES),cells=[
  for(let r=0;r<L.j;r++){const y=H-1-r,holes=new Set([R()*W|0]);if(R()<.35)holes.add(R()*W|0);for(let x=0;x<W;x++)if(!holes.has(x)){S.grid[y][x]=K[R()*7|0];cells.push([x,y])}}
  for(let g=0;g<L.g&&cells.length;g++){const[x,y]=cells.splice(R()*cells.length|0,1)[0];S.grid[y][x]+='*'}
  if(L.ic)for(const[x,y]of cells)if(R()<L.ic)S.grid[y][x]+='#';
+ if(L.gh)for(const[x,y]of cells)if(!S.grid[y][x][1]&&R()<L.gh)S.grid[y][x]+='~';
+ for(let f=0;f<(L.f||0);f++){const fr=cells.filter(([x,y])=>!S.grid[y][x][1]);if(!fr.length)break;const[x,y]=fr[R()*fr.length|0];S.grid[y][x]=S.grid[y][x][0]+'!'+L.ft}
  autoTheme();
  spawn();S.snap=snap();S.prevSnap=null;start()}
 function jStars(){const r=S.pieces/S.limit;return r<=.6?3:r<=.8?2:1}
@@ -452,7 +462,7 @@ function lock(quiet){const p=S.cur;let top=false;fx.sq={c:new Set(p.cells.map(([
   sfx('clear',rows);fx.happy=1100;if(rows>=4)sfx('quad');buzz(rows>=4?[40,40,80]:30);
   if(S.level>lv)setTimeout(()=>{sfx('level');popup('Level '+S.level,H/2,1.4)},300)}
  else{S.combo=0;if(!quiet&&!p.pw)sfx('lock')}
- if(S.mode==='journey'){S.pieces++;if(S.gemsGot>=S.goal)return jWin();if(S.pieces>=S.limit)return jFail('Out of pieces');const L=JLV[S.jl];if(L.r){const left=L.r-S.pieces%L.r;if(left===L.r&&!riseRow())return jFail('Stack full');if(left===1)popup('Rows rise next piece!',H-2,.85)}S.prevSnap=S.snap}
+ if(S.mode==='journey'){S.pieces++;if(S.gemsGot>=S.goal)return jWin();if(S.pieces>=S.limit)return jFail('Out of pieces');const L=JLV[S.jl];if(L.f){let lo=99;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=S.grid[y][x];if(isFuse(v)){const n=fuseN(v)-1;S.grid[y][x]=v.slice(0,2)+n;lo=Math.min(lo,n)}}if(lo<=0){fx.flash=1;fx.shake=16;sfx('lightning');return jFail('A lava bomb blew up!')}if(lo<=3)popup('Lava bomb: '+lo+'!',H-3,.9)}if(L.r){const left=L.r-S.pieces%L.r;if(left===L.r&&!riseRow())return jFail('Stack full');if(left===1)popup('Rows rise next piece!',H-2,.85)}S.prevSnap=S.snap}
  spawn();if(S.mode==='journey')S.snap=snap();ui()}
 /* points for 1-4 rows at once, times level; back-to-back clears add a combo bonus */
 const EN=[0,1,3,4,6],PTS=[0,100,300,500,800],NAMES=['','','Double!','Triple!','Quad!'];
@@ -470,6 +480,10 @@ function runPower(t,x,y,p){let n=0,rows=0,gm=0;const lv=S.level,clr=(i,j)=>{if(j
  if(t==='magnet'){for(let i=Math.max(0,x-1);i<=Math.min(W-1,x+1);i++){const col=[];for(let j=0;j<H;j++)if(S.grid[j][i])col.push(S.grid[j][i]);for(let j=0;j<H;j++)S.grid[j][i]=0;col.forEach((v,m)=>S.grid[H-col.length+m][i]=v)}fx.shake=6}
  if(t==='lightning'){const occ=[];for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(S.grid[j][i])occ.push([i,j]);for(let i=occ.length-1;i>0;i--){const k=Math.random()*(i+1)|0;[occ[i],occ[k]]=[occ[k],occ[i]]}
   const pick=occ.slice(0,8).sort((a,b)=>a[1]-b[1]);pick.forEach(([i,j])=>clr(i,j));fx.bolt={pts:[[x+.5,0],...pick.map(([i,j])=>[i+.5,j+.5])],life:450};fx.flash=.5}
+ if(t==='fire'){for(let j=y;j<Math.min(H,y+4);j++)for(let i=x-1;i<=x+1;i++)clr(i,j);fx.flash=.5;fx.shake=9}
+ if(t==='plus5'&&S.mode==='journey'){S.limit+=5}
+ if(t==='cross'){for(let i=0;i<W;i++)clr(i,y);for(let j=0;j<H;j++)if(j!==y)clr(x,j);fx.beam={y,life:350};fx.flash=.4}
+ if(t==='chill'){for(let j=0;j<H;j++)for(let i=0;i<W;i++){const v=S.grid[j][i];if(isFuse(v)){S.grid[j][i]=v.slice(0,2)+(fuseN(v)+5);burstAt(i,j,4)}}fx.flash=.3}
  if(t==='seek'){const it=[];for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(isGem(S.grid[j][i]))it.push([i,j,(i-x)**2+(j-y)**2]);it.sort((a,b)=>a[2]-b[2]);const pk=it.slice(0,2);
   if(pk.length){pk.forEach(([i,j])=>{clr(i,j)});fx.bolt={pts:[[x+.5,y+.5],...pk.map(([i,j])=>[i+.5,j+.5])],life:450}}else for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)clr(x+i,y+j);fx.flash=.4}
  if(t==='rainbow'&&p){for(const j of new Set(p.cells.map(([a,b])=>p.y+b))){if(j<0||j>=H)continue;const e=[];S.grid[j].forEach((v,i)=>{if(!v)e.push(i)});if(e.length===1){S.grid[j][e[0]]=p.k;burstAt(e[0],j,8);n++}}fx.flash=.4}
@@ -559,7 +573,12 @@ const SKIN={
   c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=Math.max(1,s*.03);c.stroke()}};
 function block(c,x,y,s,k,a=1){c.save();c.globalAlpha=a;SKIN[T.skin](c,x,y,s,T.p[k]);c.restore()}
 let tiles={};
-function tile(k){if(!tiles[k]){const d=devicePixelRatio||1,c=document.createElement('canvas');c.width=c.height=Math.ceil((cell+8)*d);const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);block(g,4,4,cell,k[0]);if(k[1]==='*'){g.fillStyle='rgba(10,5,30,.35)';g.fillRect(4,4,cell,cell)}else if(k[1]==='#'){const s=cell;g.fillStyle='rgba(205,242,255,.62)';rr(g,4,4,s,s,s*.18);g.fill();g.strokeStyle='#ffffff';g.lineWidth=Math.max(1.5,s*.06);g.stroke();g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=Math.max(1,s*.035);g.beginPath();g.moveTo(4+s*.2,4+s*.25);g.lineTo(4+s*.45,4+s*.12);g.moveTo(4+s*.6,4+s*.85);g.lineTo(4+s*.82,4+s*.55);g.lineTo(4+s*.7,4+s*.45);g.stroke();g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(4+s*.3,4+s*.55,s*.05,s*.16,.5,0,7);g.fill()}tiles[k]=c}return tiles[k]}
+function tile(k){if(!tiles[k]){const d=devicePixelRatio||1,c=document.createElement('canvas');c.width=c.height=Math.ceil((cell+8)*d);const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);block(g,4,4,cell,k[0]);if(k[1]==='*'||k[1]==='!'){g.fillStyle='rgba(10,5,30,.35)';g.fillRect(4,4,cell,cell)}else if(k[1]==='#'){const s=cell;g.fillStyle='rgba(205,242,255,.62)';rr(g,4,4,s,s,s*.18);g.fill();g.strokeStyle='#ffffff';g.lineWidth=Math.max(1.5,s*.06);g.stroke();g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=Math.max(1,s*.035);g.beginPath();g.moveTo(4+s*.2,4+s*.25);g.lineTo(4+s*.45,4+s*.12);g.moveTo(4+s*.6,4+s*.85);g.lineTo(4+s*.82,4+s*.55);g.lineTo(4+s*.7,4+s*.45);g.stroke();g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(4+s*.3,4+s*.55,s*.05,s*.16,.5,0,7);g.fill()}tiles[k]=c}return tiles[k]}
+function drawFuse(c,x,y,s,n,t){const X=x+s/2,Y=y+s/2+s*.04,r=s*.36,hot=n<=3,p=hot?.5+.5*Math.sin(t*.015):0;c.save();c.shadowColor='#ff6a1a';c.shadowBlur=s*(.2+.3*p);
+ c.fillStyle='#2a0805';c.strokeStyle='#120302';c.lineWidth=Math.max(1.5,s*.06);c.beginPath();c.arc(X,Y,r,0,7);c.fill();c.stroke();c.shadowBlur=0;
+ c.strokeStyle=hot?`rgb(255,${120+100*p|0},40)`:'#ff8a2a';c.lineWidth=Math.max(1,s*.04);c.beginPath();c.moveTo(X-r*.6,Y-r*.2);c.lineTo(X-r*.2,Y);c.lineTo(X-r*.3,Y+r*.5);c.moveTo(X+r*.5,Y-r*.5);c.lineTo(X+r*.25,Y-r*.1);c.stroke();
+ c.strokeStyle='#5a3a20';c.lineWidth=s*.05;c.beginPath();c.moveTo(X+r*.4,Y-r*.8);c.quadraticCurveTo(X+r*.7,Y-r*1.3,X+r*.95,Y-r*1.05);c.stroke();c.fillStyle='#ffd23f';star4(c,X+r*.98,Y-r*1.08,s*(.1+.06*Math.sin(t*.03)));
+ c.fillStyle='#fff';c.font=`700 ${Math.round(s*.38)}px Fredoka,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(n,X,Y+s*.02);c.restore()}
 function drawItem(c,m,x,y,s,t){const X=x+s/2,Y=y+s/2,pu=.75+.25*Math.sin(t*.005+x*.7),g=c.createRadialGradient(X,Y,s*.1,X,Y,s*.75);const A=T.acc.length===4?'#'+[...T.acc.slice(1)].map(q=>q+q).join(''):T.acc;g.addColorStop(0,A+'cc');g.addColorStop(1,A+'00');c.save();c.globalAlpha=pu;c.fillStyle=g;c.fillRect(x-s*.25,y-s*.25,s*1.5,s*1.5);c.restore();itemArt(c,S.kind,x+s/2,y+s/2+Math.sin(t*.004+x)*s*.04,s,t,0)}
 /* critter (in a bubble until freed) or treasure for the current theme, centred on X,Y, cell size s */
 function itemArt(c,k,X,Y,s,t,free){const th=T.amb,ol='#1a1030',lw=Math.max(1.2,s*.055),r=s*(k==='crit'?.3:.36);c.save();c.lineJoin='round';c.lineCap='round';c.lineWidth=lw;c.strokeStyle=ol;
@@ -621,6 +640,9 @@ function powerIcon(c,x,y,s,t,time){const X=x+s/2,Y=y+s/2,r=s*.34;c.save();
  if(t==='magnet'){const a=s*.13,b=s*.16;c.lineCap='butt';c.strokeStyle='#e8304a';c.lineWidth=s*.09;c.beginPath();c.moveTo(X-a,Y-b);c.lineTo(X-a,Y);c.arc(X,Y,a,Math.PI,0,true);c.lineTo(X+a,Y-b);c.stroke();
   c.fillStyle='#d8dde8';c.fillRect(X-a-s*.045,Y-b-s*.07,s*.09,s*.07);c.fillRect(X+a-s*.045,Y-b-s*.07,s*.09,s*.07)}
  if(t==='rainbow'){c.lineCap='round';['#ff4b5c','#ffd23f','#4fd27a','#4f8cff'].forEach((col,i)=>{c.strokeStyle=col;c.lineWidth=s*.045;c.beginPath();c.arc(X,Y+s*.1,r*(.78-i*.16),Math.PI,0);c.stroke()})}
+ if(t==='fire'){c.fillStyle='#ff6a1a';c.beginPath();c.moveTo(X,Y-s*.24);c.quadraticCurveTo(X+s*.2,Y-s*.02,X+s*.12,Y+s*.14);c.quadraticCurveTo(X,Y+s*.24,X-s*.12,Y+s*.14);c.quadraticCurveTo(X-s*.2,Y-s*.02,X,Y-s*.24);c.fill();c.stroke();c.fillStyle='#ffd23f';c.beginPath();c.arc(X,Y+s*.08,s*.07,0,7);c.fill()}
+ if(t==='plus5'||t==='cross'){c.fillStyle='#1a1030';c.font=`700 ${Math.round(s*(t==='cross'?.5:.3))}px Fredoka,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(t==='cross'?'✚':'+5',X,Y+s*.02)}
+ if(t==='chill'){c.strokeStyle='#2a9bd8';c.lineWidth=s*.05;c.beginPath();for(let a=0;a<3;a++){const A=a*Math.PI/3,u=Math.cos(A)*s*.22,v=Math.sin(A)*s*.22;c.moveTo(X-u,Y-v);c.lineTo(X+u,Y+v)}c.stroke()}
  if(t==='seek'){c.strokeStyle='#ff4f9a';c.lineWidth=s*.05;for(const r of[.2,.11]){c.beginPath();c.arc(X,Y,s*r,0,7);c.stroke()}c.fillStyle='#ff4f9a';c.beginPath();c.arc(X,Y,s*.04,0,7);c.fill();c.beginPath();c.moveTo(X,Y-s*.28);c.lineTo(X,Y-s*.16);c.moveTo(X,Y+s*.28);c.lineTo(X,Y+s*.16);c.moveTo(X-s*.28,Y);c.lineTo(X-s*.16,Y);c.moveTo(X+s*.28,Y);c.lineTo(X+s*.16,Y);c.stroke()}
  if(t==='lightning'){c.fillStyle='#ffd23f';c.strokeStyle='#1a1030';c.lineWidth=s*.035;c.beginPath();c.moveTo(X+s*.05,Y-s*.22);c.lineTo(X-s*.12,Y+s*.03);c.lineTo(X,Y+s*.03);c.lineTo(X-s*.05,Y+s*.22);c.lineTo(X+s*.13,Y-s*.04);c.lineTo(X+s*.01,Y-s*.04);c.closePath();c.fill();c.stroke()}
  if(t==='quake'){c.strokeStyle='#ff8a00';c.lineWidth=s*.06;c.beginPath();c.moveTo(X-r*.72,Y);[-.4,-.1,.2,.5].forEach((f,i)=>c.lineTo(X+r*f,Y+(i%2?s*.12:-s*.12)));c.lineTo(X+r*.72,Y);c.stroke()}
@@ -715,7 +737,7 @@ function draw(t){const s=cell;cx.clearRect(0,0,W*s,H*s);cx.save();if(fx.shake>.5
  const F=T.face,top=stackTop(),md=fx.happy>0?1:top<6?2:0,lk0=S.cur?S.cur.x+1.5:4.5;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=S.grid[y][x];if(!v)continue;const q=fx.sq&&fx.sq.c.has(x+','+y)?fx.sq.life/180:0;
   if(q){cx.save();cx.translate(x*s+s/2,y*s+s);cx.scale(1+.12*q,1-.2*q);cx.translate(-x*s-s/2,-y*s-s)}
-  put(v,x*s,y*s);if(isGem(v))drawItem(cx,v[1],x*s,y*s,s,t);else if(F&&!v[1])face(cx,x*s,y*s,s,F,md,blink(x,y,t),Math.max(-1,Math.min(1,(lk0-x)/3)),T.p[v[0]]);
+  const ga=v[1]==='~'?Math.max(.06,Math.min(1,.5+.9*Math.sin(t*.0016+x*1.7+y))):1;cx.globalAlpha=ga;put(v,x*s,y*s);if(F&&ga<1&&ga>.4)face(cx,x*s,y*s,s,F,0,0,0,T.p[v[0]]);cx.globalAlpha=1;if(isFuse(v))drawFuse(cx,x*s,y*s,s,fuseN(v),t);else if(isGem(v))drawItem(cx,v[1],x*s,y*s,s,t);else if(F&&!v[1])face(cx,x*s,y*s,s,F,md,blink(x,y,t),Math.max(-1,Math.min(1,(lk0-x)/3)),T.p[v[0]]);
   if(q)cx.restore()}
  if(S.cur&&S.state!=='over'){const p=S.cur;
   if(set.ghost){const gy=ghostY();cx.strokeStyle=T.p[p.k];cx.lineWidth=2;cx.globalAlpha=.6;p.cells.forEach(([a,b])=>{if(gy+b>=0){rr(cx,(p.x+a)*s+3,(gy+b)*s+3,s-6,s-6,s*.25);cx.stroke()}});cx.globalAlpha=1}

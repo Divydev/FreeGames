@@ -10,9 +10,12 @@ Built from a copy of `../reef-drop/index.html`: the engine, themes, music, setti
 ## Gameplay
 
 - Start screen → **Play** → Journey map (`jMap`) → level card (`jCard`) → level (`jStart`). Win (`jWin`) when all gems are collected; fail (`jFail`) on "Out of pieces" or "Stack full".
-- Worlds in `WORLDS` (`th` theme, `m` intro of the world's new mechanic shown on its first level): Coral Cove 1–10, Bat Cave 11–20 (rising rows), Frost Peak 21–30 (ice). Theme setting `auto` ("Match world", the default; old saves are moved to it once via `set.v2`) uses the world's theme (`wTheme`, `autoTheme`).
+- Worlds in `WORLDS` (`th` theme, `m` intro of the world's new mechanic shown on its first level): Coral Cove 1–10, Bat Cave 11–20 (rising rows), Frost Peak 21–30 (ice), Lava Falls 31–40 (lava bombs), Haunted Hollow 41–50 (ghost blocks, then every twist mixed). Theme setting `auto` ("Match world", the default; old saves are moved to it once via `set.v2`) uses the world's theme (`wTheme`, `autoTheme`).
 - Rising rows: level field `r`; every `r` pieces `riseRow()` pushes a junk row up (fails with "Stack full" if the top row is used).
 - Ice: level field `ic` = share of junk blocks frozen (cell suffix `#`, `isIce`). A full row containing ice only melts it (ice cells become plain blocks, the rest clear); powers also only melt ice. Frozen blocks get no face.
+- Lava bombs: level fields `f` (count) and `ft` (fuse). Cell value is colour + `!` + pieces left (e.g. `'T!12'`, `isFuse`, `fuseN`); each placed piece lowers every timer and 0 fails the level. Clearing the row (or a power) removes the bomb.
+- Ghost blocks: level field `gh`; cell suffix `~`; drawn with a fading alpha, otherwise normal blocks.
+- Gem Quest-only powers: Fireball `fire`, Bonus `plus5`, Cross `cross`, Chill `chill`.
 - Seeker power (`seek`, Gem Quest only): frees the 2 nearest items, or acts like a Bomb when none are left.
 - Levels in `JLV`: `j` junk rows, `g` gems, `n` piece limit, `sp` speed level (fixed, no level-ups), `u` power unlocked on that level. Worlds in `WORLDS` (index ranges into `JLV`). Junk layout and gem spots are seeded per level (`rng`), so a level is the same every time; the piece order is random.
 - Hidden items (code still calls them gems): odd levels (`kindOf(i)` = 'crit') are critters in bubbles to rescue, even levels ('tre') treasures to collect. Their look and name follow the current theme (`ITEM`, `itemArt`); `drawItem` adds a pulsing glow in the theme accent. When freed, `freeIt` sends them flying to the counter (`fx.fly`).
