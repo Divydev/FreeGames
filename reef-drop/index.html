@@ -710,7 +710,7 @@ $('themes').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button data-t="${k}"
 $('themes').addEventListener('click',e=>{const b=e.target.closest('button');if(b){set.theme=b.dataset.t;save();applyTheme();sfx('rotate');if(!set.track||set.track==='auto')preview=true}});
 /* music picker: Match theme or any theme's track; tapping one plays it while Settings is open */
 if(set.track&&set.track!=='auto'&&!MUS[set.track])set.track='auto';
-$('tracks').innerHTML='<button data-k="auto">Match theme</button>'+Object.keys(MUS).map(k=>`<button data-k="${k}">${THEMES[k].name}</button>`).join('');
+$('tracks').innerHTML='<button data-k="auto">Match theme</button>'+Object.keys(THEMES).filter(k=>MUS[k]).map(k=>`<button data-k="${k}">${THEMES[k].name}</button>`).join('');
 function syncTracks(){document.querySelectorAll('#tracks button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===(set.track||'auto')))}
 $('tracks').addEventListener('click',e=>{const b=e.target.closest('button');if(b){set.track=b.dataset.k;save();syncTracks();audio();vol();preview=true}});
 [['side','side'],['ctl','ctl'],['layout','layout'],['wellv','well'],['cpos','cpos']].forEach(([id,k])=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){set[k]=b.dataset.v;save();applyTheme()}}));
