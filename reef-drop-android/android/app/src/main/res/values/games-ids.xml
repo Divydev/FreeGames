@@ -2,5 +2,5 @@
 <!-- Google Play Games Services. Replace 0 with the Project ID from Play Console
      (Play Games Services > Setup and management > Configuration). Leaderboard IDs live in the game's index.html (LB). -->
 <resources>
-    <string name="game_services_project_id" translatable="false">0</string>
+    <string name="game_services_project_id" translatable="false">557918776120</string>
 </resources>
