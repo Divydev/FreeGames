@@ -96,7 +96,8 @@ body.phone main{gap:0}
 body.phone #pad.bar{display:flex;gap:5px;margin:0}
 body.phone #pad.bar button{flex:1;min-height:50px}
 #bL{order:1}#bD{order:2}#bR{order:3}#bHold{order:4}#bT{order:5}#bH{order:6}
-body.phone #pad.thumb{position:absolute;z-index:2;margin:0;padding:8px;pointer-events:none;display:flex;align-items:flex-start;justify-content:space-between;gap:4px}
+body.phone #pad.thumb{position:absolute;z-index:2;margin:0;padding:8px;pointer-events:none;display:flex;align-items:flex-end;justify-content:space-between;gap:4px}
+body.phone #pad.thumb.top{align-items:flex-start}
 body.phone #pad.thumb button{pointer-events:auto;border-radius:50%;min-height:0;min-width:0;width:52px;height:52px;background:rgba(0,0,0,.28);color:#fff;border:2px solid rgba(255,255,255,.4);box-shadow:none;font-size:12px}
 body.phone #pad.thumb button.hot{background:color-mix(in srgb,var(--acc) 45%,transparent)}
 body.phone #pad.none{display:none}
@@ -165,6 +166,7 @@ body.phone #overlay.start #otitle,body.phone #overlay.start #otext{display:none}
   <div class="tg"><span>Game mode<small id="modeLock" hidden><br>change it after this game</small></span><div class="seg" id="mode"><button data-v="classic">Classic</button><button data-v="power">Power</button><button data-v="super">Super</button></div></div>
   <h3>Controls</h3>
   <div class="tg ph"><span>Buttons</span><div class="seg" id="ctl"><button data-v="bar">Bar</button><button data-v="thumb">Thumb</button><button data-v="none">Off</button></div></div>
+  <div class="tg ph" id="cposRow"><span>Buttons position</span><div class="seg" id="cpos"><button data-v="top">Top</button><button data-v="bottom">Bottom</button></div></div>
   <div class="tg dk"><span>Buttons side</span><div class="seg" id="side"><button data-v="left">Left</button><button data-v="right">Right</button></div></div>
   <div class="tg"><span>Layout</span><div class="seg" id="layout"><button data-v="auto">Auto</button><button data-v="phone">Phone</button><button data-v="desktop">Desktop</button></div></div>
   <div class="keys">
@@ -426,7 +428,7 @@ function draw(t){const s=cell;cx.clearRect(0,0,W*s,H*s);cx.save();if(fx.shake>.5
  const chips=[];if(S.goldT>0)chips.push(['Gold x2 '+Math.ceil(S.goldT/1000)+'s','#ffd34d']);if(S.freezeT>0)chips.push(['Freeze '+Math.ceil(S.freezeT/1000)+'s','#8fdcff']);
  if(S.slowT>0)chips.push(['Slow-mo '+Math.ceil(S.slowT/1000)+'s','#d6b8ff']);if(S.tiny>0||S.cur?.tiny)chips.push(['Tiny x'+(S.tiny+(S.cur?.tiny?1:0)),'#ffffff']);
  cx.textAlign='left';cx.textBaseline='middle';cx.lineJoin='round';cx.font=`700 ${Math.max(13,Math.round(s*.55))}px Fredoka,system-ui,sans-serif`;
- const cy=$('pad').classList.contains('thumb')?68:0;chips.forEach(([txt,col],i)=>{const y=cy+s*.6+i*s*.75;cx.lineWidth=4;cx.strokeStyle='rgba(20,10,40,.85)';cx.strokeText(txt,s*.3,y);cx.fillStyle=col;cx.fillText(txt,s*.3,y)});
+ const cy=$('pad').classList.contains('thumb')&&$('pad').classList.contains('top')?68:0;chips.forEach(([txt,col],i)=>{const y=cy+s*.6+i*s*.75;cx.lineWidth=4;cx.strokeStyle='rgba(20,10,40,.85)';cx.strokeText(txt,s*.3,y);cx.fillStyle=col;cx.fillText(txt,s*.3,y)});
  if(fx.flash>0){cx.fillStyle=`rgba(255,255,255,${fx.flash*.5})`;cx.fillRect(0,0,W*s,H*s)}
  cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
  for(const p of pops){cx.globalAlpha=Math.min(1,p.life/400);cx.font=`700 ${Math.round(s*.8*p.sz)}px Fredoka,system-ui,sans-serif`;const y=p.y*s-(1300-p.life)/1300*s*1.4;
@@ -493,23 +495,24 @@ function applyTheme(){T=THEMES[set.theme]||THEMES.reef;const r=document.document
  document.querySelectorAll('#themes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===set.theme));
  syncSeg();if(AC)vol();
  if(S){fit();ui()}}
-function syncSeg(){const v={side:set.side,mode:set.mode,ctl:set.ctl,layout:set.layout,wellv:wellLook()};
+function syncSeg(){const v={side:set.side,mode:set.mode,ctl:set.ctl,layout:set.layout,wellv:wellLook(),cpos:btnPos()};
  for(const id in v)document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v[id]));
- const lk=inGame();document.querySelectorAll('#mode button').forEach(b=>b.disabled=lk);$('modeLock').hidden=!lk}
+ $('cposRow').hidden=set.ctl==='none';const lk=inGame();document.querySelectorAll('#mode button').forEach(b=>b.disabled=lk);$('modeLock').hidden=!lk}
 /* phone layout: on in the Android app, and on touch screens that are not tablet-sized, unless chosen in Settings */
 const coarse=matchMedia('(pointer:coarse)');
 function isPhone(){return set.layout==='phone'||(set.layout!=='desktop'&&(!!NAT.App||(coarse.matches&&Math.min(innerWidth,innerHeight)<700)))}
+function btnPos(){return set.cpos||(set.ctl==='thumb'?'top':'bottom')}
 function wellLook(){return set.well||(isPhone()?'dark':'clear')}
 const home={pad:[$('pad').parentNode,null],nextB:[$('nextB').parentNode,$('nextB').nextSibling],holdB:[$('holdB').parentNode,$('holdB').nextSibling],pw:[$('pw').parentNode,$('pw').nextSibling]};
 function applyLayout(){const ph=isPhone(),b=document.body,pad=$('pad'),hd=document.querySelector('header'),lk=wellLook();
  b.classList.toggle('phone',ph);b.classList.toggle('wdark',lk==='dark');
  if(ph){hd.insertBefore($('nextB'),$('bP'));hd.insertBefore($('holdB'),$('bP'));hd.after($('pw'));
-  pad.className='pad '+(set.ctl==='thumb'?'thumb':set.ctl==='none'?'none':'bar');
-  if(set.ctl==='thumb')$('well').append(pad);else $('main').after(pad)}
+  pad.className='pad '+(set.ctl==='thumb'?'thumb':set.ctl==='none'?'none':'bar')+(btnPos()==='top'?' top':'');
+  if(set.ctl==='thumb')$('well').append(pad);else if(btnPos()==='top')$('main').before(pad);else $('main').after(pad)}
  else{for(const k of['nextB','holdB','pw'])home[k][0].insertBefore($(k),home[k][1]);home.pad[0].append(pad);pad.className='pad'}}
 $('themes').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button data-t="${k}" style="background:${t.art?`url(${t.art}) center 70%/cover,`:''}linear-gradient(${t.bg[0]},${t.bg[2]})"><span class="dots">${'TZOS'.split('').map(p=>`<i style="background:${t.p[p]}"></i>`).join('')}</span>${t.name}</button>`).join('');
 $('themes').addEventListener('click',e=>{const b=e.target.closest('button');if(b){set.theme=b.dataset.t;save();applyTheme();sfx('rotate')}});
-[['side','side'],['ctl','ctl'],['layout','layout'],['wellv','well']].forEach(([id,k])=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){set[k]=b.dataset.v;save();applyTheme()}}));
+[['side','side'],['ctl','ctl'],['layout','layout'],['wellv','well'],['cpos','cpos']].forEach(([id,k])=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){set[k]=b.dataset.v;save();applyTheme()}}));
 coarse.addEventListener('change',applyTheme);addEventListener('resize',()=>{if(document.body.classList.contains('phone')!==isPhone())applyTheme()});
 $('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.v)});
 [['sMusic','music'],['sSfx','sfx'],['sVib','vib'],['sGhost','ghost']].forEach(([id,k])=>{$(id).checked=set[k];$(id).addEventListener('change',e=>{set[k]=e.target.checked;save();audio();vol()})});
