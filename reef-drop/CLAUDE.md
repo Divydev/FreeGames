@@ -8,7 +8,7 @@ Falling-block puzzle game made for Android phones. Shapes fall into the well; fi
 ## Files
 
 - `index.html`: the whole game (layout, styles, game loop, input, Web Audio sound and music).
-- `themes/*.svg`: background scene art for the six themes (reef, sunset, space, forest, candy, neon), loaded via the relative path `themes/`.
+- `themes/*.svg`: background scene art for the themes (reef, sunset, space, forest, candy, neon, arctic), loaded via the relative path `themes/`.
 
 ## Notes
 
@@ -23,4 +23,6 @@ Falling-block puzzle game made for Android phones. Shapes fall into the well; fi
 - The Fredoka font is bundled in `fonts/` (OFL licence in `fonts/OFL.txt`) so the game works offline and in the Android app.
 - Also ships as an Android app from `../reef-drop-android/`: after changing the game, run `npm run sync` there. Native hooks (Back button, app pause, haptics) use `NAT`, which is empty on the web.
 - Vibration in the app goes through `@capacitor/haptics`; pulses are stretched to 25–300 ms because shorter ones can't be felt on phones like the Pixel 8.
-- All sound and music are synthesized; there are no audio files.
+- All sound and music are synthesized; there are no audio files. Audio chain: music/sfx gains → compressor → master gain 2.1 → limiter (keeps full volume below clipping).
+- Music: each theme has its own track in `MUS`. v2 tracks (Reef, Arctic so far) have chords per bar plus melody/bass/drum step strings (16th notes, `.` rest, `-` hold); older tracks still use the arpeggio format until rewritten. Settings → Music picker: Match theme (`set.track` unset/'auto') or any track; tapping one previews it while Settings is open.
+- Arctic theme: ice-cube blocks (`ice` skin), snow particles, penguins + moving aurora ambient.
