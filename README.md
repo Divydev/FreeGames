@@ -22,7 +22,7 @@ A falling-block puzzle game made for Android phones. Shapes fall into the well; 
   - Energy: clearing 1 / 2 / 3 / 4 rows at once gives 1 / 3 / 4 / 6 energy, up to 10
 - **Scoring:** 1 / 2 / 3 / 4 rows at once = 100 / 300 / 500 / 800 × level, plus a combo bonus (50 × combo × level) for clearing on back-to-back pieces
 - **Controls:** swipe to move, tap to rotate, flick down to drop, swipe up to hold. A small button pad on the side does the same things. Keyboard: arrows move/rotate/soft-drop, Space or Enter hard-drops, C holds, P pauses, Enter also starts or resumes.
-- **Themes:** seven hand-drawn cartoon worlds, each with its own block style, line-clear effect and moving scenery:
+- **Themes:** nine hand-drawn cartoon worlds, each with its own block style, line-clear effect and moving scenery:
   - Reef: coral pebbles, bubbles, swimming fish
   - Sunset: faceted gems, gold sparks, birds and drifting dust
   - Space: glowing crystals, stardust, a UFO and shooting stars
@@ -30,9 +30,11 @@ A falling-block puzzle game made for Android phones. Shapes fall into the well; 
   - Candy: jelly sweets, sprinkles, balloons and clouds
   - Neon city: neon tubes, pixel bursts, rain
   - Arctic: frosted ice cubes, snowflakes, penguins and northern lights
+  - Volcano: molten rocks with glowing cracks, rising embers, smoke and a lava river
+  - Haunted: cute carved pumpkins, little ghosts, bats and a spooky house on the hill
 
   Scene art lives in `reef-drop/themes/*.svg`.
-- **Sound:** synthesized sound effects and an original music track for each theme (no audio files); Settings → Music lets you match the theme or pick any track
+- **Sound:** synthesized sound effects and an original music track for each theme (its own melody, chords and beat) (no audio files); Settings → Music lets you match the theme or pick any track
 - **Settings:** volume, vibration, ghost piece, controls on the left or right
 
 Play online: https://divydev.github.io/FreeGames/reef-drop/ (or open `reef-drop/index.html` in a browser).
