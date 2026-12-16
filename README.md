@@ -4,6 +4,14 @@ Free browser games that run on phones and desktops. Each game is a single HTML f
 
 ## Games
 
+### Gem Quest (`gem-quest/`)
+A level-based falling-block puzzle game (made from Reef Drop's engine). Each level starts with junk rows that hide gems; clear the rows the gems sit in and collect them all before you run out of pieces.
+
+- **Journey map:** levels grouped into worlds (World 1, Coral Cove, has 10 levels so far). Each level earns 1–3 stars: 3 for using at most 60% of the pieces, 2 for at most 80%. Finishing a level unlocks the next.
+- **Powers unlock as you go:** Bomb (level 2), Magnet (4), Laser (6), Lightning (8) and the Undo button (10, three undos per level). Each new power is introduced on the level that unlocks it.
+- **Same look and feel as Reef Drop:** nine themes with their own music, phone and desktop layouts, Bar / Thumb / gesture controls, and the same keyboard keys (plus U to undo).
+- **Play:** https://divydev.github.io/FreeGames/gem-quest/
+
 ### Reef Drop (`reef-drop/`)
 A falling-block puzzle game made for Android phones. Shapes fall into the well; fill a whole row to clear it.
 
@@ -12,12 +20,15 @@ A falling-block puzzle game made for Android phones. Shapes fall into the well; 
   - Laser: wipes its whole row
   - Drill: clears the column below it
   - Quake: drops every block down to fill gaps
-- **Super mode** adds five more landing powers and three buttons you can use at any time:
+- **Super mode** adds eight more landing powers and three buttons you can use at any time:
   - Paint: removes every block of the colour it lands on
   - Freeze: slows the fall for 15 seconds
   - Gold: doubles all points for 20 seconds
   - Patch: fills the holes in the bottom 3 rows
   - Tiny: the next 3 pieces are single 1×1 blocks
+  - Magnet: pulls the blocks in 3 columns down into the gaps
+  - Rainbow: fills the last gap of any row it lands in
+  - Lightning: a bolt zaps 8 random blocks
   - Buttons (keys 1, 2, 3): **Swap** the falling piece (2 energy), **Slow-mo** for 10 seconds (3), **Blast** the bottom row (5)
   - Energy: clearing 1 / 2 / 3 / 4 rows at once gives 1 / 3 / 4 / 6 energy, up to 10
 - **Scoring:** 1 / 2 / 3 / 4 rows at once = 100 / 300 / 500 / 800 × level, plus a combo bonus (50 × combo × level) for clearing on back-to-back pieces

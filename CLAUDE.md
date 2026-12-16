@@ -20,6 +20,7 @@ FreeGames/
 
 Current games:
 - `reef-drop/`: falling-block puzzle game (see `reef-drop/CLAUDE.md`)
+- `gem-quest/`: level-based gem-collecting puzzle game built from Reef Drop's engine (see `gem-quest/CLAUDE.md`)
 - `reef-drop-android/`: the Android app (Play Store) wrapping `reef-drop/` (see `reef-drop-android/CLAUDE.md`)
 
 ## Rules for every game

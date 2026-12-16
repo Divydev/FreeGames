@@ -1,0 +1,21 @@
+# Gem Quest
+
+Level-based falling-block puzzle game ("stage mode"), split out of Reef Drop as its own game. **Gem Quest is a placeholder name.**
+Built from a copy of `../reef-drop/index.html`: the engine, themes, music, settings and phone layout are the same code. Changes to shared parts (themes, music, controls, block skins) must be made in both games until they are merged into a shared file.
+
+- Live: https://divydev.github.io/FreeGames/gem-quest/
+- Not yet an Android app (Reef Drop has `../reef-drop-android/`; a Gem Quest app would be a second Capacitor project).
+
+## Gameplay
+
+- Start screen → **Play** → Journey map (`jMap`) → level card (`jCard`) → level (`jStart`). Win (`jWin`) when all gems are collected; fail (`jFail`) on "Out of pieces" or "Stack full".
+- Levels in `JLV`: `j` junk rows, `g` gems, `n` piece limit, `sp` speed level (fixed, no level-ups), `u` power unlocked on that level. Worlds in `WORLDS` (index ranges into `JLV`). Junk layout and gem spots are seeded per level (`rng`), so a level is the same every time; the piece order is random.
+- Gems live inside grid cells as a `*` suffix on the colour letter (e.g. `'T*'`), so every grid operation moves them. `isGem` tests a cell; `gotGems` counts them from row clears, power clears (`clr` in `runPower`) and Blast. Code that compares cell colours must use `cell[0]`.
+- Stars: pieces used / limit ≤ 60% → 3, ≤ 80% → 2, else 1 (`jStars`). Progress in `gemquest-journey` (`{s:{levelIndex:stars}}`).
+- Powers: `jPowers(i)` = landing powers unlocked up to level i; a level that introduces a power raises the power chance to 40%. Undo is a button (`#bU`, key U): 3 per level, takes back the last placed piece via the `snap`/`prevSnap` snapshots taken in `lock()`.
+- New powers (also in Reef Drop's Super): Magnet (compacts 3 columns), Rainbow (fills the last gap of rows the piece touches), Lightning (zaps 8 random blocks, `fx.bolt`).
+- Saved data: `gemquest-settings`, `gemquest-journey` (and an unused `gemquest-best`).
+
+## Next ideas (agreed direction)
+
+More worlds (one per theme), more powers unlocking in later worlds (Drill, Rainbow, Freeze, Quake, Paint, Gold, Patch, Tiny, then brand-new ones), and the theme makeover (faces on blocks, theme-specific row clears) once approved.

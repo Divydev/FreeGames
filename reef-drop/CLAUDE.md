@@ -12,7 +12,8 @@ Falling-block puzzle game made for Android phones. Shapes fall into the well; fi
 
 ## Notes
 
-- Modes: Classic, Power, Super. Super adds landing powers plus three energy buttons (keys 1, 2, 3).
+- Modes: Classic, Power, Super. Super adds landing powers (12 in all, including Magnet, Rainbow and Lightning) plus three energy buttons (keys 1, 2, 3).
+- The level-based stage mode is a separate game, `../gem-quest/`, built from a copy of this file. Shared parts (themes, music, controls, skins) need the same change in both.
 - `set.mode` is the saved choice, `S.mode` the running game's. The mode is **locked during a game** (playing or paused) so each score belongs to one mode: Settings greys the mode buttons out, and Settings → New game returns to the start menu to pick one (`toMenu()`).
 - Row-clear points are fixed at 100 / 300 / 500 / 800 × level, plus combo bonus 50 × combo × level. Don't change these without asking.
 - Saved data: `reefdrop-best` (best score) and `reefdrop-settings` (volume, vibration, ghost piece, control side).
