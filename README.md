@@ -53,7 +53,7 @@ A falling-block puzzle game made for Android phones. Shapes fall into the well; 
   - Energy: clearing 1 / 2 / 3 / 4 rows at once gives 1 / 3 / 4 / 6 energy, up to 10
 - **Scoring:** 1 / 2 / 3 / 4 rows at once = 100 / 300 / 500 / 800 × level, plus a combo bonus (50 × combo × level) for clearing on back-to-back pieces
 - **Controls:** swipe to move, tap to rotate, flick down to drop, swipe up to hold. A small button pad on the side does the same things. Keyboard: arrows move/rotate/soft-drop, Space or Enter hard-drops, C holds, P pauses, Enter also starts or resumes.
-- **Themes:** nine hand-drawn cartoon worlds, each with its own block style, line-clear effect and moving scenery:
+- **Themes:** ten cartoon worlds, each with its own block style, line-clear effect and moving scenery:
   - Reef: coral pebbles, bubbles, swimming fish
   - Space: glowing neon-tube blocks with one-eyed alien faces, pixel bursts, stardust, a UFO and shooting stars
   - Forest: painted wood blocks, falling leaves, fireflies
@@ -62,6 +62,7 @@ A falling-block puzzle game made for Android phones. Shapes fall into the well; 
   - Volcano: molten rocks with glowing cracks, rising embers, smoke and a lava river
   - Haunted: cute carved pumpkins, little ghosts, bats and a spooky house on the hill
   - Bat Cave: glowing crystals set in rock (blocks with bat ears and fangs), bat swarms, glowing mushrooms, dripping stalactites and an echoing cave tune
+  - Starfield: a glowing animated starfield you fly through (a WebGL shader) that speeds up with the level and jumps to warp on every row clear, glowing crystal blocks with astronaut visors, a rocket that zooms across cleared rows, star bursts and its own space-synth tune
   - Paper Craft: a bright pop-up-book world of folded paper blocks with marker-drawn faces, a cardboard sun on a stick, clouds on strings, paper butterflies, a looping paper plane, scissors that snip cleared rows and confetti
 
   Scene art lives in `reef-drop/themes/*.svg`.

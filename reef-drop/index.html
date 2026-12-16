@@ -13,7 +13,8 @@ html,body{height:100%;margin:0}
 body{background:linear-gradient(var(--b1),var(--b2) 45%,var(--b3));color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
  padding:env(safe-area-inset-top,0) max(10px,env(safe-area-inset-right,0)) env(safe-area-inset-bottom,0) max(10px,env(safe-area-inset-left,0))}
 #app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:6px;padding-block:8px;position:relative;z-index:1}
-#amb{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#amb,#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#sky{display:none}
 header{display:flex;align-items:center;gap:6px}
 h1{font-size:clamp(22px,6vw,28px);line-height:1.05;margin:0;font-weight:700;flex:1;text-shadow:0 2px 0 rgba(0,0,0,.3)}
 .stat{background:var(--panel);border:2px solid var(--edge);border-radius:10px;padding:2px 8px;text-align:center;min-width:50px}
@@ -108,6 +109,7 @@ body.phone #overlay.start #otitle,body.phone #overlay.start #otext{display:none}
 </style>
 </head>
 <body>
+<canvas id="sky"></canvas>
 <canvas id="amb"></canvas>
 <div id="app">
  <header>
@@ -179,6 +181,295 @@ body.phone #overlay.start #otitle,body.phone #overlay.start #otext{display:none}
   <button id="restart">New game</button>
  </div></div>
 </div>
+<script type="x-shader/x-fragment" id="skyfs">
+// Stacklets "Starfield" theme: glowing warp-speed starfield with a faint drifting nebula.
+// Shadertoy image pass. In the game, iTime is the distance travelled (it speeds up with the
+// level) and WARP (0..1) stretches the stars into streaks after a row clear.
+// @render time=4.0
+
+#ifndef WARP
+#define WARP 0.25          // 0 = round stars, 1 = long warp streaks
+#endif
+#define LAYERS 7           // depth layers of stars (cost scales with this)
+#define DENSITY 4.0        // star cells per unit in the farthest layer (more = more stars)
+#define NEBULA 0.55        // nebula strength, 0 turns it off
+
+// Library code below is bundled from shader-skills (MIT): https://github.com/gokayfem/shader-skills
+// ---- shader-skills library: common ----
+const float TAU = 6.28318530717959;
+
+// ---- shader-skills library: hash ----
+// PCG-style 1D integer hash.
+uint pcgHash(uint v) {
+    uint state = v * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+// 3D integer hash, three decorrelated outputs.
+uvec3 pcg3d(uvec3 v) {
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return v;
+}
+// Map a uint to [0,1) using the top 24 bits, so the result can never round up to 1.0.
+float uintToUnit(uint h) { return float(h >> 8u) * (1.0 / 16777216.0); }
+vec2 uintToUnit(uvec2 h) { return vec2(h >> 8u) * (1.0 / 16777216.0); }
+vec3 uintToUnit(uvec3 h) { return vec3(h >> 8u) * (1.0 / 16777216.0); }
+vec4 uintToUnit(uvec4 h) { return vec4(h >> 8u) * (1.0 / 16777216.0); }
+// Random float in [0,1) for an integer-valued 2D input.
+float hash12(vec2 p) {
+    uvec2 q = uvec2(ivec2(floor(p)));
+    return uintToUnit(pcgHash(q.x + pcgHash(q.y)));
+}
+// Random vec2 in [0,1)^2 for an integer-valued 2D input.
+vec2 hash22(vec2 p) {
+    ivec2 q = ivec2(floor(p));
+    return uintToUnit(pcg3d(uvec3(q.x, q.y, 0x2545u))).xy;
+}
+// Random vec3 in [0,1)^3 for an integer-valued 3D input.
+vec3 hash33(vec3 p) { return uintToUnit(pcg3d(uvec3(ivec3(floor(p))))); }
+
+// ---- shader-skills library: noise ----
+// Quintic fade 6t^5 - 15t^4 + 10t^3: C2-continuous interpolation weights for lattice noise.
+vec2 quinticFade(vec2 f) { return f * f * f * (f * (f * 6.0 - 15.0) + 10.0); }
+vec3 quinticFade(vec3 f) { return f * f * f * (f * (f * 6.0 - 15.0) + 10.0); }
+// Derivative of quinticFade: 30 t^2 (t - 1)^2.
+vec2 quinticFadeDeriv(vec2 f) { return 30.0 * f * f * (f * (f - 2.0) + 1.0); }
+vec3 quinticFadeDeriv(vec3 f) { return 30.0 * f * f * (f * (f - 2.0) + 1.0); }
+// Unit gradient for a 2D lattice point.
+vec2 latticeGradient(vec2 cell) {
+    float a = TAU * hash12(cell);
+    return vec2(cos(a), sin(a));
+}
+// 2D gradient (Perlin-style) noise with analytic derivatives. Returns vec3(value, d/dx, d/dy). Gradient noise has less grid-aligned blockiness than value noise. Prefer it for fBm.
+vec3 gradientNoiseD(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    vec2 u = quinticFade(f), du = quinticFadeDeriv(f);
+    vec2 ga = latticeGradient(i);
+    vec2 gb = latticeGradient(i + vec2(1.0, 0.0));
+    vec2 gc = latticeGradient(i + vec2(0.0, 1.0));
+    vec2 gd = latticeGradient(i + vec2(1.0, 1.0));
+    float va = dot(ga, f);
+    float vb = dot(gb, f - vec2(1.0, 0.0));
+    float vc = dot(gc, f - vec2(0.0, 1.0));
+    float vd = dot(gd, f - vec2(1.0, 1.0));
+    float k = va - vb - vc + vd;
+    float value = va + u.x * (vb - va) + u.y * (vc - va) + u.x * u.y * k;
+    vec2 deriv = ga + u.x * (gb - ga) + u.y * (gc - ga) + u.x * u.y * (ga - gb - gc + gd)
+               + du * (vec2(vb - va, vc - va) + u.yx * k);
+    return vec3(value, deriv);
+}
+// 2D gradient noise.
+float gradientNoise(vec2 p) { return gradientNoiseD(p).x; }
+// Dot product of a hashed 3D gradient with the offset to its lattice corner.
+float latticeGradDot(vec3 cell, vec3 corner, vec3 f) {
+    vec3 g = hash33(cell + corner) * 2.0 - 1.0;
+    return dot(g, f - corner);
+}
+// 3D gradient noise.
+float gradientNoise(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    vec3 u = quinticFade(f);
+    return mix(mix(mix(latticeGradDot(i, vec3(0, 0, 0), f), latticeGradDot(i, vec3(1, 0, 0), f), u.x),
+                   mix(latticeGradDot(i, vec3(0, 1, 0), f), latticeGradDot(i, vec3(1, 1, 0), f), u.x), u.y),
+               mix(mix(latticeGradDot(i, vec3(0, 0, 1), f), latticeGradDot(i, vec3(1, 0, 1), f), u.x),
+                   mix(latticeGradDot(i, vec3(0, 1, 1), f), latticeGradDot(i, vec3(1, 1, 1), f), u.x), u.y), u.z);
+}
+// 3D gradient noise with analytic derivatives. Returns vec4(value, d/dx, d/dy, d/dz); value equals gradientNoise(p). The trilinear blend is expanded as a polynomial in the fade weights, so the gradient is the same blend of the corner gradients plus the chain-rule term of the fade.
+vec4 gradientNoiseD(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    vec3 u = quinticFade(f), du = quinticFadeDeriv(f);
+    vec3 g000 = hash33(i) * 2.0 - 1.0;
+    vec3 g100 = hash33(i + vec3(1, 0, 0)) * 2.0 - 1.0;
+    vec3 g010 = hash33(i + vec3(0, 1, 0)) * 2.0 - 1.0;
+    vec3 g110 = hash33(i + vec3(1, 1, 0)) * 2.0 - 1.0;
+    vec3 g001 = hash33(i + vec3(0, 0, 1)) * 2.0 - 1.0;
+    vec3 g101 = hash33(i + vec3(1, 0, 1)) * 2.0 - 1.0;
+    vec3 g011 = hash33(i + vec3(0, 1, 1)) * 2.0 - 1.0;
+    vec3 g111 = hash33(i + vec3(1, 1, 1)) * 2.0 - 1.0;
+    float v000 = dot(g000, f);
+    float v100 = dot(g100, f - vec3(1, 0, 0));
+    float v010 = dot(g010, f - vec3(0, 1, 0));
+    float v110 = dot(g110, f - vec3(1, 1, 0));
+    float v001 = dot(g001, f - vec3(0, 0, 1));
+    float v101 = dot(g101, f - vec3(1, 0, 1));
+    float v011 = dot(g011, f - vec3(0, 1, 1));
+    float v111 = dot(g111, f - vec3(1, 1, 1));
+    // value = v000 + kx u.x + ky u.y + kz u.z + kxy u.x u.y + kyz u.y u.z + kzx u.z u.x + kxyz u.x u.y u.z
+    float kx = v100 - v000, ky = v010 - v000, kz = v001 - v000;
+    float kxy = v000 - v100 - v010 + v110;
+    float kyz = v000 - v010 - v001 + v011;
+    float kzx = v000 - v100 - v001 + v101;
+    float kxyz = -v000 + v100 + v010 - v110 + v001 - v101 - v011 + v111;
+    float value = v000 + kx * u.x + ky * u.y + kz * u.z
+                + kxy * u.x * u.y + kyz * u.y * u.z + kzx * u.z * u.x + kxyz * u.x * u.y * u.z;
+    vec3 grad = g000 + (g100 - g000) * u.x + (g010 - g000) * u.y + (g001 - g000) * u.z
+              + (g000 - g100 - g010 + g110) * u.x * u.y
+              + (g000 - g010 - g001 + g011) * u.y * u.z
+              + (g000 - g100 - g001 + g101) * u.z * u.x
+              + (-g000 + g100 + g010 - g110 + g001 - g101 - g011 + g111) * u.x * u.y * u.z
+              + du * vec3(kx + kxy * u.y + kzx * u.z + kxyz * u.y * u.z,
+                          ky + kxy * u.x + kyz * u.z + kxyz * u.x * u.z,
+                          kz + kyz * u.y + kzx * u.x + kxyz * u.x * u.y);
+    return vec4(value, grad);
+}
+const int FBM_MAX_OCTAVES = 12;
+// Fractional Brownian motion over 2D gradient noise. Each octave is rotated to hide lattice alignment. persistence 0.5 is the classic look (H = 1). Lower is smoother, higher is rougher.
+float fbm(vec2 p, int octaves, float lacunarity, float persistence) {
+    const mat2 octaveRotation = mat2(0.8, 0.6, -0.6, 0.8);
+    float sum = 0.0, amp = 1.0, norm = 0.0;
+    for (int i = 0; i < FBM_MAX_OCTAVES; i++) {
+        if (i >= octaves) break;
+        sum += amp * gradientNoise(p);
+        norm += amp;
+        amp *= persistence;
+        p = lacunarity * (octaveRotation * p) + vec2(17.13, -3.71);
+    }
+    return 1.4 * sum / max(norm, 1e-8);
+}
+// 2D fBm with the usual defaults (lacunarity 2.01 so octave peaks never re-align, persistence 0.5).
+float fbm(vec2 p, int octaves) { return fbm(p, octaves, 2.01, 0.5); }
+// fBm over 3D gradient noise.
+float fbm(vec3 p, int octaves, float lacunarity, float persistence) {
+    const mat3 octaveRotation = mat3(0.00, 0.80, 0.60,
+                                     -0.80, 0.36, -0.48,
+                                     -0.60, -0.48, 0.64);
+    float sum = 0.0, amp = 1.0, norm = 0.0;
+    for (int i = 0; i < FBM_MAX_OCTAVES; i++) {
+        if (i >= octaves) break;
+        sum += amp * gradientNoise(p);
+        norm += amp;
+        amp *= persistence;
+        p = lacunarity * (octaveRotation * p) + vec3(17.13, -3.71, 5.29);
+    }
+    return sum / max(norm, 1e-8);
+}
+
+// ---- shader-skills library: color ----
+// Exact sRGB decode (EOTF): encoded [0,1] -> linear.
+vec3 srgbToLinear(vec3 c) {
+    c = max(c, 0.0);
+    return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+}
+// Exact sRGB encode (OETF): linear -> display [0,1]. Apply exactly once, after tonemapping. pow(c, 1/2.2) is visibly wrong near black (0.001 encodes to 0.013 here vs 0.043 with 2.2).
+vec3 linearToSrgb(vec3 c) {
+    c = max(c, 0.0);
+    return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+// Approximate linear sRGB color of a blackbody at temperature kelvin (1000-15000 K), normalized to max channel 1. Uses the Krystek (1985) Planckian-locus fit -> XYZ -> sRGB.
+vec3 blackbody(float kelvin) {
+    float T = clamp(kelvin, 1000.0, 15000.0);
+    float u = (0.860117757 + 1.54118254e-4 * T + 1.28641212e-7 * T * T) / (1.0 + 8.42420235e-4 * T + 7.08145163e-7 * T * T);
+    float v = (0.317398726 + 4.22806245e-5 * T + 4.20481691e-8 * T * T) / (1.0 - 2.89741816e-5 * T + 1.61456053e-7 * T * T);
+    float x = 3.0 * u / (2.0 * u - 8.0 * v + 4.0);
+    float y = 2.0 * v / (2.0 * u - 8.0 * v + 4.0);
+    vec3 xyz = vec3(x / y, 1.0, (1.0 - x - y) / y);
+    vec3 rgb = xyz * mat3(3.2406, -1.5372, -0.4986,
+                          -0.9689, 1.8758, 0.0415,
+                          0.0557, -0.2040, 1.0570);
+    rgb = max(rgb, 0.0);
+    return rgb / max(max(rgb.r, rgb.g), max(rgb.b, 1e-6));
+}
+
+// ---- shader-skills library: tonemap ----
+// AgX: log encoding plus a sigmoid inside an inset/outset gamut. Mid-grey 0.18 maps to about 0.5 display. Minimal implementation after Troy Sobotka's AgX and Benjamin Wrensch's polynomial fit (both MIT).
+vec3 tonemapAgX(vec3 c) {
+    const mat3 inset = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051,
+                            0.0784335999999992, 0.878468636469772, 0.0784336,
+                            0.0792237451477643, 0.0791661274605434, 0.879142973793104);
+    const mat3 outset = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438,
+                             -0.0980208811401368, 1.15190312990417, -0.0980434501171241,
+                             -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
+    const float minEv = -12.47393, maxEv = 4.026069;
+    c = inset * max(c, 0.0);
+    c = clamp((log2(max(c, 1e-10)) - minEv) / (maxEv - minEv), 0.0, 1.0);
+    vec3 x2 = c * c, x4 = x2 * x2;
+    c = 15.5 * x4 * x2 - 40.14 * x4 * c + 31.96 * x4 - 6.868 * x2 * c + 0.4298 * x2 + 0.1191 * c - 0.00232;
+    c = outset * c;
+    return pow(max(c, 0.0), vec3(2.2));
+}
+
+// ---- shader-skills library: post ----
+// Triangular-PDF dither of +-1 LSB for 8-bit output. Add AFTER linearToSrgb, right before writing fragColor.
+vec3 ditherTPDF(vec2 fragCoord, int frame) {
+    vec2 r = hash22(vec2(floor(fragCoord) + 7919.0 * float(frame % 1024)));
+    return vec3((r.x + r.y - 1.0) / 255.0);
+}
+
+// ---- shader ----
+// one layer of stars; z is 0 far .. 1 near
+vec3 starLayer(vec2 uv, float z, float seed) {
+    float scale = mix(DENSITY * 2.0, 0.9, z);
+    vec2 p = uv * scale + seed * 37.0;
+    vec2 id = floor(p);
+    vec3 col = vec3(0.0);
+    // 3x3 neighbours so glows and streaks are not cut at cell edges
+    for (int j = -1; j <= 1; j++)
+    for (int i = -1; i <= 1; i++) {
+        vec2 cid = id + vec2(float(i), float(j));
+        vec2 rnd = hash22(cid + seed * 113.0);
+        float pick = hash12(cid + seed * 71.0 + 5.0);
+        if (pick > 0.28) continue;                       // empty cell
+        vec2 c = cid + 0.15 + 0.7 * rnd;                 // star centre in cell space
+        vec2 d = p - c;
+        // stretch along the direction away from the screen centre
+        vec2 dir = normalize(c / scale - seed * 37.0 / scale + 1e-4);
+        float along = dot(d, dir), across = dot(d, vec2(-dir.y, dir.x));
+        float stretch = 1.0 + WARP * 8.0 * z * z;
+        along = along < 0.0 ? along / stretch : along;   // streak trails toward the centre
+        float r2 = along * along + across * across;
+        float size = mix(0.008, 0.022, z) * (0.6 + 1.4 * pick);
+        float core = size * size / (r2 + size * size * 0.25);
+        float glow = 0.3 * exp(-sqrt(r2) / (size * 2.5));
+        // fade to zero before the edge of the 3x3 search so nothing is clipped into squares
+        float keep = 1.0 - smoothstep(0.75, 1.05, length(d));
+        float kelvin = mix(3800.0, 12000.0, hash12(cid + seed * 19.0 + 3.0));
+        float twinkle = 0.75 + 0.25 * sin(iTime * (3.0 + 6.0 * rnd.x) * 0.25 + rnd.y * 40.0);
+        col += blackbody(kelvin) * (core + glow) * twinkle * keep;
+    }
+    float fade = smoothstep(0.0, 0.45, z) * smoothstep(0.0, 0.45, z) * (1.0 - smoothstep(0.88, 1.0, z));
+    return col * fade;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+    vec2 uv = (2.0 * fragCoord - iResolution.xy) / iResolution.y;
+    float t = iTime;
+
+    // deep space base: navy at the top, near black at the bottom
+    vec3 col = mix(srgbToLinear(vec3(0.004, 0.003, 0.03)), srgbToLinear(vec3(0.03, 0.02, 0.09)),
+                   smoothstep(-1.2, 1.2, uv.y));
+
+    // slow nebula clouds in purple and teal
+    vec2 q = uv * 0.9 + vec2(t * 0.012, -t * 0.008);
+    float n = fbm(q, 5);
+    float m = fbm(q * 1.7 + n * 1.3 + 4.0, 4);
+    vec3 neb = mix(srgbToLinear(vec3(0.42, 0.14, 0.62)), srgbToLinear(vec3(0.05, 0.55, 0.65)),
+                   smoothstep(-0.3, 0.5, m));
+    col += neb * NEBULA * 0.22 * smoothstep(-0.1, 0.8, n + 0.3 * m);
+
+    // stars flying toward the viewer: each layer moves from far to near and wraps
+    for (int l = 0; l < LAYERS; l++) {
+        float fl = float(l);
+        float z = fract(fl / float(LAYERS) + t * 0.06);
+        float seed = fl + floor(fl / float(LAYERS) + t * 0.06) * float(LAYERS);
+        col += starLayer(uv, z, seed) * 0.9;
+    }
+
+    // soft glow in the middle where the stars come from
+    col += srgbToLinear(vec3(0.35, 0.3, 0.7)) * 0.05 * exp(-3.0 * dot(uv, uv));
+
+    col = tonemapAgX(col * 1.2);
+    col = linearToSrgb(col);
+    col += ditherTPDF(fragCoord, int(iFrame));
+    fragColor = vec4(col, 1.0);
+}
+</script>
 <script>
 {
 const W=10,H=20;
@@ -202,14 +493,16 @@ const THEMES={
   p:pal(['#7df9ff','#ffc23a','#b57bff','#8ef06a','#ff5a7a','#5a8cff','#ff8a2a'])},
  cave:{name:'Bat Cave',bg:['#06141a','#0d2a33','#1b1238'],ink:'#e9fff8',dim:'#9fd6c8',acc:'#5fffc8',accInk:'#03231a',btn:'#123c40',frame:'#3fd0b0',veil:'rgba(4,20,24,.62)',line:'rgba(160,255,230,.07)',glass:'rgba(8,36,40,.45)',panel:'rgba(8,32,38,.8)',outline:'#04161a',edge:'#04161a',skin:'geode',part:'batp',
   p:pal(['#5ff0ff','#ffd66b','#b98bff','#7dff9a','#ff6f9a','#5f8bff','#ffa04d'])},
+ stars:{name:'Starfield',noArt:1,bg:['#120c3a','#0a0a2a','#020108'],ink:'#f2f0ff',dim:'#b9b4e6',acc:'#ffcf5a',accInk:'#1a1000',btn:'#221c5c',frame:'#8a7cff',veil:'rgba(4,3,18,.62)',line:'rgba(255,255,255,.06)',glass:'rgba(14,10,40,.42)',panel:'rgba(14,10,44,.8)',outline:'#06041a',edge:'#06041a',skin:'geode',part:'star',
+  p:pal(['#7ff6ff','#ffe066','#c99bff','#7dffa8','#ff7a9c','#6f9dff','#ffad5c'])},
  paper:{name:'Paper Craft',scheme:'light',bg:['#bfe6f5','#e6f4ea','#f6e7c8'],ink:'#2b2a3a',dim:'#5a5870',acc:'#ff6b4a',accInk:'#fff',btn:'#ffffff',frame:'#f2a65a',veil:'rgba(250,245,230,.74)',line:'rgba(60,50,30,.08)',glass:'rgba(255,255,255,.5)',panel:'rgba(255,252,240,.9)',outline:'#3a3550',edge:'#8a6a48',skin:'paper',part:'confetti',
   p:pal(['#4cc3e8','#ffd04a','#b48cf0','#7ed37a','#ff6b6b','#5a8cf0','#ff9f43'])}};
 
 /* colour of the well in the Dark look */
 /* block faces per theme ('' = the skin has its own face) */
-const FACE={reef:'round',space:'cyclops',forest:'sleepy',candy:'cute',arctic:'blush',volcano:'fierce',haunted:'',cave:'bat',paper:'marker'};
-const WELL={paper:'#7a5c3ef0',cave:'#03100f',volcano:'#0e0302f6',haunted:'#0e0620',arctic:'#04122a',reef:'#021a26',space:'#05031a',forest:'#06160f',candy:'#3a0f2e'};
-for(const k in THEMES){const t=THEMES[k];t.art='themes/'+k+'.svg';t.scheme=t.scheme||'dark';t.amb=k;t.well=WELL[k];t.face=FACE[k]}
+const FACE={reef:'round',space:'cyclops',forest:'sleepy',candy:'cute',arctic:'blush',volcano:'fierce',haunted:'',cave:'bat',paper:'marker',stars:'visor'};
+const WELL={paper:'#7a5c3ef0',cave:'#03100f',volcano:'#0e0302f6',haunted:'#0e0620',arctic:'#04122a',reef:'#021a26',space:'#05031a',forest:'#06160f',candy:'#3a0f2e',stars:'#04031a'};
+for(const k in THEMES){const t=THEMES[k];t.art=t.noArt?'':'themes/'+k+'.svg';t.scheme=t.scheme||'dark';t.amb=k;t.well=WELL[k];t.face=FACE[k]}
 const $=id=>document.getElementById(id);
 /* native plugins when running as the Android app (Capacitor); empty on the web */
 const NAT=window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins:{};
@@ -311,7 +604,12 @@ const MUS={
   chords:['D3 F3 A3','Bb2 D3 F3','G2 Bb2 D3','A2 C#3 E3'],
   mel:`D5 . F5 . A5 . . G#5 A5 . . . F5 . D5 . | Bb4 . D5 . F5 . . E5 F5 . . . D5 . Bb4 . | G4 . Bb4 . D5 . . C#5 D5 . G5 . F5 . D5 . | C#5 . E5 . A5 - - - G5 . E5 . C#5 . . .
        A5 . . A5 G#5 . A5 . F5 . . . D5 . . . | F5 . . F5 E5 . F5 . D5 . . . Bb4 . . . | G5 . F5 . D5 . Bb4 . G4 . Bb4 . D5 . G5 . | A5 - - . G5 . E5 . C#5 . E5 . D5 - - .`,
-  bassP:'R . . . O . . . 5 . . . O . . .',drums:{k:'x . . . . . . . x . . . . . . .',s:'. . . . x . . . . . . . x . . x',h:'. . x . . . x . . . x . . . x .'},dv:{s:.5,h:.5}}};
+  bassP:'R . . . O . . . 5 . . . O . . .',drums:{k:'x . . . . . . . x . . . . . . .',s:'. . . . x . . . . . . . x . . x',h:'. . x . . . x . . . x . . . x .'},dv:{s:.5,h:.5}},
+ stars:{bpm:112,echo:.4,lead:{w:'triangle',v:.13,dec:1,w2:'sine',oct:-12},bass:{w:'triangle',v:.18},pad:{w:'triangle',v:.014,oct:1},
+  chords:['A2 C3 E3','F2 A2 C3','C3 E3 G3','G2 B2 D3'],
+  mel:`A5 . C6 . E6 . A6 . E6 . C6 . E6 . A6 . | F5 . A5 . C6 . F6 . C6 . A5 . C6 . F6 . | G5 . C6 . E6 . G6 . E6 . C6 . E6 . G6 . | D6 . G6 . B6 . D7 - - . B6 . G6 . . .
+       E7 - - . C7 . A6 . C7 . E7 . A7 - - . | F7 - - . C7 . A6 . C7 . F7 . A7 - - . | G7 - - . E7 . C7 . E7 . G7 . C8 - - . | B7 - - - G7 - - - D7 - - - B6 - . .`,
+  bassP:'R . . R . . R . R . . R . . O .',drums:{k:'x . . . . . . . x . . . . . . .',s:'. . . . x . . . . . . . x . . .',h:'. . x . . . x . . . x . . . x .'},dv:{k:.7,s:.45,h:.5}}};
 const NOTE={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
 const midi=n=>{const m=/^([A-G][#b]?)(-?\d)$/.exec(n);return 12*(+m[2]+1)+NOTE[m[1]]};
 function steps(str){const tk=str.replace(/\|/g,' ').trim().split(/\s+/),ev=Array(tk.length).fill(null);let last=null;
@@ -509,7 +807,7 @@ function spawnPart(x,y,i){if(parts.length>300)return;const k=T.part,R=Math.rando
  else if(k==='snow')parts.push({k,x,y,vx:(R()-.5)*.003,vy:.0008+R()*.0016,g:0,life:2200,max:2200,rot:R()*6,vr:(R()-.5)*.003,c:'#fff'});
  else if(k==='leaf')parts.push({k,x,y,vx:(R()-.5)*.004,vy:.0005+R()*.0015,g:0,life:2000,max:2000,rot:R()*6,vr:(R()-.5)*.006,c:PCOL.leaf[i%4]});
  else{const a=R()*Math.PI*2,v=.004+R()*.008;parts.push({k,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(k==='star'?0:.006),g:k==='star'?0:.00003,life:900+R()*700,max:1600,rot:R()*6,vr:k==='pixel'?0:(R()-.5)*.02,c:PCOL[k][i%PCOL[k].length]})}}
-function burst(y){for(let i=0;i<12;i++)spawnPart(Math.random()*W,y+.5,i);fx.sw.push({y,life:750,k:T.amb})}
+function burst(y){for(let i=0;i<12;i++)spawnPart(Math.random()*W,y+.5,i);fx.sw.push({y,life:750,k:T.amb});skyKick()}
 function burstAt(x,y,c){for(let i=0;i<c;i++)spawnPart(x+.5,y+.5,i)}
 function drawParts(){const s=cell;for(const p of parts){cx.globalAlpha=Math.min(1,p.life/p.max*2);const x=p.x*s,y=p.y*s;
  if(p.k==='bub'){cx.strokeStyle='rgba(220,250,255,.85)';cx.lineWidth=1.5;cx.beginPath();cx.arc(x,y,p.r,0,7);cx.stroke();continue}
@@ -577,7 +875,12 @@ function sweep(c,k,p,row,s,t){const X=(-1.5+p*(W+3))*s,Y=(row+.5)*s,R=s*.45,ol='
  case'haunted':{for(let i=1;i<=3;i++){const bx=X-i*s*.75,by=Y-Math.sin(t*.01+i)*s*.4,f=Math.sin(t*.04+i);c.fillStyle='#6a4aa8';c.beginPath();c.moveTo(bx,by);c.quadraticCurveTo(bx-s*.2,by-s*.2-f*s*.15,bx-s*.42,by-f*s*.2);c.quadraticCurveTo(bx-s*.25,by+s*.05,bx,by+s*.1);
    c.quadraticCurveTo(bx+s*.25,by+s*.05,bx+s*.42,by-f*s*.2);c.quadraticCurveTo(bx+s*.2,by-s*.2-f*s*.15,bx,by);c.fill();c.fillStyle='#ffd36b';c.fillRect(bx-s*.07,by-s*.01,s*.05,s*.05);c.fillRect(bx+s*.02,by-s*.01,s*.05,s*.05)}
   c.fillStyle='rgba(244,240,255,.93)';c.beginPath();c.arc(X,Y-R*.2,R,Math.PI,0);c.lineTo(X+R,Y+R*.8);for(let q=0;q<3;q++)c.quadraticCurveTo(X+R-(q*2+1)*R/3,Y+R*(q%2?.8:.4),X+R-(q*2+2)*R/3,Y+R*.8);c.closePath();c.fill();c.stroke();
-  c.fillStyle='#2a1450';c.beginPath();c.ellipse(X-R*.3,Y-R*.3,R*.12,R*.18,0,0,7);c.ellipse(X+R*.3,Y-R*.3,R*.12,R*.18,0,0,7);c.fill();c.beginPath();c.ellipse(X,Y+R*.15,R*.15,R*.2,0,0,7);c.fill();break}}
+  c.fillStyle='#2a1450';c.beginPath();c.ellipse(X-R*.3,Y-R*.3,R*.12,R*.18,0,0,7);c.ellipse(X+R*.3,Y-R*.3,R*.12,R*.18,0,0,7);c.fill();c.beginPath();c.ellipse(X,Y+R*.15,R*.15,R*.2,0,0,7);c.fill();break}
+ case'stars':{const fl=1+.15*Math.sin(t*.05),g=c.createLinearGradient(X-s*3*fl,0,X-R,0);g.addColorStop(0,'rgba(255,120,40,0)');g.addColorStop(.6,'rgba(255,170,60,.7)');g.addColorStop(1,'rgba(255,235,140,.95)');c.fillStyle=g;c.beginPath();c.moveTo(X-s*3*fl,Y);c.lineTo(X-R*.9,Y-R*.32);c.lineTo(X-R*.9,Y+R*.32);c.closePath();c.fill();
+  c.fillStyle='#ff5f6d';for(const d of[-1,1]){c.beginPath();c.moveTo(X-R*.55,Y+d*R*.3);c.lineTo(X-R*1.05,Y+d*R*.78);c.lineTo(X-R*.15,Y+d*R*.3);c.closePath();c.fill();c.stroke()}
+  c.fillStyle='#eef0ff';c.beginPath();c.ellipse(X,Y,R*1.05,R*.42,0,0,7);c.fill();c.stroke();
+  c.fillStyle='#ff5f6d';c.beginPath();c.moveTo(X+R*.62,Y-R*.36);c.quadraticCurveTo(X+R*1.55,Y,X+R*.62,Y+R*.36);c.closePath();c.fill();c.stroke();
+  c.fillStyle='#5ef1ff';c.beginPath();c.arc(X+R*.05,Y,R*.2,0,7);c.fill();c.stroke();break}}
  c.restore()}
 function draw(t){const s=cell;cx.clearRect(0,0,W*s,H*s);cx.save();if(fx.shake>.5)cx.translate((Math.random()-.5)*fx.shake,(Math.random()-.5)*fx.shake);
  cx.drawImage(bg,0,0,W*s,H*s);
@@ -606,7 +909,7 @@ function draw(t){const s=cell;cx.clearRect(0,0,W*s,H*s);cx.save();if(fx.shake>.5
 function loop(t){const dt=Math.min(t-last,100);last=t;
  if(S.state==='play'){for(const k of['freezeT','goldT','slowT'])if(S[k]>0)S[k]=Math.max(0,S[k]-dt);dropT+=dt;if(dropT>=speed()){dropT=0;if(fits(S.cur,0,1))S.cur.y++;else lock()}}
  parts=parts.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.rot=(p.rot||0)+(p.vr||0)*dt;return(p.life-=dt)>0});
- fx.flash=Math.max(0,fx.flash-dt/400);fx.shake*=.9;if(fx.beam&&(fx.beam.life-=dt)<=0)fx.beam=null;if(fx.bolt&&(fx.bolt.life-=dt)<=0)fx.bolt=null;fx.sw=fx.sw.filter(o=>(o.life-=dt)>0);fx.fly=fx.fly.filter(o=>(o.life-=dt)>0);if(fx.sq&&(fx.sq.life-=dt)<=0)fx.sq=null;fx.happy=Math.max(0,fx.happy-dt);pops=pops.filter(p=>(p.life-=dt)>0);draw(t);amb(t,dt);requestAnimationFrame(loop)}
+ fx.flash=Math.max(0,fx.flash-dt/400);fx.shake*=.9;if(fx.beam&&(fx.beam.life-=dt)<=0)fx.beam=null;if(fx.bolt&&(fx.bolt.life-=dt)<=0)fx.bolt=null;fx.sw=fx.sw.filter(o=>(o.life-=dt)>0);fx.fly=fx.fly.filter(o=>(o.life-=dt)>0);if(fx.sq&&(fx.sq.life-=dt)<=0)fx.sq=null;fx.happy=Math.max(0,fx.happy-dt);pops=pops.filter(p=>(p.life-=dt)>0);draw(t);amb(t,dt);sky(dt);requestAnimationFrame(loop)}
 
 /* ambient life behind the app, one set of creatures per theme */
 const ac=$('amb'),ax=ac.getContext('2d'),still=matchMedia('(prefers-reduced-motion: reduce)'),Rn=Math.random;let life=[],AW=0,AH=0;
@@ -615,7 +918,7 @@ const FISH=[{b:'#ffd23f',t:'#ffb000'},{b:'#ff8a2a',t:'#ff8a2a',stripe:1},{b:'#3f
 function newFish(f,first){const dir=Rn()<.5?1:-1;return Object.assign(f||{},{dir,x:first?Rn()*AW:dir>0?-60:AW+60,y:AH*(.12+Rn()*.6),v:.02+Rn()*.03,s:.7+Rn()*.6,ph:Rn()*9})}
 function ambInit(){ambSize();life=[];ax.clearRect(0,0,AW,AH);const a=T.amb,add=(n,f)=>{for(let i=0;i<n;i++)life.push(f(i))};
  if(a==='reef'){FISH.forEach(c=>life.push(Object.assign(newFish(null,true),{k:'fish',c})));add(14,()=>({k:'bub',x:Rn()*AW,y:Rn()*AH,r:1.5+Rn()*3.5,v:.02+Rn()*.03,ph:Rn()*9}))}
- if(a==='space'){add(36,()=>({k:'twk',x:Rn()*AW,y:Rn()*AH,r:.8+Rn()*1.6,ph:Rn()*9,sp:.001+Rn()*.003}));life.push({k:'ufo',x:Rn()*AW,y:AH*.28,v:.02,dir:1,ph:0},{k:'shoot',ttl:0,wait:1500})}
+ if(a==='space'||(a==='stars'&&!SKY.ok)){add(36,()=>({k:'twk',x:Rn()*AW,y:Rn()*AH,r:.8+Rn()*1.6,ph:Rn()*9,sp:.001+Rn()*.003}));if(a==='space')life.push({k:'ufo',x:Rn()*AW,y:AH*.28,v:.02,dir:1,ph:0},{k:'shoot',ttl:0,wait:1500})}
  if(a==='forest')add(22,()=>({k:'fly',bx:Rn()*AW,by:AH*(.25+Rn()*.7),ph:Rn()*9,sp:.0004+Rn()*.0006,rx:20+Rn()*40,ry:10+Rn()*25}));
  if(a==='candy'){add(3,i=>({k:'cloud',x:Rn()*AW,y:AH*(.08+i*.2),v:.006+Rn()*.008,s:.8+Rn()*.5}));add(4,i=>({k:'ball',x:Rn()*AW,y:Rn()*AH,v:.012+Rn()*.015,ph:Rn()*9,c:['#ff6fae','#7fd0ff','#ffd36b','#b48cff'][i]}))}
  if(a==='arctic'){life.push({k:'aur'});add(45,()=>({k:'flake',x:Rn()*AW,y:Rn()*AH,r:1+Rn()*2.6,v:.012+Rn()*.025,ph:Rn()*9}));add(2,i=>({k:'peng',x:Rn()*AW,y:AH*(.9+i*.05),dir:i?-1:1,v:.012+Rn()*.01,s:.9+i*.3,ph:Rn()*9}))}
@@ -685,13 +988,40 @@ function amb(t0,dt){if(!life.length)return;const mo=!still.matches,k=mo?dt:0,t=m
    c.beginPath();c.moveTo(-26,-6);c.lineTo(26,-6);c.lineTo(16,8);c.lineTo(-16,8);c.closePath();c.fill();c.stroke();c.fillStyle='#ff6b4a';c.beginPath();c.moveTo(0,-6);c.lineTo(0,-34);c.lineTo(18,-12);c.closePath();c.fill();c.stroke();c.restore();break}
   case'mote':{o.y-=o.v*k;o.x+=Math.sin(t*.001+o.ph)*.2*(k?1:0);if(o.y<-5){o.y=AH+5;o.x=Rn()*AW}const a=.35+.35*Math.sin(t*.003+o.ph);c.fillStyle=`rgba(120,255,210,${a})`;c.shadowColor='#5fffc8';c.shadowBlur=8;c.beginPath();c.arc(o.x,o.y,o.r,0,7);c.fill();c.shadowBlur=0;break}
   case'drip':{if(o.wait>0){o.wait-=k;break}o.v+=.0006*k;o.y+=o.v*k;if(o.y>AH*.92){o.y=-10;o.v=0;o.wait=2500+Rn()*4000;o.x=AW*(.05+Rn()*.9);break}c.fillStyle='rgba(160,240,255,.7)';c.beginPath();c.ellipse(o.x,o.y,2,3.5,0,0,7);c.fill();break}}}
-addEventListener('resize',()=>{ambSize();life.forEach(o=>{if(o.k==='fish')o.y=Math.min(o.y,AH*.75)})});
+/* Starfield theme: a WebGL2 shader behind everything (source in the #skyfs script tag, made with the shader-art-coding skill).
+   iTime is distance travelled: it speeds up with the level and jumps forward on row clears, while WARP stretches the stars into streaks. */
+const SKY={ok:false,on:false,gl:null,u:{},travel:0,warp:0,acc:0,frame:0};
+function skyInit(){if(SKY.gl||SKY.failed)return SKY.ok;const cv=$('sky'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'low-power'});
+ if(!gl){SKY.failed=1;return false}
+ const pre='#version 300 es\nprecision highp float;\nprecision highp int;\nuniform vec3 iResolution;\nuniform float iTime;\nuniform int iFrame;\nuniform float uWarp;\nout vec4 skyOut;\n#define WARP uWarp\n',
+  fs=pre+$('skyfs').textContent+'\nvoid main(){mainImage(skyOut,gl_FragCoord.xy);skyOut.a=1.0;}',
+  vs='#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}',
+  sh=(k,src)=>{const o=gl.createShader(k);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+ try{const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  for(const n of['iResolution','iTime','iFrame','uWarp'])SKY.u[n]=gl.getUniformLocation(pr,n);
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();SKY.gl=null;SKY.ok=false;SKY.failed=1;skyTheme();ambInit()});
+  SKY.gl=gl;SKY.ok=true;skySize()}catch(e){console.warn('Starfield shader:',e);SKY.failed=1}
+ return SKY.ok}
+/* about half resolution: the stars are soft, and this keeps phones cool */
+function skySize(){if(!SKY.gl)return;const cv=$('sky'),k=Math.min(1,(devicePixelRatio||1)*.5),w=Math.max(1,innerWidth*k|0),h=Math.max(1,innerHeight*k|0);
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;SKY.gl.viewport(0,0,w,h)}SKY.acc=1e9}
+function skyTheme(){SKY.on=T.amb==='stars'&&skyInit();$('sky').style.display=SKY.on?'block':'none';if(SKY.on){SKY.acc=1e9;sky(0)}}
+function skyKick(){SKY.warp=1}
+function sky(dt){if(!SKY.on)return;const mo=!still.matches;
+ if(mo){const lv=S?S.level:1;SKY.travel+=dt/1000*(1+Math.min(lv-1,14)*.09)*(1+SKY.warp*2.5);SKY.warp=Math.max(0,SKY.warp-dt/1400)}
+ SKY.acc+=dt;if(SKY.acc<33||(!mo&&SKY.frame>0&&SKY.acc<1e9))return;SKY.acc=0;/* about 30 fps */
+ const gl=SKY.gl,cv=$('sky');gl.uniform3f(SKY.u.iResolution,cv.width,cv.height,1);gl.uniform1f(SKY.u.iTime,SKY.travel+4);gl.uniform1i(SKY.u.iFrame,SKY.frame++);
+ gl.uniform1f(SKY.u.uWarp,.12+SKY.warp*.88);gl.drawArrays(gl.TRIANGLES,0,3)}
+addEventListener('resize',()=>{skySize();ambSize();life.forEach(o=>{if(o.k==='fish')o.y=Math.min(o.y,AH*.75)})});
 /* theme + settings UI */
 function applyTheme(){T=THEMES[set.theme]||THEMES.reef;const r=document.documentElement.style;
  Object.entries({'--b1':T.bg[0],'--b2':T.bg[1],'--b3':T.bg[2],'--ink':T.ink,'--dim':T.dim,'--acc':T.acc,'--acc-ink':T.accInk,'--btn':T.btn,'--frame':T.frame,'--veil':T.veil,
   '--glass':T.scheme==='light'?'rgba(255,255,255,.55)':'rgba(255,255,255,.08)','--edge':T.edge||'rgba(0,0,0,.25)'}).forEach(([k,v])=>r.setProperty(k,v));
  r.colorScheme=T.scheme;r.setProperty('--panel',T.panel||(T.scheme==='light'?'rgba(255,255,255,.55)':'rgba(255,255,255,.08)'));
- applyLayout();document.body.style.background=T.art?`url(${T.art}) center/cover no-repeat, linear-gradient(${T.bg[0]},${T.bg[2]})`:'';ambInit();$('main').className=set.side==='left'?'left':'';
+ applyLayout();document.body.style.background=T.art?`url(${T.art}) center/cover no-repeat, linear-gradient(${T.bg[0]},${T.bg[2]})`:'';skyTheme();ambInit();$('main').className=set.side==='left'?'left':'';
  document.querySelectorAll('#themes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===set.theme));
  syncSeg();if(AC)vol();
  if(S){fit();ui()}}

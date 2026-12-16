@@ -10,7 +10,7 @@ Falling-block puzzle game made for Android phones. Shapes fall into the well; fi
 ## Files
 
 - `index.html`: the whole game (layout, styles, game loop, input, Web Audio sound and music).
-- `themes/*.svg`: background scene art for the themes (reef, space, forest, candy, arctic, volcano, haunted, cave, paper), loaded via the relative path `themes/`.
+- `themes/*.svg`: background scene art for the themes (reef, space, forest, candy, arctic, volcano, haunted, cave, paper), loaded via the relative path `themes/`. Starfield has no SVG (`noArt`): its background is a shader.
 
 ## Notes
 
@@ -33,3 +33,4 @@ Falling-block puzzle game made for Android phones. Shapes fall into the well; fi
 - Paper Craft (key `paper`, light scheme): `paper` skin, `marker` faces, `confetti` particles, ambient `pcloud` (clouds on strings), `bfly`, `plane`, `boat`; the well's Dark look is cardboard brown.
 - Makeover (same code in Gem Quest): blocks get faces per theme (`FACE`, `face()`; Haunted's pumpkins keep their own). Faces blink, look toward the falling piece, smile normally, cheer for 1.1 s after a clear (`fx.happy`) and look worried when the stack is within 6 rows of the top. A landing piece squashes (`fx.sq`), and each cleared row gets a theme character sweeping across it (`sweep()`, `fx.sw`).
 - Newer themes: Arctic (`ice` skin, snow, penguins, moving aurora), Volcano (`magma` skin with glowing cracks, embers, smoke, lava glow), Haunted (`pumpkin` skin, little ghosts on row clears, bats and floating ghosts), Bat Cave (key `cave`, the "Haunted 2" theme: `geode` skin, `bat` faces with ears and fangs, `batp` bat particles, ambient bat swarm, glowing motes and drips). A `WELL` colour may carry its own alpha (Volcano is more opaque because its scene is bright).
+- Starfield (key `stars`, Dec 2026, Stacklets only so far): background is a WebGL2 fragment shader on `#sky` (bundled into the `<script id="skyfs">` tag; the editable source is `shaders/starfield.glsl`, written with the shader-art-coding skill: edit it, then run that skill's `glsl_tools.py bundle shaders/starfield.glsl` and paste the result into the tag). `iTime` is distance travelled: it speeds up with the level and jumps on each row clear (`skyKick()` from `burst()`), and `uWarp` stretches stars into streaks. Rendered at about half resolution and 30 fps; reduced motion draws one still frame. Without WebGL2 it falls back to the Space twinkle stars. Uses the `geode` skin, `visor` faces, `star` particles, a rocket row-clear sweep and its own `MUS.stars` track. Not yet in Gem Quest.
