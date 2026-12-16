@@ -20,8 +20,9 @@ A level-based falling-block puzzle game (made from Reef Drop's engine). Each lev
 A 3D island battle for phones and desktops. Run over bricks to stack them on your back, carry them home to add floors to your keep, and steal from rivals while their archers shoot at you. You against 5 bots, 3-minute matches.
 
 - **Modes:** *Knockout*, where a keep with no bricks left is out and the last keep standing wins, and *Tallest*, where nobody is knocked out and the tallest keep at the bell wins.
-- **Rules:** 10 bricks = 1 floor. You can carry up to 20, but a big stack slows you down. An arrow hit, or bumping into a rival who carries less than you, makes you drop the whole stack. After 30 seconds raids open: stand on a rival's pad to steal bricks from their keep. Your archers (one more every 3 floors) defend your own.
-- **Controls:** drag anywhere to run (floating joystick), or WASD / arrow keys. P pauses.
+- **Rules:** 10 bricks = 1 floor. You can carry up to 20, but a big stack slows you down. An arrow hit, or bumping into a rival who carries less than you, makes you drop the whole stack. After 30 seconds raids open: stand on a rival's pad to steal bricks from their keep. Your archers defend your own.
+- **Castle stages:** your tower grows wider and stronger as it gains floors: Keep (3 floors), Fort (6, turrets and walls, two-arrow volleys), Castle (10, roofs, gate, fire arrows that hit an area) and Citadel (15, gold roofs, three-arrow volleys). Lose bricks and it crumbles back a stage.
+- **Controls:** drag anywhere to run (floating joystick), or WASD / arrow keys. P pauses. Joystick sensitivity (1–5) is on the menu and pause screens.
 - **Sound:** synthesized sound effects and music (no audio files).
 
 Play online: https://divydev.github.io/FreeGames/tower-tussle/ (or open `tower-tussle/index.html` in a browser).

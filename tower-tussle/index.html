@@ -56,6 +56,8 @@ h2{margin:0 0 6px;font-size:30px;color:#ffd166}
 .tog{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 .tog button{padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.12);font-size:14px}
 .tog button.on{background:rgba(124,197,90,.45)}
+.sens{width:100%;margin-top:6px;font-size:14px}.sens b{color:#ffd166}
+.seg{display:flex;gap:6px;justify-content:center;margin-top:6px}.seg button{width:44px;padding:8px 0;border-radius:10px;background:rgba(255,255,255,.12);font-weight:700}.seg button.on{background:#ffd166;color:#4a2a05}
 .stats{display:flex;justify-content:center;gap:16px;margin-top:12px;font-size:14px;opacity:.9}
 .stats b{display:block;font-size:20px;color:#ffd166}
 .how{text-align:left;font-size:13.5px;opacity:.88;margin:14px 0 0;padding-left:18px;line-height:1.45}
@@ -77,7 +79,7 @@ h2{margin:0 0 6px;font-size:30px;color:#ffd166}
   <div id="tools"><button class="ib" id="pauseBtn" aria-label="Pause">II</button></div>
   <div id="me">
     <div class="pill"><span>Carrying</span><span class="big"><span id="carry">0</span><small>/20</small></span><div class="bar"><span id="carryBar"></span></div></div>
-    <div class="pill"><span>Your keep</span><span class="big"><span id="floors">1</span> <small id="floorsW">floor</small></span><div class="bar"><span id="floorBar" style="background:#7cc55a"></span></div></div>
+    <div class="pill"><span id="stageLbl">Your tower</span><span class="big"><span id="floors">1</span> <small id="floorsW">floor</small></span><div class="bar"><span id="floorBar" style="background:#7cc55a"></span></div></div>
   </div>
   <div id="banner" class="pill off"></div>
   <div id="big"></div>
@@ -98,6 +100,7 @@ h2{margin:0 0 6px;font-size:30px;color:#ffd166}
       <li>Run over bricks to stack them on your back. Bring them home to add floors (10 bricks = 1 floor).</li>
       <li>A big stack slows you down. Get hit by an arrow or bumped by a lighter rival and you drop it all.</li>
       <li>After 30 seconds raids open: stand on a rival's pad to steal bricks from their keep.</li>
+      <li>Your tower grows into a Keep (3 floors), Fort (6), Castle (10) and Citadel (15): more archers, arrow volleys and fire arrows.</li>
       <li>Drag anywhere to run (or WASD / arrow keys). P pauses.</li>
     </ul>
     <div class="tog" id="togs1"></div>
@@ -133,8 +136,8 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const TAU=Math.PI*2;
 
 /* ---------- tuning ---------- */
-const ISLAND=33,PLAY_R=28.5,KEEP_R=20,ZONE=4.2,TOWER_R=1.9,CAP=20,PER_FLOOR=10,START_BRICKS=10,
-  MATCH=180,RAID_OPEN=30,FIELD_TARGET=110,FH=.9,RANGE=11,GRAV=20,SPEED=8.5,ARROW_T=.75,ARCHER_CD=1.9,
+const ISLAND=33,PLAY_R=28.5,KEEP_R=20,CAP=20,PER_FLOOR=10,START_BRICKS=10,
+  MATCH=180,RAID_OPEN=30,FIELD_TARGET=110,GRAV=20,SPEED=8.5,ARCHER_CD=1.9,
   PICK_R=1.25,STEAL_EVERY=.4,DEPOSIT_EVERY=.06;
 const COLORS=['#3b82f6','#ef4444','#f59e0b','#22c55e','#a855f7','#ec4899'];
 const NAMES=['You','Pip','Bolt','Moss','Ruby','Dash'];
@@ -144,7 +147,7 @@ const ORD=n=>n+(['th','st','nd','rd'][n]||'th');
 
 /* ---------- saved data ---------- */
 const SKEY='towertussle-save';
-const DEF={coins:0,wins:0,games:0,best:0,mode:'knockout',music:true,sfx:true,vib:true};
+const DEF={coins:0,wins:0,games:0,best:0,mode:'knockout',music:true,sfx:true,vib:true,sens:3};
 let save;try{save=Object.assign({},DEF,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){save=Object.assign({},DEF)}
 const store=()=>{try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}};
 
@@ -207,57 +210,135 @@ let parts=[];
 function burst(x,y,z,col,n=10,sp=5,size=1){const c=new THREE.Color(col);for(let i=0;i<n&&parts.length<PART_MAX;i++){const a=Math.random()*TAU,s=rnd(.3,1)*sp;
   parts.push({x,y,z,vx:Math.cos(a)*s,vy:rnd(2,6)*sp/5,vz:Math.sin(a)*s,life:rnd(.5,.9),max:.9,s:size*rnd(.6,1.2),c})}}
 
-/* ---------- keeps ---------- */
+/* ---------- keeps: a tower that grows into a castle ---------- */
+// main: tower radius, foot: solid radius, zone: home pad radius, range: archer reach,
+// crew: archers, shots: arrows per volley, fire: arrows that hit an area, T: arrow flight time
+const STAGES=[
+  {name:'Tower',  at:0, main:1.9,foot:1.95,zone:4.2,range:11,  crew:1,shots:1,fire:false,T:.75},
+  {name:'Keep',   at:3, main:2.1,foot:2.95,zone:4.7,range:11.5,crew:2,shots:1,fire:false,T:.72},
+  {name:'Fort',   at:6,main:2.3,foot:4.65,zone:6.2,range:12,  crew:2,shots:2,fire:false,T:.68},
+  {name:'Castle', at:10,main:2.5,foot:4.85,zone:6.4,range:12.5,crew:3,shots:2,fire:true, T:.65},
+  {name:'Citadel',at:15,main:2.7,foot:5.05,zone:6.6,range:13,  crew:4,shots:3,fire:true, T:.6}];
+const stageOf=f=>{let s=0;STAGES.forEach((t,i)=>{if(f>=t.at)s=i});return s};
+const STAGE_FH=.32,SPLASH=1.9;
 function stoneTex(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
   x.fillStyle='#e6d9bf';x.fillRect(0,0,64,64);x.fillStyle='#cdbd9c';x.fillRect(0,58,64,6);x.fillRect(0,26,64,4);
   x.fillRect(20,0,4,28);x.fillRect(50,30,4,28);x.fillStyle='rgba(255,255,255,.25)';x.fillRect(0,0,64,3);x.fillRect(0,30,64,3);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 const STONE=stoneTex();
-const towerG=new THREE.CylinderGeometry(TOWER_R-.1,TOWER_R,1,12,1,true);towerG.translate(0,.5,0);
-const capG=new THREE.CylinderGeometry(TOWER_R+.15,TOWER_R+.15,.3,12);
-const merlonG=new THREE.BoxGeometry(.55,.55,.55);
-const stoneM=M(0xe6d9bf,{flatShading:true});
+const towerG=new THREE.CylinderGeometry(1.8,1.9,1,12,1,true);towerG.translate(0,.5,0);
+const capG=new THREE.CylinderGeometry(2.05,2.05,.3,12);
+const merlonG=new THREE.BoxGeometry(.55,.55,.55),smallMerlonG=new THREE.BoxGeometry(.38,.38,.38);
+const plinthG=new THREE.CylinderGeometry(2.8,2.95,.7,8);plinthG.translate(0,.35,0);
+const turretG=new THREE.CylinderGeometry(.72,.8,1,10,1,true);turretG.translate(0,.5,0);
+const turretCapG=new THREE.CylinderGeometry(.88,.88,.22,10),roofG=new THREE.ConeGeometry(1,1.6,10);roofG.translate(0,.8,0);
+const wallG=new THREE.BoxGeometry(1,1,.55);wallG.translate(0,.5,0);
+const wallTopG=new THREE.BoxGeometry(1,.16,.75);
+const gateG=new THREE.BoxGeometry(.25,1.5,1.3);gateG.translate(0,.75,0);
+const archTopG=new THREE.CylinderGeometry(.65,.65,.25,12,1,false,0,Math.PI);archTopG.rotateZ(Math.PI/2);
+const spireG=new THREE.ConeGeometry(.55,2.4,10);spireG.translate(0,1.2,0);
+const miniPoleG=new THREE.CylinderGeometry(.04,.04,1,4),miniFlagG=new THREE.PlaneGeometry(.6,.36);miniFlagG.translate(.3,0,0);
+const stoneM=M(0xe6d9bf,{flatShading:true}),stoneDarkM=M(0xc9b997,{flatShading:true}),doorM=M(0x5b3a1e),goldM=M(0xf2c14e,{metalness:.55,roughness:.35});
 const archBodyG=new THREE.CylinderGeometry(.2,.27,.6,7),archHeadG=new THREE.SphereGeometry(.2,10,8),bowG=new THREE.TorusGeometry(.32,.035,4,10,Math.PI);
-const skinM=M(0xffd2a8);
+const archHelmG=new THREE.SphereGeometry(.215,10,6,0,TAU,0,Math.PI*.45);
+const skinM=M(0xffd2a8),steelM=M(0xbfc8d2,{metalness:.55,roughness:.35});
 const keeps=[];
 for(let i=0;i<6;i++){
-  const a=Math.PI/2+i*TAU/6,x=Math.cos(a)*KEEP_R,z=Math.sin(a)*KEEP_R,col=new THREE.Color(COLORS[i]);
+  const a=Math.PI/2+i*TAU/6,x=Math.cos(a)*KEEP_R,z=Math.sin(a)*KEEP_R,col=new THREE.Color(COLORS[i]),light=col.clone().lerp(new THREE.Color(0xffffff),.5);
   const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
-  const pad=mesh(new THREE.CylinderGeometry(ZONE,ZONE,.12,40),M(col.clone().lerp(new THREE.Color(0xffffff),.5)),false,true);pad.position.y=.06;g.add(pad);
-  const ring=new THREE.Mesh(new THREE.RingGeometry(ZONE-.4,ZONE,40),new THREE.MeshBasicMaterial({color:col}));ring.rotation.x=-Math.PI/2;ring.position.y=.13;g.add(ring);
-  const range=new THREE.Mesh(new THREE.RingGeometry(RANGE-.12,RANGE,72),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.35,depthWrite:false}));range.rotation.x=-Math.PI/2;range.position.y=.03;g.add(range);
-  const tex=STONE.clone();tex.needsUpdate=true;tex.repeat.set(5,1);
+  const pad=mesh(new THREE.CylinderGeometry(1,1,.12,48),M(light),false,true);pad.position.y=.06;g.add(pad);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.91,1,48),new THREE.MeshBasicMaterial({color:col}));ring.rotation.x=-Math.PI/2;ring.position.y=.13;g.add(ring);
+  const range=new THREE.Mesh(new THREE.RingGeometry(10.88,11,72),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.35,depthWrite:false}));range.rotation.x=-Math.PI/2;range.position.y=.03;g.add(range);
+  const tex=STONE.clone();tex.needsUpdate=true;
   const tower=mesh(towerG,M(0xffffff,{map:tex,flatShading:true,side:THREE.DoubleSide}),true,true);g.add(tower);
+  // crown: cap, battlements, flag (scaled with the tower's width)
   const top=new THREE.Group();g.add(top);
   const capM=M(col.clone().lerp(new THREE.Color(0xffffff),.15));
   top.add(mesh(capG,capM,true,true));
-  for(let m=0;m<10;m++){const b=mesh(merlonG,stoneM);const t=m/10*TAU;b.position.set(Math.cos(t)*(TOWER_R-.12),.42,Math.sin(t)*(TOWER_R-.12));b.rotation.y=-t;top.add(b)}
+  for(let m=0;m<10;m++){const b=mesh(merlonG,stoneM);const t=m/10*TAU;b.position.set(Math.cos(t)*1.78,.42,Math.sin(t)*1.78);b.rotation.y=-t;top.add(b)}
   const pole=mesh(new THREE.CylinderGeometry(.06,.06,3,5),M(0x6b4a2b));pole.position.y=1.6;top.add(pole);
   const flag=mesh(new THREE.PlaneGeometry(1.3,.8),M(col,{side:THREE.DoubleSide}));flag.geometry.translate(.65,0,0);flag.position.set(0,2.65,0);top.add(flag);
+  const spire=mesh(spireG,goldM);spire.visible=false;top.add(spire);
+  // castle parts, turned so the gate faces the middle of the island
+  const castle=new THREE.Group();castle.rotation.y=-Math.atan2(-z,-x);g.add(castle);
+  const plinth=new THREE.Group();castle.add(plinth);
+  plinth.add(mesh(plinthG,stoneDarkM,true,true));
+  const plinthTop=new THREE.Group();plinth.add(plinthTop);
+  for(let m=0;m<16;m++){const b=mesh(smallMerlonG,stoneM);const t=m/16*TAU;b.position.set(Math.cos(t)*2.7,.88,Math.sin(t)*2.7);b.rotation.y=-t;plinthTop.add(b)}
+  const ttex=STONE.clone();ttex.needsUpdate=true;const turretM=M(0xffffff,{map:ttex,flatShading:true,side:THREE.DoubleSide});
+  const roofM=M(col,{flatShading:true}),flagM=M(col,{side:THREE.DoubleSide});
+  const turrets=[],walls=[];
+  for(let j=0;j<4;j++){const tg=new THREE.Group();castle.add(tg);
+    const body=mesh(turretG,turretM,true,true);tg.add(body);
+    const tcap=mesh(turretCapG,capM,true,true);tg.add(tcap);
+    const merls=new THREE.Group();tg.add(merls);for(let m=0;m<6;m++){const b=mesh(smallMerlonG,stoneM),t=m/6*TAU;b.position.set(Math.cos(t)*.7,.3,Math.sin(t)*.7);merls.add(b)}
+    const roof=mesh(roofG,roofM);tg.add(roof);
+    const mp=mesh(miniPoleG,M(0x6b4a2b),false);mp.position.y=1.9;roof.add(mp);const mf=mesh(miniFlagG,flagM,false);mf.position.y=2.25;roof.add(mf);
+    turrets.push({g:tg,body,tcap,merls,roof,mf});
+    const w=new THREE.Group();castle.add(w);const wb=mesh(wallG,stoneDarkM,true,true);w.add(wb);const wt=mesh(wallTopG,stoneM,true,true);w.add(wt);
+    walls.push({g:w,body:wb,top:wt})}
+  const gate=new THREE.Group();castle.add(gate);gate.add(mesh(gateG,doorM,false));const at=mesh(archTopG,doorM,false);at.position.y=1.5;gate.add(at);
   const archers=[];
-  for(let n=0;n<6;n++){const ag=new THREE.Group(),t=n/6*TAU+.3;ag.position.set(Math.cos(t)*1.05,.15,Math.sin(t)*1.05);
+  for(let n=0;n<6;n++){const ag=new THREE.Group();
     const b=mesh(archBodyG,M(col));b.position.y=.3;ag.add(b);const h=mesh(archHeadG,skinM);h.position.y=.75;ag.add(h);
+    const hm=mesh(archHelmG,steelM);hm.position.y=.77;ag.add(hm);
     const bow=mesh(bowG,M(0x7a5230),false);bow.position.set(0,.45,.28);bow.rotation.z=Math.PI/2;ag.add(bow);
-    ag.visible=false;top.add(ag);archers.push({g:ag,cd:rnd(.5,ARCHER_CD)})}
+    ag.visible=false;g.add(ag);archers.push({g:ag,cd:rnd(.5,ARCHER_CD),lx:0,lz:0})}
   const rubble=new THREE.Group();rubble.visible=false;g.add(rubble);
-  for(let r=0;r<9;r++){const b=mesh(merlonG,stoneM);b.position.set(rnd(-1.6,1.6),.25,rnd(-1.6,1.6));b.rotation.set(rnd(0,1),rnd(0,3),rnd(0,1));b.scale.setScalar(rnd(.7,1.4));rubble.add(b)}
-  keeps.push({i,x,z,col,css:COLORS[i],g,pad,ring,range,tower,tex,top,flag,archers,rubble,bricks:START_BRICKS,floors:-1,h:FH,alive:true,pop:0,owner:null,warnT:0});
+  for(let r=0;r<12;r++){const b=mesh(merlonG,stoneM);b.position.set(rnd(-2,2),.25,rnd(-2,2));b.rotation.set(rnd(0,1),rnd(0,3),rnd(0,1));b.scale.setScalar(rnd(.7,1.5));rubble.add(b)}
+  keeps.push({i,x,z,col,css:COLORS[i],g,pad,ring,range,tower,tex,top,flag,pole,spire,castle,plinth,plinthTop,turrets,walls,gate,roofM,ttex,archers,rubble,
+    bricks:START_BRICKS,floors:-1,stage:-1,h:1,targetH:1,alive:true,pop:0,owner:null,warnT:0,zone:4.2,foot:1.95,rng:11,S:STAGES[0]});
 }
 function keepTopY(k){return k.h}
 function setKeepLook(k,force){
   const f=Math.floor(k.bricks/PER_FLOOR);
   if(f===k.floors&&!force)return;
   const grew=f>k.floors&&k.floors>=0;k.floors=f;
-  const n=Math.max(f,k.bricks>0?.6:.25);
-  k.targetH=n*FH;k.tex.repeat.set(5,Math.max(1,Math.round(n)));
-  const na=k.alive?Math.min(6,1+Math.floor(f/3)):0;
-  k.archers.forEach((a,j)=>a.g.visible=j<na);
-  if(grew)k.pop=1;
+  k.targetH=(k.bricks>0?.9:.3)+f*STAGE_FH;
+  k.tex.repeat.set(Math.round(5*k.S.main/1.9),Math.max(1,Math.round(k.targetH/.9)));
+  const s=stageOf(f);if(s!==k.stage||force)setStage(k,s,force);
+  else layoutCastle(k);
+  if(grew)k.pop=Math.max(k.pop,.6);
+}
+function setStage(k,s,quiet){const up=s>k.stage&&k.stage>=0;k.stage=s;const S=k.S=STAGES[s];
+  k.zone=S.zone;k.foot=S.foot;k.rng=S.range;
+  k.pad.scale.set(S.zone,1,S.zone);k.ring.scale.set(S.zone,S.zone,1);k.range.scale.set(S.range/11,S.range/11,1);
+  k.tex.repeat.x=Math.round(5*S.main/1.9);
+  k.plinth.visible=s>=1;k.plinthTop.visible=s===1;
+  k.turrets.forEach(t=>{t.g.visible=s>=2;t.roof.visible=s>=3;t.merls.visible=s===2});
+  k.walls.forEach(w=>w.g.visible=s>=2);k.gate.visible=s>=3;
+  k.roofM.color.set(s>=4?0xf2c14e:k.col);k.roofM.metalness=s>=4?.5:0;k.spire.visible=s>=4;
+  k.pole.position.y=s>=4?3.4:1.6;k.flag.position.y=s>=4?4.5:2.65;
+  k.archers.forEach((a,j)=>{const n=S.crew,t=j/n*TAU+.4,r=Math.max(.9,S.main*.55);a.lx=Math.cos(t)*r;a.lz=Math.sin(t)*r;a.g.position.set(a.lx,k.h+.15,a.lz);a.g.visible=k.alive&&j<n});
+  // push lying bricks out of the bigger walls
+  for(const b of G.bricks){if(b.fly)continue;const dx=b.x-k.x,dz=b.z-k.z,d=Math.hypot(dx,dz);if(d<k.foot+.5){const n=d||1;b.x=k.x+(d?dx/n:1)*(k.foot+.6);b.z=k.z+(d?dz/n:0)*(k.foot+.6)}}
+  layoutCastle(k);
+  if(up){k.pop=1;burst(k.x,k.h+1,k.z,'#ffd166',24,6,1.2);burst(k.x,1,k.z,k.css,16,6,1.2);
+    if(k===me.keep&&!quiet){sfx('stage');buzz([40,30,80]);banner('Your tower is now a '+S.name+'!',2200);pop(S.name+'!',k.x,k.h+3,k.z,'#ffd166',1.6)}}
+  else if(!quiet&&k.stage>=0&&k===me.keep&&!up&&G.state==='play')banner('Your castle crumbled to a '+S.name,1600);
+}
+function layoutCastle(k){const S=k.S,h=k.targetH,d=S.foot-.75;
+  const th=Math.max(1.8,h*.7),wh=clamp(h*.4,1.2,2.6);
+  k.tower.scale.x=k.tower.scale.z=S.main/1.9;
+  k.ttex.repeat.set(3,Math.max(1,Math.round(th/.9)));
+  k.turrets.forEach((t,j)=>{const a=Math.PI/4+j*Math.PI/2;t.g.position.set(Math.cos(a)*d,0,Math.sin(a)*d);t.body.scale.y=th;t.tcap.position.y=th+.11;t.merls.position.y=th;t.roof.position.y=th+.2});
+  const side=d*Math.SQRT2,len=side-1.3,r=d*Math.SQRT1_2;
+  k.walls.forEach((w,j)=>{const a=j*Math.PI/2;w.g.position.set(Math.cos(a)*r,0,Math.sin(a)*r);w.g.rotation.y=-a-Math.PI/2;w.body.scale.set(len,wh,1);w.top.scale.x=len;w.top.position.y=wh+.08});
+  k.gate.position.set(r+.2,0,0);
 }
 
-/* ---------- players ---------- */
-const bodyG=new THREE.CapsuleGeometry(.42,.55,4,10),headG=new THREE.SphereGeometry(.36,16,12),eyeG=new THREE.SphereGeometry(.06,8,6),
-  hatG=new THREE.SphereGeometry(.38,16,8,0,TAU,0,Math.PI/2),packG=new THREE.BoxGeometry(.72,.85,.18),eyeM=M(0x1b1b28),packM=M(0x7a5230);
+/* ---------- players: little warriors ---------- */
+const legG=new THREE.CapsuleGeometry(.13,.34,3,8);legG.translate(0,-.3,0);
+const bootG=new THREE.BoxGeometry(.24,.16,.36);bootG.translate(0,-.6,.05);
+const torsoG=new THREE.CylinderGeometry(.34,.28,.64,12),beltG=new THREE.CylinderGeometry(.31,.31,.11,12),buckleG=new THREE.BoxGeometry(.13,.1,.05);
+const shoulderG=new THREE.SphereGeometry(.2,10,6,0,TAU,0,Math.PI/2);
+const armG=new THREE.CapsuleGeometry(.09,.32,3,8);armG.translate(0,-.24,0);
+const handG=new THREE.SphereGeometry(.1,8,6);handG.translate(0,-.5,0);
+const headG=new THREE.SphereGeometry(.33,16,12),helmG=new THREE.SphereGeometry(.355,16,10,0,TAU,0,Math.PI*.42);
+const brimG=new THREE.TorusGeometry(.345,.045,6,20);brimG.rotateX(Math.PI/2);
+const noseG=new THREE.BoxGeometry(.06,.2,.07),plumeG=new THREE.BoxGeometry(.09,.22,.55),eyeG=new THREE.SphereGeometry(.055,8,6),
+  packG=new THREE.BoxGeometry(.62,.75,.16),eyeM=M(0x1b1b28),packM=M(0x7a5230),pantsM=M(0x3a3f55),bootM=M(0x5a3a22),beltM=M(0x6b4423),cheekM=M(0xff9b8a);
+const cheekG=new THREE.SphereGeometry(.06,8,6);
 const homeArrowG=(()=>{const s=new THREE.Shape();s.moveTo(0,.55);s.lineTo(.38,-.2);s.lineTo(0,-.05);s.lineTo(-.38,-.2);s.closePath();const g=new THREE.ShapeGeometry(s);g.rotateX(-Math.PI/2);g.rotateY(Math.PI);return g})();
 function makeLabel(text,color){const c=document.createElement('canvas');c.width=256;c.height=72;const x=c.getContext('2d');
   x.font='700 42px Fredoka, system-ui, sans-serif';const w=Math.min(240,x.measureText(text).width+30);
@@ -266,19 +347,29 @@ function makeLabel(text,color){const c=document.createElement('canvas');c.width=
   x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128+6,38);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(2.3,.65,1);s.renderOrder=10;return s}
+function makeWarrior(col){const rig=new THREE.Group(),tunic=M(col),dark=M(col.clone().multiplyScalar(.7));
+  const legs=[-1,1].map(s=>{const l=mesh(legG,pantsM);l.position.set(s*.14,.72,0);l.add(mesh(bootG,bootM));rig.add(l);return l});
+  const torso=mesh(torsoG,tunic);torso.position.y=1.04;rig.add(torso);
+  const belt=mesh(beltG,beltM);belt.position.y=.8;rig.add(belt);const bk=mesh(buckleG,goldM,false);bk.position.set(0,.8,.31);rig.add(bk);
+  const arms=[-1,1].map(s=>{const a=mesh(armG,tunic);a.position.set(s*.42,1.28,0);a.add(mesh(handG,skinM));rig.add(a);
+    const sh=mesh(shoulderG,steelM);sh.position.set(s*.37,1.27,0);rig.add(sh);return a});
+  const head=mesh(headG,skinM);head.position.y=1.67;rig.add(head);
+  const helm=mesh(helmG,steelM);helm.position.y=1.67;rig.add(helm);
+  const brim=mesh(brimG,steelM,false);brim.position.y=1.757;rig.add(brim);
+  const nose=mesh(noseG,steelM,false);nose.position.set(0,1.69,.335);rig.add(nose);
+  const plume=mesh(plumeG,dark);plume.position.set(0,2.1,-.02);rig.add(plume);
+  for(const sx of[-.12,.12]){const e=mesh(eyeG,eyeM,false);e.position.set(sx,1.66,.3);rig.add(e);const c=mesh(cheekG,cheekM,false);c.position.set(sx*1.65,1.56,.27);c.scale.set(1,.6,.5);rig.add(c)}
+  const pack=mesh(packG,packM);pack.position.set(0,1.05,-.36);rig.add(pack);
+  return{rig,legs,arms}}
 const players=[];
 for(let i=0;i<6;i++){
-  const col=new THREE.Color(COLORS[i]),g=new THREE.Group(),rig=new THREE.Group();g.add(rig);scene.add(g);
-  const body=mesh(bodyG,M(col));body.position.y=.74;rig.add(body);
-  const head=mesh(headG,skinM);head.position.y=1.62;rig.add(head);
-  const hat=mesh(hatG,M(col.clone().multiplyScalar(.72)));hat.position.y=1.68;rig.add(hat);
-  for(const sx of[-.13,.13]){const e=mesh(eyeG,eyeM,false);e.position.set(sx,1.64,.31);rig.add(e)}
-  const pack=mesh(packG,packM);pack.position.set(0,1,-.48);rig.add(pack);
-  const sg=new THREE.Group();sg.position.set(0,.62,-.78);rig.add(sg);
+  const col=new THREE.Color(COLORS[i]),g=new THREE.Group();scene.add(g);
+  const{rig,legs,arms}=makeWarrior(col);g.add(rig);
+  const sg=new THREE.Group();sg.position.set(0,.72,-.6);rig.add(sg);
   const stack=new THREE.InstancedMesh(brickG,brickM,CAP+10);stack.castShadow=true;stack.frustumCulled=false;stack.count=0;sg.add(stack);
   for(let j=0;j<CAP+10;j++){_m.makeRotationY(j%2?.1:-.1);_m.setPosition(rnd(-.04,.04),j*.31+.15,0);stack.setMatrixAt(j,_m);stack.setColorAt(j,BRICK_COLS[j%BRICK_COLS.length])}
   const homeArrow=new THREE.Mesh(homeArrowG,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.8,depthWrite:false}));homeArrow.position.y=.05;scene.add(homeArrow);homeArrow.visible=false;
-  const p={i,name:NAMES[i],col,css:COLORS[i],bot:i>0,keep:keeps[i],g,rig,sg,stackMesh:stack,homeArrow,label:null,
+  const p={i,name:NAMES[i],col,css:COLORS[i],bot:i>0,keep:keeps[i],g,rig,sg,legs,arms,stackMesh:stack,homeArrow,label:null,
     x:0,z:0,vx:0,vz:0,face:0,stack:0,stun:0,inv:0,bumpCd:0,depT:0,raidT:0,alive:true,lean:0,
     delivered:0,stolen:0,knocks:0,ai:{state:'gather',aggr:rnd(.3,1),goal:12,think:0,tx:0,tz:0,t:0}};
   keeps[i].owner=p;players.push(p);
@@ -293,7 +384,8 @@ const tipG=new THREE.ConeGeometry(.1,.28,6);tipG.rotateX(Math.PI/2);tipG.transla
 const fletchG=new THREE.BoxGeometry(.02,.16,.25);fletchG.translate(0,0,-.5);
 const shaftM=M(0x8a5a2b),tipM=M(0x9aa3ad,{metalness:.4,roughness:.4}),fletchM=M(0xffffff);
 let arrows=[];const arrowPool=[];
-function getArrow(){let g=arrowPool.pop();if(!g){g=new THREE.Group();g.add(mesh(shaftG,shaftM),mesh(tipG,tipM),mesh(fletchG,fletchM));scene.add(g)}g.visible=true;return g}
+const flameG=new THREE.SphereGeometry(.17,8,6);flameG.translate(0,0,.7);const flameM=new THREE.MeshBasicMaterial({color:0xff8a1f});
+function getArrow(fire){let g=arrowPool.pop();if(!g){g=new THREE.Group();g.add(mesh(shaftG,shaftM),mesh(tipG,tipM),mesh(fletchG,fletchM));const f=new THREE.Mesh(flameG,flameM);g.add(f);g.userData.flame=f;scene.add(g)}g.visible=true;g.userData.flame.visible=!!fire;return g}
 
 /* ---------- sound (all synthesized) ---------- */
 let AC,musG,sfxG;
@@ -327,7 +419,10 @@ const SFX={
   bell:()=>{const t=AC.currentTime;[0,.35].forEach(d=>{tone(hz(84),1.2,'sine',.3,0,t+d);tone(hz(91),1,'sine',.12,0,t+d)})},
   win:()=>{const t=AC.currentTime;[72,76,79,84,79,84,88].forEach((m,i)=>tone(hz(m),.22,'triangle',.22,0,t+i*.11))},
   lose:()=>{const t=AC.currentTime;[64,60,57,52].forEach((m,i)=>tone(hz(m),.35,'triangle',.2,0,t+i*.2))},
-  click:()=>tone(880,.05,'triangle',.12)};
+  click:()=>tone(880,.05,'triangle',.12),
+  fire:v=>{noise(.22,.07*v,900);tone(300,.15,'sawtooth',.03*v,.5)},
+  boom:v=>{noise(.35,.25*v,120);tone(110,.3,'sine',.3*v,.4)},
+  stage:()=>{const t=AC.currentTime;[60,64,67,72,76,79,84].forEach((m,i)=>tone(hz(m),.22,'square',.1,0,t+i*.07));tone(hz(48),.9,'triangle',.3,0,t)}};
 function sfx(n,a){if(AC&&save.sfx)try{SFX[n](a)}catch(e){}}
 function buzz(ms){if(save.vib&&navigator.vibrate)try{navigator.vibrate(ms)}catch(e){}}
 // music: a bright little loop, faster in the last 30 seconds
@@ -347,16 +442,16 @@ function music(){if(!AC||!save.music||G.state!=='play'){mNext=0;return}
 const G={state:'menu',mode:save.mode,left:MATCH,el:0,count:0,bricks:[],outOrder:[],spawnT:0,boardT:0,shake:0,raidsOpen:false,lastTick:0};
 const camLook=new THREE.Vector3(0,0,0);
 function spawnBrick(fromSky){const r=Math.sqrt(Math.random())*(PLAY_R-1.5),a=Math.random()*TAU,x=Math.cos(a)*r,z=Math.sin(a)*r;
-  for(const k of keeps)if((x-k.x)**2+(z-k.z)**2<(ZONE+1.2)**2)return;
+  for(const k of keeps)if((x-k.x)**2+(z-k.z)**2<(k.zone+1.2)**2)return;
   G.bricks.push({x,y:fromSky?rnd(7,11):.15,z,vx:0,vy:0,vz:0,ry:Math.random()*TAU,spin:0,fly:!!fromSky,age:fromSky?0:1,c:BRICK_COLS[Math.random()*5|0],dead:false})}
 function fieldCount(){return G.bricks.length}
 
 function resetMatch(mode){
   G.mode=mode;G.left=MATCH;G.el=0;G.bricks=[];G.outOrder=[];G.spawnT=0;G.shake=0;G.raidsOpen=false;G.lastTick=0;
   parts=[];arrows.forEach(a=>{a.g.visible=false;arrowPool.push(a.g)});arrows=[];
-  keeps.forEach(k=>{k.bricks=START_BRICKS;k.alive=true;k.floors=-1;k.h=FH*.6;k.pop=0;k.tower.visible=k.top.visible=true;k.rubble.visible=false;
+  keeps.forEach(k=>{k.bricks=START_BRICKS;k.alive=true;k.floors=-1;k.stage=-1;k.S=STAGES[0];k.pop=0;k.tower.visible=k.top.visible=k.castle.visible=true;k.rubble.visible=false;
     k.range.visible=true;k.pad.material.color.set(k.col.clone().lerp(new THREE.Color(0xffffff),.5));k.archers.forEach(a=>a.cd=rnd(.5,ARCHER_CD));setKeepLook(k,true);k.h=k.targetH});
-  players.forEach(p=>{const k=p.keep,f=(KEEP_R-ZONE-.8)/KEEP_R;Object.assign(p,{x:k.x*f,z:k.z*f,vx:0,vz:0,stack:0,stun:0,inv:0,bumpCd:0,depT:0,raidT:0,alive:true,lean:0,delivered:0,stolen:0,knocks:0});
+  players.forEach(p=>{const k=p.keep,f=(KEEP_R-k.zone-.8)/KEEP_R;Object.assign(p,{x:k.x*f,z:k.z*f,vx:0,vz:0,stack:0,stun:0,inv:0,bumpCd:0,depT:0,raidT:0,alive:true,lean:0,delivered:0,stolen:0,knocks:0});
     p.face=Math.atan2(-k.x,-k.z);p.g.visible=true;p.ai.state='gather';p.ai.goal=newGoal();p.ai.brick=null;p.ai.think=rnd(0,.3);p.ai.aggr=rnd(.3,1)});
   for(let i=0;i<FIELD_TARGET;i++)spawnBrick(false);
   $('modeName').textContent=MODES[mode];
@@ -374,7 +469,11 @@ function renderMenu(){document.querySelectorAll('.mode').forEach(b=>b.classList.
   $('sCoins').textContent=save.coins;$('sWins').textContent=save.wins;$('sBest').textContent=save.best;renderToggles()}
 function renderToggles(){for(const id of['togs1','togs2']){const el=$(id);el.innerHTML='';
   [['music','Music'],['sfx','Sound'],['vib','Vibration']].forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n+(save[k]?' on':' off');b.className=save[k]?'on':'';
-    b.onclick=()=>{save[k]=!save[k];store();audio();vol();renderToggles();sfx('click')};el.appendChild(b)})}}
+    b.onclick=()=>{save[k]=!save[k];store();audio();vol();renderToggles();sfx('click')};el.appendChild(b)});
+  const row=document.createElement('div');row.className='sens';row.innerHTML='<span>Joystick sensitivity: <b>'+SENS[save.sens-1]+'</b></span>';
+  const seg=document.createElement('div');seg.className='seg';
+  SENS.forEach((n,i)=>{const b=document.createElement('button');b.textContent=i+1;b.title=n;b.className=save.sens===i+1?'on':'';b.onclick=()=>{save.sens=i+1;store();renderToggles();sfx('click')};seg.appendChild(b)});
+  row.appendChild(seg);el.appendChild(row)}}
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{save.mode=b.dataset.m;store();audio();sfx('click');renderMenu()});
 $('playBtn').onclick=()=>start(save.mode);
 $('pauseBtn').onclick=pause;$('resumeBtn').onclick=resume;$('quitBtn').onclick=toMenu;
@@ -389,7 +488,7 @@ function pop(text,x,y,z,color='#fff',life=1.1){const d=document.createElement('d
 
 function updBoard(){const list=players.slice().sort((a,b)=>(b.alive-a.alive)||(b.keep.bricks-a.keep.bricks));
   $('board').innerHTML=list.map(p=>`<div class="${p===me?'me':''} ${p.alive?'':'out'}"><i style="background:${p.css}"></i>${p.name}<b>${p.keep.floors}</b></div>`).join('')}
-function updMe(){$('carry').textContent=me.stack;$('carryBar').style.width=me.stack/CAP*100+'%';$('floors').textContent=me.keep.floors;$('floorsW').textContent=me.keep.floors===1?'floor':'floors';
+function updMe(){$('carry').textContent=me.stack;$('carryBar').style.width=me.stack/CAP*100+'%';$('floors').textContent=me.keep.floors;$('floorsW').textContent=me.keep.floors===1?'floor':'floors';$('stageLbl').textContent='Your '+me.keep.S.name.toLowerCase();
   $('floorBar').style.width=(me.keep.bricks%PER_FLOOR)/PER_FLOOR*100+'%';
   const s=Math.ceil(G.left),tm=$('time');tm.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('timer').classList.toggle('low',G.left<=15)}
 
@@ -401,16 +500,16 @@ addEventListener('keydown',e=>{keys[e.code]=true;
   if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
-let joy=null;const JR=55;
+let joy=null;const SENS=['Low','Lower','Medium','Higher','High'],SENS_R=[92,74,58,46,36];const jr=()=>SENS_R[(save.sens||3)-1];
 cv.addEventListener('pointerdown',e=>{audio();if(G.state!=='play'&&G.state!=='count')return;joy={id:e.pointerId,x0:e.clientX,y0:e.clientY,dx:0,dy:0};
-  const j=$('joy');j.style.left=e.clientX+'px';j.style.top=e.clientY+'px';j.classList.remove('hide');$('knob').style.transform='';try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+  const j=$('joy'),d=jr()*2+14;j.style.width=j.style.height=d+'px';j.style.margin=(-d/2)+'px 0 0 '+(-d/2)+'px';j.style.left=e.clientX+'px';j.style.top=e.clientY+'px';j.classList.remove('hide');$('knob').style.transform='';try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(!joy||e.pointerId!==joy.id)return;let dx=e.clientX-joy.x0,dy=e.clientY-joy.y0;const l=Math.hypot(dx,dy);
-  if(l>JR){dx*=JR/l;dy*=JR/l}joy.dx=dx;joy.dy=dy;$('knob').style.transform=`translate(${dx}px,${dy}px)`});
+  const JR=jr();if(l>JR){dx*=JR/l;dy*=JR/l}joy.dx=dx;joy.dy=dy;$('knob').style.transform=`translate(${dx}px,${dy}px)`});
 const endJoy=e=>{if(joy&&e.pointerId===joy.id){joy=null;$('joy').classList.add('hide')}};
 cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);
 function inputDir(){let x=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),z=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0),m=0;
   if(x||z){const l=Math.hypot(x,z);return[x/l,z/l,1]}
-  if(joy){const l=Math.hypot(joy.dx,joy.dy);m=l/JR;if(m>.15)return[joy.dx/l,joy.dy/l,Math.min(1,m*1.25)]}
+  if(joy){const l=Math.hypot(joy.dx,joy.dy);m=l/jr();if(m>.15)return[joy.dx/l,joy.dy/l,Math.min(1,m*1.25)]}
   return[0,0,0]}
 
 /* ---------- rules ---------- */
@@ -424,11 +523,15 @@ function knock(p,fx,fz,stun){const n=spill(p,fx,fz);const dx=p.x-fx,dz=p.z-fz,l=
 function hitByArrow(p,a){const n=knock(p,a.x,a.z,.7);burst(p.x,1.2,p.z,'#ffffff',8,4,.8);
   if(p===me){sfx('hit');buzz([60,40,60]);G.shake=.5;pop(n?'Ouch! -'+n:'Ouch!',p.x,2.6,p.z,'#ff8a8a')}
   else if(dist2(p,me)<400)sfx('hit')}
+const FIRE_C=new THREE.Color('#ff8a1f');
+function splash(a){burst(a.x,.4,a.z,'#ff8a1f',14,5,1);burst(a.x,.4,a.z,'#ffd166',8,3,.8);
+  const dm=(me.x-a.x)**2+(me.z-a.z)**2;if(dm<400)sfx('boom',1-Math.sqrt(dm)/20);
+  for(const p of players){if(!p.alive||p.keep===a.k||p.inv>0)continue;if((p.x-a.x)**2+(p.z-a.z)**2<SPLASH*SPLASH)hitByArrow(p,a)}}
 const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
 
 function eliminate(k){k.alive=false;const p=k.owner;p.alive=false;G.outOrder.push(p);spill(p);p.g.visible=false;p.homeArrow.visible=false;
   burst(p.x,1,p.z,p.css,18,5);burst(k.x,2,k.z,'#d9cbb0',30,7,1.6);
-  k.tower.visible=k.top.visible=false;k.rubble.visible=true;k.range.visible=false;k.pad.material.color.set(0x9a9a9a);
+  k.tower.visible=k.top.visible=k.castle.visible=false;k.archers.forEach(a=>a.g.visible=false);k.rubble.visible=true;k.range.visible=false;k.pad.material.color.set(0x9a9a9a);
   sfx('out');G.shake=Math.max(G.shake,p===me?.8:.3);
   if(p===me){buzz([100,60,200]);endMatch()}else{banner(p.name+' is out!',1800);if(players.filter(q=>q.alive).length<=1)endMatch()}
   updBoard()}
@@ -443,7 +546,7 @@ function endMatch(){if(G.state==='end')return;G.state='end';joy=null;$('joy').cl
   setTimeout(()=>{if(G.state==='end')show('end')},900)}
 
 /* ---------- bots ---------- */
-function danger(x,z,p){for(const k of keeps)if(k.alive&&k!==p.keep&&(x-k.x)**2+(z-k.z)**2<(RANGE+1)**2)return 1;return 0}
+function danger(x,z,p){for(const k of keeps)if(k.alive&&k!==p.keep&&(x-k.x)**2+(z-k.z)**2<(k.rng+1)**2)return 1;return 0}
 function botThink(p){const ai=p.ai,k=p.keep;
   if(ai.state==='chase'){const q=ai.prey;if(!q.alive||ai.t<=0||q.stack<=p.stack+1||p.stack>=CAP||q.inv>0)ai.state='gather';else{ai.tx=q.x+q.vx*.35;ai.tz=q.z+q.vz*.35;return}}
   if(ai.state==='raid'){const e=ai.raid;if(!e.alive||p.stack>=Math.min(ai.goal,CAP)||ai.t<=0)ai.state=p.stack?'home':'gather';else{ai.tx=e.x;ai.tz=e.z;return}}
@@ -467,7 +570,7 @@ function movePlayer(p,dt,dx,dz,mag){
   const sp=SPEED*(1-.017*p.stack)*(p.bot?.92:1);let tx=dx*sp*mag,tz=dz*sp*mag;if(p.stun>0)tx=tz=0;
   const k=1-Math.exp(-dt*(p.stun>0?3:12));p.vx+=(tx-p.vx)*k;p.vz+=(tz-p.vz)*k;p.x+=p.vx*dt;p.z+=p.vz*dt;
   const r=Math.hypot(p.x,p.z);if(r>PLAY_R){p.x*=PLAY_R/r;p.z*=PLAY_R/r}
-  for(const q of keeps){if(!q.alive)continue;const ex=p.x-q.x,ez=p.z-q.z,d=Math.hypot(ex,ez),m=TOWER_R+.45;if(d<m&&d>0){p.x=q.x+ex/d*m;p.z=q.z+ez/d*m}}
+  for(const q of keeps){if(!q.alive)continue;const ex=p.x-q.x,ez=p.z-q.z,d=Math.hypot(ex,ez),m=q.foot+.45;if(d<m&&d>0){p.x=q.x+ex/d*m;p.z=q.z+ez/d*m}}
   if(Math.hypot(p.vx,p.vz)>.6&&p.stun<=0)p.face=Math.atan2(p.vx,p.vz)}
 
 function update(dt){
@@ -490,12 +593,12 @@ function update(dt){
       if((b.x-p.x)**2+(b.z-p.z)**2<PICK_R*PICK_R){b.dead=true;p.stack++;if(p===me){sfx('pick',p.stack);updMe()}if(p.stack>=CAP)break}}
     // home pad: deposit
     const k=p.keep,dk=dist2(p,k);
-    if(dk<ZONE*ZONE&&p.stack>0&&p.stun<=0){p.depT-=dt;while(p.depT<=0&&p.stack>0){p.depT+=DEPOSIT_EVERY;p.stack--;k.bricks++;p.delivered++;
+    if(dk<k.zone*k.zone&&p.stack>0&&p.stun<=0){p.depT-=dt;while(p.depT<=0&&p.stack>0){p.depT+=DEPOSIT_EVERY;p.stack--;k.bricks++;p.delivered++;
         const of=k.floors;setKeepLook(k);if(k.floors>of){if(p===me){sfx('floor');buzz(30);pop('Floor '+k.floors+'!',k.x,keepTopY(k)+1.5,k.z,'#ffd166')}burst(k.x,keepTopY(k)+.4,k.z,p.css,10,4)}
         if(p===me){sfx('drop');updMe()}}}
     else p.depT=0;
     // rival pad: steal
-    let raiding=null;if(G.raidsOpen&&p.stun<=0&&p.stack<CAP)for(const e of keeps){if(e===k||!e.alive||e.bricks<=0)continue;if(dist2(p,e)<ZONE*ZONE){raiding=e;break}}
+    let raiding=null;if(G.raidsOpen&&p.stun<=0&&p.stack<CAP)for(const e of keeps){if(e===k||!e.alive||e.bricks<=0)continue;if(dist2(p,e)<e.zone*e.zone){raiding=e;break}}
     if(raiding){p.raidT-=dt;if(p.raidT<=0){p.raidT=STEAL_EVERY;const e=raiding,of=e.floors;e.bricks--;p.stack++;p.stolen++;setKeepLook(e);
         if(p===me){sfx('steal');updMe()}
         if(e===me.keep){if(G.el>e.warnT){e.warnT=G.el+4;banner(p.name+' is raiding your keep!',1600);buzz(40)}if(e.floors<of)sfx('lostFloor');updMe()}
@@ -513,29 +616,36 @@ function update(dt){
       let any=false;for(const L of losers){if(L.inv>0)continue;const W=L===A?B:A;const n=knock(L,W.x,W.z,.5);W.knocks+=n?1:0;any=true;
         if(L===me&&n)pop('Bumped! -'+n,me.x,2.6,me.z,'#ff8a8a');if(W===me&&n)pop('Knocked '+L.name+'!',me.x,2.6,me.z,'#ffd166')}
       if(any){burst((A.x+B.x)/2,1,(A.z+B.z)/2,'#ffffff',6,3,.7);if(A===me||B===me){sfx('bump');buzz(50);G.shake=Math.max(G.shake,.3)}}}}
-  // archers
-  for(const k of keeps){if(!k.alive)continue;const top=keepTopY(k);
+  // archers: bigger castles shoot more arrows per volley; Castle and Citadel shoot fire arrows that hit an area
+  for(const k of keeps){if(!k.alive)continue;const S=k.S,R2=k.rng*k.rng;
     for(const ar of k.archers){if(!ar.g.visible)continue;ar.cd-=dt;if(ar.cd>0)continue;
-      let tgt=null,bd=RANGE*RANGE;
-      for(const p of players){if(!p.alive||p.keep===k||p.inv>0)continue;const d=dist2(p,k),inPad=d<ZONE*ZONE;const s=inPad?d*.2:d;if(d<RANGE*RANGE&&s<bd){bd=s;tgt=p}}
+      let tgt=null,bs=1e9,bd=0;
+      for(const p of players){if(!p.alive||p.keep===k||p.inv>0)continue;const d=dist2(p,k);if(d>=R2)continue;const sc=d<k.zone*k.zone?d*.2:d;if(sc<bs){bs=sc;bd=d;tgt=p}}
       if(!tgt){ar.cd=.25;continue}
       ar.cd=ARCHER_CD+rnd(0,.7);
-      ar.g.getWorldPosition(_v);const ox=_v.x,oy=top+.9,oz=_v.z;
-      const T=ARROW_T*(.85+Math.sqrt(bd)/RANGE*.3),px=tgt.x+tgt.vx*T*rnd(.7,1),pz=tgt.z+tgt.vz*T*rnd(.7,1),py=.9;
-      const a={g:getArrow(),k,x:ox,y:oy,z:oz,vx:(px-ox)/T,vz:(pz-oz)/T,vy:(py-oy+.5*GRAV*T*T)/T,live:true,stuck:0};
-      a.g.position.set(ox,oy,oz);arrows.push(a);ar.g.rotation.y=Math.atan2(px-k.x,pz-k.z);
-      const dm=dist2(me,k);if(dm<(RANGE+6)**2)sfx('shoot',1-Math.sqrt(dm)/(RANGE+6))}}
+      const ox=k.x+ar.lx,oy=k.h+1.05,oz=k.z+ar.lz,T=S.T*(.85+Math.sqrt(bd)/k.rng*.3),py=.9;
+      const px=tgt.x+tgt.vx*T*rnd(.7,1),pz=tgt.z+tgt.vz*T*rnd(.7,1),ux=px-ox,uz=pz-oz,ul=Math.hypot(ux,uz)||1,nx=-uz/ul,nz=ux/ul;
+      const offs=S.shots===1?[0]:S.shots===2?[-.75,.75]:[-1.4,0,1.4];
+      for(const o of offs){const tx=px+nx*o,tz=pz+nz*o;
+        const a={g:getArrow(S.fire),k,fire:S.fire,x:ox,y:oy,z:oz,vx:(tx-ox)/T,vz:(tz-oz)/T,vy:(py-oy+.5*GRAV*T*T)/T,live:true,stuck:0};
+        a.g.position.set(ox,oy,oz);arrows.push(a)}
+      ar.g.rotation.y=Math.atan2(px-ox,pz-oz);
+      const dm=dist2(me,k),hr=k.rng+6;if(dm<hr*hr)sfx(S.fire?'fire':'shoot',1-Math.sqrt(dm)/hr)}}
   for(const a of arrows){
     if(a.live){a.vy-=GRAV*dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.z+=a.vz*dt;
-      for(const p of players){if(!p.alive||p.keep===a.k||p.inv>0)continue;if((p.x-a.x)**2+(p.z-a.z)**2<.6&&a.y<2.1&&a.y>0){hitByArrow(p,a);a.live=false;a.stuck=.01;a.g.visible=false;break}}
-      if(a.live&&a.y<=.1){a.y=.1;a.live=false;a.stuck=1.4;burst(a.x,.1,a.z,'#c9b38a',3,1.5,.5)}}
+      if(a.fire&&Math.random()<.5)parts.length<PART_MAX&&parts.push({x:a.x,y:a.y,z:a.z,vx:0,vy:.5,vz:0,life:.3,max:.3,s:.9,c:FIRE_C});
+      let hitP=null;
+      for(const p of players){if(!p.alive||p.keep===a.k||p.inv>0)continue;if((p.x-a.x)**2+(p.z-a.z)**2<.6&&a.y<2.1&&a.y>0){hitP=p;break}}
+      if(hitP||a.y<=.1){a.live=false;
+        if(a.fire)splash(a);else if(hitP)hitByArrow(hitP,a);
+        if(hitP||a.fire){a.stuck=.01;a.g.visible=false}else{a.y=.1;a.stuck=1.4;burst(a.x,.1,a.z,'#c9b38a',3,1.5,.5)}}}
     else a.stuck-=dt}
   arrows=arrows.filter(a=>{if(!a.live&&a.stuck<=0){a.g.visible=false;arrowPool.push(a.g);return false}return true});
   // bricks
   for(const b of G.bricks){if(b.dead)continue;b.age+=dt;
     if(b.fly){b.vy-=GRAV*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.ry+=b.spin*dt;
       const r=Math.hypot(b.x,b.z);if(r>PLAY_R-.5){b.x*=(PLAY_R-.5)/r;b.z*=(PLAY_R-.5)/r;b.vx*=-.3;b.vz*=-.3}
-      for(const k of keeps){if(!k.alive)continue;const ex=b.x-k.x,ez=b.z-k.z,d=Math.hypot(ex,ez);if(d<TOWER_R+.3&&d>0){b.x=k.x+ex/d*(TOWER_R+.3);b.z=k.z+ez/d*(TOWER_R+.3)}}
+      for(const k of keeps){if(!k.alive)continue;const ex=b.x-k.x,ez=b.z-k.z,d=Math.hypot(ex,ez);if(d<k.foot+.3&&d>0){b.x=k.x+ex/d*(k.foot+.3);b.z=k.z+ez/d*(k.foot+.3)}}
       if(b.y<=.15){b.y=.15;b.fly=false;b.age=0;b.spin=0}}}
   if(G.bricks.some(b=>b.dead))G.bricks=G.bricks.filter(b=>!b.dead);
   G.boardT-=dt;if(G.boardT<=0){G.boardT=.3;updBoard();updMe()}
@@ -550,19 +660,23 @@ function draw(dt){wave+=dt;
   fieldMesh.count=n;fieldMesh.instanceMatrix.needsUpdate=true;if(fieldMesh.instanceColor)fieldMesh.instanceColor.needsUpdate=true;
   // keeps
   for(const k of keeps){if(k.targetH!==undefined)k.h+=(k.targetH-k.h)*Math.min(1,dt*8);k.tower.scale.y=Math.max(.01,k.h);k.top.position.y=k.h;
-    k.pop=Math.max(0,k.pop-dt*3);const s=1+Math.sin(k.pop*Math.PI)*.12;k.top.scale.set(s,s,s);k.flag.rotation.y=Math.sin(wave*3+k.i)*.35}
+    k.pop=Math.max(0,k.pop-dt*2.5);const s=1+Math.sin(k.pop*Math.PI)*.15,w=k.S.main/1.9;k.top.scale.set(s*w,s,s*w);k.castle.scale.set(1,1+Math.sin(k.pop*Math.PI)*.08,1);
+    for(const a of k.archers)a.g.position.y=k.h+.15;k.turrets.forEach((t,j)=>t.mf.rotation.y=Math.sin(wave*3+j+k.i)*.4);k.flag.rotation.y=Math.sin(wave*3+k.i)*.35}
   // players
   for(const p of players){if(!p.alive)continue;p.g.position.set(p.x,0,p.z);
     let da=p.face-p.g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));p.g.rotation.y+=da*Math.min(1,dt*14);
     const sp=Math.hypot(p.vx,p.vz),run=sp>.8&&p.stun<=0;
-    p.rig.position.y=run?Math.abs(Math.sin(wave*15+p.i))*.13:0;p.rig.rotation.x=run?.12:0;p.rig.rotation.z=p.stun>0?Math.sin(wave*30)*.15:0;
+    p.rig.position.y=run?Math.abs(Math.sin(wave*15+p.i))*.11:0;p.rig.rotation.x=run?.1:0;
+    const ph=wave*15+p.i,sw=run?Math.sin(ph):0,lk=Math.min(1,dt*12);
+    p.legs[0].rotation.x+=(sw*.8-p.legs[0].rotation.x)*lk;p.legs[1].rotation.x+=(-sw*.8-p.legs[1].rotation.x)*lk;
+    const up=p.stun>0?-2.6:0;p.arms[0].rotation.x+=((up||-sw*.7)-p.arms[0].rotation.x)*lk;p.arms[1].rotation.x+=((up||sw*.7)-p.arms[1].rotation.x)*lk;p.rig.rotation.z=p.stun>0?Math.sin(wave*30)*.15:0;
     p.lean+=(-Math.min(sp,8)*.02-p.lean)*Math.min(1,dt*6);p.sg.rotation.x=p.lean+(run?Math.sin(wave*15)*.012:0);
     if(p.stackMesh.count!==p.stack)p.stackMesh.count=p.stack;
     p.g.visible=!(p.inv>0&&p.stun<=0&&Math.floor(wave*12)%2===0);
     if(p.label)p.label.position.y=Math.max(2.6,.62+p.stack*.31+.75);
     // arrow pointing home while carrying bricks
     const hx=p.keep.x-p.x,hz=p.keep.z-p.z,hd=Math.hypot(hx,hz);
-    p.homeArrow.visible=p===me&&p.stack>0&&hd>ZONE+1&&G.state==='play';
+    p.homeArrow.visible=p===me&&p.stack>0&&hd>p.keep.zone+1&&G.state==='play';
     if(p.homeArrow.visible){p.homeArrow.position.set(p.x+hx/hd*1.5,.06,p.z+hz/hd*1.5);p.homeArrow.rotation.y=Math.atan2(hx,hz)}}
   // particles
   let m=0;for(const q of parts){q.life-=dt;if(q.life<=0)continue;q.vy-=GRAV*.6*dt;q.x+=q.vx*dt;q.y=Math.max(.1,q.y+q.vy*dt);q.z+=q.vz*dt;

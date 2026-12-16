@@ -14,16 +14,20 @@
 ## Rules (tuning constants at the top of the script)
 
 - Modes: **Knockout** (a keep stolen down to 0 bricks is out, and so is its owner; last keep standing wins, or the tallest when time runs out) and **Tallest** (no knockouts; tallest at the bell wins). Saved choice: `save.mode`.
-- Keeps start with 10 bricks; 10 bricks = 1 floor. Archers per keep = 1 + floors/3, max 6; they fire lobbed arrows with lead at rivals within `RANGE` (11), raiders on the pad first.
+- Keeps start with 10 bricks; 10 bricks = 1 floor. A keep grows through five stages (`STAGES`): Tower (0 floors), Keep (3), Fort (6), Castle (10), Citadel (15). Each stage widens the base (bigger solid footprint `foot` and home pad `zone`), adds archers (`crew` 1/2/2/3/4), arrows per volley (`shots` 1/1/2/2/3), range (11 → 13) and faster arrows; Castle and Citadel shoot fire arrows that knock over everyone within `SPLASH` (1.9) of where they land. Height grows only a little per floor (`STAGE_FH`), on purpose: growth goes into width. Losing bricks drops the stage again. Thresholds were tuned so bots end most matches at Fort/Castle and the best keep sometimes reaches Citadel.
+- Castle look by stage: Keep adds a stone plinth with battlements; Fort adds 4 turrets and walls; Castle adds coloured turret roofs with flags and a gate facing the island centre; Citadel turns the roofs gold and adds a gold spire. Archers stand on the main tower top.
 - Carry up to 20 bricks; speed drops 1.7% per brick. Arrow hit or losing a bump = drop the whole stack. Bump rule: the player carrying **more** loses; on a tie both drop.
 - Raids open after 30 s: standing on a rival's pad steals 1 brick every 0.4 s.
 - Bricks rain onto the field whenever fewer than 110 are lying around.
 - Coins: 120/80/60/40/30/20 by place + bricks delivered. Nothing to spend them on yet (upgrades and characters are the next step).
-- Saved data: one key, `towertussle-save` (coins, wins, games, best floors, mode, music, sound, vibration).
+- Saved data: one key, `towertussle-save` (coins, wins, games, best floors, mode, music, sound, vibration, `sens`).
+- Joystick sensitivity (menu and pause, 1–5, default 3): how far you drag for full speed (`SENS_R`: 92 → 36 px). The joystick ring resizes to match.
+- Warriors (`makeWarrior`): steel helmet with a team-coloured plume, shoulder pads, tunic, belt, swinging arms and legs; arms go up when stunned. The brick stack rides on the backpack.
 
 ## Notes
 
 - Bots are a simple state machine in `botThink()`: gather (nearest safe brick) → home at a random goal of 7–17 bricks; sometimes chase a heavier player nearby, or raid a keep after raids open.
 - Camera follows the player from above-behind; it sits higher in portrait. The menu shows a slow orbit of the island.
 - Controls: drag anywhere for a floating joystick (touch or mouse), WASD/arrows, P/Esc pause, Enter starts.
+- Next planned (proposed, details not yet confirmed by the user): Armory screen with gear (boots, backpack, armor, helmet) bought with coins, one power per match (Dash, Shield, Magnet), warrior level/XP.
 - Plan: Android app later in a `tower-tussle-android/` folder, the same way as Reef Drop.
