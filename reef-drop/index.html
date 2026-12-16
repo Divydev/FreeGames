@@ -96,7 +96,7 @@ body.phone main{gap:0}
 body.phone #pad.bar{display:flex;gap:5px;margin:0}
 body.phone #pad.bar button{flex:1;min-height:50px}
 #bL{order:1}#bD{order:2}#bR{order:3}#bHold{order:4}#bT{order:5}#bH{order:6}
-body.phone #pad.thumb{position:absolute;z-index:2;margin:0;padding:8px;pointer-events:none;display:flex;align-items:flex-end;justify-content:space-between;gap:4px}
+body.phone #pad.thumb{position:absolute;z-index:2;margin:0;padding:8px;pointer-events:none;display:flex;align-items:flex-start;justify-content:space-between;gap:4px}
 body.phone #pad.thumb button{pointer-events:auto;border-radius:50%;min-height:0;min-width:0;width:52px;height:52px;background:rgba(0,0,0,.28);color:#fff;border:2px solid rgba(255,255,255,.4);box-shadow:none;font-size:12px}
 body.phone #pad.thumb button.hot{background:color-mix(in srgb,var(--acc) 45%,transparent)}
 body.phone #pad.none{display:none}
@@ -426,7 +426,7 @@ function draw(t){const s=cell;cx.clearRect(0,0,W*s,H*s);cx.save();if(fx.shake>.5
  const chips=[];if(S.goldT>0)chips.push(['Gold x2 '+Math.ceil(S.goldT/1000)+'s','#ffd34d']);if(S.freezeT>0)chips.push(['Freeze '+Math.ceil(S.freezeT/1000)+'s','#8fdcff']);
  if(S.slowT>0)chips.push(['Slow-mo '+Math.ceil(S.slowT/1000)+'s','#d6b8ff']);if(S.tiny>0||S.cur?.tiny)chips.push(['Tiny x'+(S.tiny+(S.cur?.tiny?1:0)),'#ffffff']);
  cx.textAlign='left';cx.textBaseline='middle';cx.lineJoin='round';cx.font=`700 ${Math.max(13,Math.round(s*.55))}px Fredoka,system-ui,sans-serif`;
- chips.forEach(([txt,col],i)=>{const y=s*.6+i*s*.75;cx.lineWidth=4;cx.strokeStyle='rgba(20,10,40,.85)';cx.strokeText(txt,s*.3,y);cx.fillStyle=col;cx.fillText(txt,s*.3,y)});
+ const cy=$('pad').classList.contains('thumb')?68:0;chips.forEach(([txt,col],i)=>{const y=cy+s*.6+i*s*.75;cx.lineWidth=4;cx.strokeStyle='rgba(20,10,40,.85)';cx.strokeText(txt,s*.3,y);cx.fillStyle=col;cx.fillText(txt,s*.3,y)});
  if(fx.flash>0){cx.fillStyle=`rgba(255,255,255,${fx.flash*.5})`;cx.fillRect(0,0,W*s,H*s)}
  cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
  for(const p of pops){cx.globalAlpha=Math.min(1,p.life/400);cx.font=`700 ${Math.round(s*.8*p.sz)}px Fredoka,system-ui,sans-serif`;const y=p.y*s-(1300-p.life)/1300*s*1.4;

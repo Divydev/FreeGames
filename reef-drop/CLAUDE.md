@@ -17,7 +17,7 @@ Falling-block puzzle game made for Android phones. Shapes fall into the well; fi
 - Row-clear points are fixed at 100 / 300 / 500 / 800 × level, plus combo bonus 50 × combo × level. Don't change these without asking.
 - Saved data: `reefdrop-best` (best score) and `reefdrop-settings` (volume, vibration, ghost piece, control side).
 - Two layouts: desktop (side column, unchanged) and phone (`body.phone`: slim top bar with score/level/rows + Next/Hold, Super energy row, well as big as possible). Phone is used in the Android app and on small touch screens; Settings → Controls → Layout can force Phone/Desktop. `applyLayout()` moves Next/Hold/energy/pad between their desktop and phone spots.
-- Phone buttons (Settings → Controls → Buttons): Bar (slim bottom row), Thumb (one row of see-through round buttons over the bottom of the well), Off (gestures only). Buttons side is desktop only. Tapping the Hold preview holds.
+- Phone buttons (Settings → Controls → Buttons): Bar (slim bottom row), Thumb (one row of see-through round buttons over the top of the well; power timers are drawn below it), Off (gestures only). Buttons side is desktop only. Tapping the Hold preview holds.
 - Well look (Settings → Theme → Well): Dark (per-theme `WELL` colour + glowing accent frame), Dim (scene inside the well darkened), Clear (original). Default: Dark on phone, Clear on desktop.
 - Settings keys: `ctl`, `layout`, `well` (unset = default for the layout).
 - The Fredoka font is bundled in `fonts/` (OFL licence in `fonts/OFL.txt`) so the game works offline and in the Android app.
