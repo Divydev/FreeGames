@@ -25,6 +25,8 @@ Current games:
 - `reef-drop-android/`: the Stacklets Android app (Play Store) wrapping `reef-drop/` (see `reef-drop-android/CLAUDE.md`)
 - `gem-quest-android/`: the Stacklets Rescue Android app wrapping `gem-quest/` (see `gem-quest-android/CLAUDE.md`)
 
+Plan, open items and decisions for Stacklets / Stacklets Rescue (Play Store, leaderboards, multiplayer): `PLAN.md`. Keep it up to date when an item is done or a decision is made.
+
 ## Rules for every game
 
 - **One self-contained `index.html` per game.** No build step, no npm, no bundler. It must work by opening the file directly in a browser and from GitHub Pages.
