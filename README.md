@@ -5,11 +5,15 @@ Free browser games that run on phones and desktops. Each game is a single HTML f
 ## Games
 
 ### Gem Quest (`gem-quest/`)
-A level-based falling-block puzzle game (made from Reef Drop's engine). Each level starts with junk rows that hide something: odd levels hide **critters trapped in bubbles** to rescue, even levels hide **treasures** to collect. Clear the rows they sit in to free them all before you run out of pieces. What you find depends on the theme: fish and pearls (Reef), birds and sun coins (Sunset), aliens and star crystals (Space), bunnies and golden acorns (Forest), gummy bears and lollipops (Candy), robots and power chips (Neon), penguins and ice crystals (Arctic), baby dragons and dragon eggs (Volcano), bats and sweets (Haunted).
+A level-based falling-block puzzle game (made from Reef Drop's engine). Each level starts with junk rows that hide something: odd levels hide **critters trapped in bubbles** to rescue, even levels hide **treasures** to collect. Clear the rows they sit in to free them all before you run out of pieces. What you find depends on the theme: fish and pearls (Reef), birds and sun coins (Sunset), aliens and star crystals (Space), bunnies and golden acorns (Forest), gummy bears and lollipops (Candy), robots and power chips (Neon), penguins and golden fish (Arctic), baby dragons and dragon eggs (Volcano), ghosts and sweets (Haunted), baby bats and amethysts (Bat Cave).
 
-- **Journey map:** levels grouped into worlds (World 1, Coral Cove, has 10 levels so far). Each level earns 1–3 stars: 3 for using at most 60% of the pieces, 2 for at most 80%. Finishing a level unlocks the next.
-- **Powers unlock as you go:** Bomb (level 2), Magnet (4), Laser (6), Lightning (8) and the Undo button (10, three undos per level). Each new power is introduced on the level that unlocks it.
-- **Same look and feel as Reef Drop:** cute blocks with faces, themed row clears, nine themes with their own music, phone and desktop layouts, Bar / Thumb / gesture controls, and the same keyboard keys (plus U to undo).
+- **Journey map:** 30 levels in three worlds, each with its own theme (Settings → Theme → *Match world*, the default) and its own twist:
+  - World 1, Coral Cove (levels 1–10): learn the basics
+  - World 2, Bat Cave (11–20): **rising rows**: every few pieces a new junk row pushes up from the bottom
+  - World 3, Frost Peak (21–30): **ice blocks**: a row clear only melts the ice, so frozen blocks need clearing twice (later levels add rising rows too)
+- **Stars:** each level earns 1–3 stars: 3 for using at most 60% of the pieces, 2 for at most 80%. Finishing a level unlocks the next.
+- **Powers unlock as you go:** Bomb (level 2), Magnet (4), Laser (6), Lightning (8), the Undo button (10, three undos per level), Drill (12), Rainbow (14), Quake (16), **Seeker** (18, new: flies to the 2 nearest critters or treasures and frees them), Paint (22), Patch (24), Tiny (26) and Freeze (28). Each new power is introduced on the level that unlocks it.
+- **Same look and feel as Reef Drop:** cute blocks with faces, themed row clears, ten themes with their own music, phone and desktop layouts, Bar / Thumb / gesture controls, and the same keyboard keys (plus U to undo).
 - **Play:** https://divydev.github.io/FreeGames/gem-quest/
 
 ### Tower Tussle (`tower-tussle/`)
@@ -44,7 +48,7 @@ A falling-block puzzle game made for Android phones. Shapes fall into the well; 
   - Energy: clearing 1 / 2 / 3 / 4 rows at once gives 1 / 3 / 4 / 6 energy, up to 10
 - **Scoring:** 1 / 2 / 3 / 4 rows at once = 100 / 300 / 500 / 800 × level, plus a combo bonus (50 × combo × level) for clearing on back-to-back pieces
 - **Controls:** swipe to move, tap to rotate, flick down to drop, swipe up to hold. A small button pad on the side does the same things. Keyboard: arrows move/rotate/soft-drop, Space or Enter hard-drops, C holds, P pauses, Enter also starts or resumes.
-- **Themes:** nine hand-drawn cartoon worlds, each with its own block style, line-clear effect and moving scenery:
+- **Themes:** ten hand-drawn cartoon worlds, each with its own block style, line-clear effect and moving scenery:
   - Reef: coral pebbles, bubbles, swimming fish
   - Sunset: faceted gems, gold sparks, birds and drifting dust
   - Space: glowing crystals, stardust, a UFO and shooting stars
@@ -54,6 +58,7 @@ A falling-block puzzle game made for Android phones. Shapes fall into the well; 
   - Arctic: frosted ice cubes, snowflakes, penguins and northern lights
   - Volcano: molten rocks with glowing cracks, rising embers, smoke and a lava river
   - Haunted: cute carved pumpkins, little ghosts, bats and a spooky house on the hill
+  - Bat Cave: glowing crystals set in rock (blocks with bat ears and fangs), bat swarms, glowing mushrooms, dripping stalactites and an echoing cave tune
 
   Scene art lives in `reef-drop/themes/*.svg`.
 - **Sound:** synthesized sound effects and an original music track for each theme (its own melody, chords and beat) (no audio files); Settings → Music lets you match the theme or pick any track
