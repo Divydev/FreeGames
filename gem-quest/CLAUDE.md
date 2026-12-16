@@ -4,6 +4,7 @@ Level-based falling-block puzzle game ("stage mode"), split out of Reef Drop as 
 Built from a copy of `../reef-drop/index.html`: the engine, themes, music, settings and phone layout are the same code. Changes to shared parts (themes, music, controls, block skins) must be made in both games until they are merged into a shared file.
 
 - Live: https://divydev.github.io/FreeGames/gem-quest/
+- Also published as a Claude artifact, slug `d9a3e946-f579-4f75-bbe1-ae535a1b22ac`: republish it from this folder after each change.
 - Not yet an Android app (Reef Drop has `../reef-drop-android/`; a Gem Quest app would be a second Capacitor project).
 
 ## Gameplay
