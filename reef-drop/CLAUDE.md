@@ -1,0 +1,18 @@
+# Reef Drop
+
+Falling-block puzzle game made for Android phones. Shapes fall into the well; fill a whole row to clear it. Player-facing details (modes, powers, controls, themes) are in the repo `README.md`; keep that section in sync when gameplay changes.
+
+- Live: https://divydev.github.io/FreeGames/reef-drop/
+- Also published as a Claude artifact, slug `d470d8f4-af4b-4a9d-93e1-2482ad888902`: republish it from `index.html` after each change.
+
+## Files
+
+- `index.html`: the whole game (layout, styles, game loop, input, Web Audio sound and music).
+- `themes/*.svg`: background scene art for the six themes (reef, sunset, space, forest, candy, neon), loaded via the relative path `themes/`.
+
+## Notes
+
+- Modes: Classic, Power, Super. Super adds landing powers plus three energy buttons (keys 1, 2, 3).
+- Row-clear points are fixed at 100 / 300 / 500 / 800 × level, plus combo bonus 50 × combo × level. Don't change these without asking.
+- Saved data: `reefdrop-best` (best score) and `reefdrop-settings` (volume, vibration, ghost piece, control side).
+- All sound and music are synthesized; there are no audio files.
