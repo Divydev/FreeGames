@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(PlayGamesPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // A game: keep the screen awake while the app is open.

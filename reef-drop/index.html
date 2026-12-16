@@ -127,6 +127,7 @@ body.phone #overlay.start #otitle,body.phone #overlay.start #otext{display:none}
     <p id="otext">Clear several rows at once for big points. Swipe to move, tap to turn, flick down to drop, swipe up to hold.</p>
     <div id="modes"><button id="goC">Classic</button><button id="goP" class="hot">Power</button><button id="goS">Super</button></div>
     <button id="go" class="hot" hidden>Resume</button>
+    <button id="lb" hidden>Leaderboard</button>
     <p id="ohelp" class="small">Power: glowing blocks fire when they land. Super: twelve powers plus Swap, Slow-mo and Blast buttons, charged by clearing rows.</p>
    </div></div>
   </div>
@@ -212,6 +213,9 @@ for(const k in THEMES){const t=THEMES[k];t.art='themes/'+k+'.svg';t.scheme=t.sch
 const $=id=>document.getElementById(id);
 /* native plugins when running as the Android app (Capacitor); empty on the web */
 const NAT=window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins:{};
+/* Google Play Games leaderboards (Android app only). Fill in the IDs from Play Console > Play Games Services > Leaderboards. */
+const LB={classic:'',power:'',super:''},lbOn=()=>!!(NAT.PlayGames&&Object.values(LB).some(Boolean));
+function lbSend(mode,score){if(lbOn()&&LB[mode]&&score>0)NAT.PlayGames.submitScore({id:LB[mode],score}).catch(()=>{})}
 const cv=$('board'),cx=cv.getContext('2d'),bg=document.createElement('canvas'),bx=bg.getContext('2d');
 let cell=24,S,dropT=0,last=0,parts=[],T=THEMES.reef;
 
@@ -386,12 +390,12 @@ function runPower(t,x,y,p){let n=0,rows=0;const lv=S.level,clr=(i,j)=>{if(j>=0&&
   const pick=occ.slice(0,8).sort((a,b)=>a[1]-b[1]);pick.forEach(([i,j])=>clr(i,j));fx.bolt={pts:[[x+.5,0],...pick.map(([i,j])=>[i+.5,j+.5])],life:450};fx.flash=.5}
  if(t==='rainbow'&&p){for(const j of new Set(p.cells.map(([a,b])=>p.y+b))){if(j<0||j>=H)continue;const e=[];S.grid[j].forEach((v,i)=>{if(!v)e.push(i)});if(e.length===1){S.grid[j][e[0]]=p.k;burstAt(e[0],j,8);n++}}fx.flash=.4}
  const pp=addPts(n*10*lv);popup(PNAME[t]+(n?' +'+pp:''),y-.6,1.2);sfx(t);buzz(t==='bomb'||t==='quake'?[60,30,60]:40);return rows}
-function over(){S.state='over';if(S.score>best())try{localStorage.setItem('reefdrop-best',S.score)}catch(e){}
+function over(){S.state='over';lbSend(S.mode,S.score);if(S.score>best())try{localStorage.setItem('reefdrop-best',S.score)}catch(e){}
  sfx('over');show('Game over','You scored '+S.score+' with '+S.lines+' rows cleared. Best: '+best()+'.',0);ui();buzz(200)}
 function best(){try{return+localStorage.getItem('reefdrop-best')||0}catch(e){return 0}}
 function speed(){return Math.max(70,800*.85**(S.level-1))*(S.freezeT>0?2:1)*(S.slowT>0?2:1)}
 function buzz(ms){if(!set.vib)return;try{if(NAT.Haptics){NAT.Haptics.vibrate({duration:Math.min(300,Math.max(25,1.6*[].concat(ms).reduce((a,v,i)=>i%2?a:a+v,0))|0)});return}navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
-function show(t,p,resume){$('overlay').classList.remove('start');$('otitle').textContent=t;$('otext').textContent=p;$('go').hidden=!resume;$('modes').hidden=!!resume;$('ohelp').hidden=!!resume;
+function show(t,p,resume){$('overlay').classList.remove('start');$('otitle').textContent=t;$('otext').textContent=p;$('go').hidden=!resume;$('modes').hidden=!!resume;$('ohelp').hidden=!!resume;$('lb').hidden=!!resume||!lbOn();
  hiModes();$('overlay').hidden=false}
 function hiModes(){['classic','power','super'].forEach((m,i)=>$(['goC','goP','goS'][i]).className=set.mode===m?'hot':'')}
 /* the mode is fixed for a game in progress (playing or paused), so every score belongs to one mode */
@@ -748,6 +752,8 @@ addEventListener('keydown',e=>{if(!$('settings').hidden)return;
  const m={ArrowLeft:'L',ArrowRight:'R',ArrowDown:'D',ArrowUp:'T',' ':'H',Enter:'H',c:'Hold',C:'Hold'}[e.key];
  if(m){e.preventDefault();audio();doAct(m)}else if(e.key==='p'||e.key==='P'){S.state==='play'?pause():S.state==='pause'&&start()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+if(lbOn()){NAT.PlayGames.signIn({interactive:false}).catch(()=>{});
+ $('lb').addEventListener('click',()=>{sfx('rotate');NAT.PlayGames.showLeaderboard({id:LB[S.mode]||LB[set.mode]||''}).catch(()=>{})})}
 if(NAT.App){NAT.App.addListener('pause',()=>S&&pause());
  NAT.App.addListener('backButton',()=>{if(!$('settings').hidden)$('close').click();else if(S.state==='play')pause();else NAT.App.minimizeApp()})}
 const ro=new ResizeObserver(()=>S&&fit());ro.observe($('well'));

@@ -22,3 +22,11 @@ Needs Android Studio (for the SDK and its bundled JDK 21). The Capacitor CLI nee
 - `MainActivity.java`: full screen (bars hidden, swipe to peek), screen kept on, padding for the camera cutout.
 - Manifest: portrait only.
 - In the game (`NAT` in index.html): Back button closes Settings → pauses a running game → otherwise minimizes the app; app going to background pauses; vibration goes through `@capacitor/haptics`. On the web `NAT` is empty and nothing changes.
+
+## Play Games leaderboards
+
+- Native bridge: `android/app/src/main/java/io/github/divydev/stacklets/PlayGamesPlugin.java` (Capacitor plugin `PlayGames`, Play Games Services **v2**, `com.google.android.gms:play-services-games-v2`): `isReady`, `signIn({interactive})`, `submitScore({id,score})`, `showLeaderboard({id})` (empty id = list of all). Registered in `MainActivity`.
+- Project ID: `android/app/src/main/res/values/games-ids.xml` (`game_services_project_id`, `0` = not set up, the plugin then does nothing). Manifest meta-data `com.google.android.gms.games.APP_ID` points to it.
+- Leaderboard IDs: `LB` in `../reef-drop/index.html` (classic, power, super). The game submits the score at game over and shows a Leaderboard button on the menu / game-over screen only when `LB` has IDs and the plugin exists (never on the web).
+- Play Console credential: package `io.github.divydev.stacklets` + SHA-1 of the debug key (testing) and later of the Play app-signing key (store builds).
+

@@ -24,6 +24,7 @@ Falling-block puzzle game made for Android phones. Shapes fall into the well; fi
 - Well look (Settings → Theme → Well): Dark (per-theme `WELL` colour + glowing accent frame), Dim (scene inside the well darkened), Clear (original). Default: Dark on phone, Clear on desktop.
 - Settings keys: `ctl`, `layout`, `well` (unset = default for the layout).
 - The Fredoka font is bundled in `fonts/` (OFL licence in `fonts/OFL.txt`) so the game works offline and in the Android app.
+- Leaderboards: `LB` holds the Play Games leaderboard IDs per mode; scores go up at game over (`lbSend`) and `#lb` opens the board. App only; see `../reef-drop-android/CLAUDE.md`.
 - Also ships as an Android app from `../reef-drop-android/`: after changing the game, run `npm run sync` there. Native hooks (Back button, app pause, haptics) use `NAT`, which is empty on the web.
 - Vibration in the app goes through `@capacitor/haptics`; pulses are stretched to 25–300 ms because shorter ones can't be felt on phones like the Pixel 8.
 - All sound and music are synthesized; there are no audio files. Audio chain: music/sfx gains → compressor → master gain 2.1 → limiter (keeps full volume below clipping).
