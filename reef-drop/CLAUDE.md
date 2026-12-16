@@ -8,7 +8,7 @@ Falling-block puzzle game made for Android phones. Shapes fall into the well; fi
 ## Files
 
 - `index.html`: the whole game (layout, styles, game loop, input, Web Audio sound and music).
-- `themes/*.svg`: background scene art for the themes (reef, sunset, space, forest, candy, neon, arctic, volcano, haunted, cave), loaded via the relative path `themes/`.
+- `themes/*.svg`: background scene art for the themes (reef, space, forest, candy, arctic, volcano, haunted, cave), loaded via the relative path `themes/`.
 
 ## Notes
 
@@ -26,5 +26,6 @@ Falling-block puzzle game made for Android phones. Shapes fall into the well; fi
 - Vibration in the app goes through `@capacitor/haptics`; pulses are stretched to 25–300 ms because shorter ones can't be felt on phones like the Pixel 8.
 - All sound and music are synthesized; there are no audio files. Audio chain: music/sfx gains → compressor → master gain 2.1 → limiter (keeps full volume below clipping).
 - Music: each theme has its own original track in `MUS`: chords one per bar, an 8-bar melody and 1-bar bass/drum step strings (16th notes, `.` rest, `-` hold, `|` bar line; bass R/5/O). Optional pad, lead octave shift (`oct`) and drum volumes (`dv`). Keep tracks roughly level (offline-rendered RMS ≈ 0.12–0.22, peak ≤ 1 at full music volume). Settings → Music picker: Match theme (`set.track` unset/'auto') or any track; tapping one previews it while Settings is open.
+- Theme cleanup (Dec 2026): Sunset was removed and Neon city merged into Space (Space uses the `neon` skin and `pixel` particles). Saved `neon` / `midnight` themes become `space`; other unknown themes fall back to Reef (Match world in Gem Quest); an unknown music track becomes Match theme.
 - Makeover (same code in Gem Quest): blocks get faces per theme (`FACE`, `face()`; Haunted's pumpkins keep their own). Faces blink, look toward the falling piece, smile normally, cheer for 1.1 s after a clear (`fx.happy`) and look worried when the stack is within 6 rows of the top. A landing piece squashes (`fx.sq`), and each cleared row gets a theme character sweeping across it (`sweep()`, `fx.sw`).
 - Newer themes: Arctic (`ice` skin, snow, penguins, moving aurora), Volcano (`magma` skin with glowing cracks, embers, smoke, lava glow), Haunted (`pumpkin` skin, little ghosts on row clears, bats and floating ghosts), Bat Cave (key `cave`, the "Haunted 2" theme: `geode` skin, `bat` faces with ears and fangs, `batp` bat particles, ambient bat swarm, glowing motes and drips). A `WELL` colour may carry its own alpha (Volcano is more opaque because its scene is bright).
