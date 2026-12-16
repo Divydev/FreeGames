@@ -1,4 +1,6 @@
-# Reef Drop
+# Stacklets (folder `reef-drop/`)
+
+Player-facing name: **Stacklets** (chosen Dec 2026; it was called Reef Drop before). The folder, code comments and `reefdrop-*` storage keys keep the old name so links and saved data keep working.
 
 Falling-block puzzle game made for Android phones. Shapes fall into the well; fill a whole row to clear it. Player-facing details (modes, powers, controls, themes) are in the repo `README.md`; keep that section in sync when gameplay changes.
 

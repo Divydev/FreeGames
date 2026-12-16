@@ -1,6 +1,8 @@
-# Gem Quest
+# Stacklets Rescue (folder `gem-quest/`)
 
-Level-based falling-block puzzle game ("stage mode"), split out of Reef Drop as its own game. **Gem Quest is a placeholder name.**
+Player-facing name: **Stacklets Rescue** (chosen Dec 2026; it was the placeholder Gem Quest). The folder and `gemquest-*` storage keys keep the old name so links and saved data keep working.
+
+Level-based falling-block puzzle game ("stage mode"), split out of Reef Drop as its own game.
 Built from a copy of `../reef-drop/index.html`: the engine, themes, music, settings and phone layout are the same code. Changes to shared parts (themes, music, controls, block skins) must be made in both games until they are merged into a shared file.
 
 - Live: https://divydev.github.io/FreeGames/gem-quest/

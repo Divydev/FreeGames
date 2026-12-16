@@ -1,12 +1,12 @@
 {
-  "name": "quaddropstack-android",
+  "name": "stacklets-android",
   "private": true,
-  "description": "Android app for Quaddropstack; the game itself lives in ../reef-drop",
+  "description": "Android app for Stacklets; the game itself lives in ../reef-drop",
   "scripts": {
     "copy-web": "node scripts/copy-web.mjs",
     "sync": "npm run copy-web && npx -y -p node@24 -- node node_modules/@capacitor/cli/bin/capacitor sync android",
     "build:debug": "npm run sync && . scripts/env.sh && cd android && ./gradlew assembleDebug",
-    "install:phone": "npm run build:debug && . scripts/env.sh && adb install -r android/app/build/outputs/apk/debug/app-debug.apk && adb shell monkey -p io.github.divydev.quaddropstack -c android.intent.category.LAUNCHER 1",
+    "install:phone": "npm run build:debug && . scripts/env.sh && adb install -r android/app/build/outputs/apk/debug/app-debug.apk && adb shell monkey -p io.github.divydev.stacklets -c android.intent.category.LAUNCHER 1",
     "open": "npx -y -p node@24 -- node node_modules/@capacitor/cli/bin/capacitor open android",
     "icons": "sh scripts/make-icons.sh"
   },

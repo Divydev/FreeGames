@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Quaddropstack</string>
-    <string name="title_activity_main">Quaddropstack</string>
-    <string name="package_name">io.github.divydev.quaddropstack</string>
-    <string name="custom_url_scheme">io.github.divydev.quaddropstack</string>
+    <string name="app_name">Stacklets</string>
+    <string name="title_activity_main">Stacklets</string>
+    <string name="package_name">io.github.divydev.stacklets</string>
+    <string name="custom_url_scheme">io.github.divydev.stacklets</string>
 </resources>

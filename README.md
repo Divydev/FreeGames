@@ -4,8 +4,8 @@ Free browser games that run on phones and desktops. Each game is a single HTML f
 
 ## Games
 
-### Gem Quest (`gem-quest/`)
-A level-based falling-block puzzle game (made from Reef Drop's engine). Each level starts with junk rows that hide something: odd levels hide **critters trapped in bubbles** to rescue, even levels hide **treasures** to collect. Clear the rows they sit in to free them all before you run out of pieces. What you find depends on the theme: fish and pearls (Reef), aliens and star crystals (Space), bunnies and golden acorns (Forest), gummy bears and lollipops (Candy), penguins and golden fish (Arctic), baby dragons and dragon eggs (Volcano), ghosts and sweets (Haunted), baby bats and amethysts (Bat Cave), paper cranes and gold stars (Paper Craft).
+### Stacklets Rescue (`gem-quest/`)
+A level-based falling-block puzzle game (made from Stacklets' engine). Each level starts with junk rows that hide something: odd levels hide **critters trapped in bubbles** to rescue, even levels hide **treasures** to collect. Clear the rows they sit in to free them all before you run out of pieces. What you find depends on the theme: fish and pearls (Reef), aliens and star crystals (Space), bunnies and golden acorns (Forest), gummy bears and lollipops (Candy), penguins and golden fish (Arctic), baby dragons and dragon eggs (Volcano), ghosts and sweets (Haunted), baby bats and amethysts (Bat Cave), paper cranes and gold stars (Paper Craft).
 
 - **Journey map:** 50 levels in five worlds, each with its own theme (Settings → Theme → *Match world*, the default) and its own twist:
   - World 1, Coral Cove (levels 1–10): learn the basics
@@ -15,7 +15,7 @@ A level-based falling-block puzzle game (made from Reef Drop's engine). Each lev
   - World 5, Haunted Hollow (41–50): **ghost blocks** fade in and out of sight, and the levels mix every twist
 - **Stars:** each level earns 1–3 stars: 3 for using at most 60% of the pieces, 2 for at most 80%. Finishing a level unlocks the next.
 - **Powers unlock as you go:** Bomb (level 2), Magnet (4), Laser (6), Lightning (8), the Undo button (10, three undos per level), Drill (12), Rainbow (14), Quake (16), **Seeker** (18, new: flies to the 2 nearest critters or treasures and frees them), Paint (22), Patch (24), Tiny (26), Freeze (28), **Fireball** (32, burns a 3-wide hole 4 rows deep), **Bonus +5** (36, five extra pieces), **Cross** (42, clears its row and column) and **Chill** (46, adds 5 to every lava bomb timer). Each new power is introduced on the level that unlocks it.
-- **Same look and feel as Reef Drop:** cute blocks with faces, themed row clears, nine themes with their own music, phone and desktop layouts, Bar / Thumb / gesture controls, and the same keyboard keys (plus U to undo).
+- **Same look and feel as Stacklets:** cute blocks with faces, themed row clears, nine themes with their own music, phone and desktop layouts, Bar / Thumb / gesture controls, and the same keyboard keys (plus U to undo).
 - **Play:** https://divydev.github.io/FreeGames/gem-quest/
 
 ### Tower Tussle (`tower-tussle/`)
@@ -31,7 +31,7 @@ A 3D island battle for phones and desktops. Run over bricks to stack them on you
 
 Play online: https://divydev.github.io/FreeGames/tower-tussle/ (or open `tower-tussle/index.html` in a browser).
 
-### Reef Drop (`reef-drop/`)
+### Stacklets (`reef-drop/`)
 A falling-block puzzle game made for Android phones. Shapes fall into the well; fill a whole row to clear it.
 
 - **Cute blocks:** blocks have faces that blink, watch the falling piece, cheer when you clear rows and look worried when the stack gets high; each theme has its own face style. Landing pieces squash, and a theme character sweeps across each cleared row (a fish, a bunny, a penguin, a ghost with bats...).

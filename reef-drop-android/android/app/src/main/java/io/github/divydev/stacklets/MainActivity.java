@@ -1,4 +1,4 @@
-package io.github.divydev.quaddropstack;
+package io.github.divydev.stacklets;
 
 import android.graphics.Color;
 import android.os.Bundle;

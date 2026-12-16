@@ -1,6 +1,6 @@
 {
-  "appId": "io.github.divydev.quaddropstack",
-  "appName": "Quaddropstack",
+  "appId": "io.github.divydev.stacklets",
+  "appName": "Stacklets",
   "webDir": "www",
   "android": { "backgroundColor": "#04283a" }
 }
