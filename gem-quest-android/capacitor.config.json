@@ -1,0 +1,6 @@
+{
+  "appId": "io.github.divydev.stackletsrescue",
+  "appName": "Stacklets Rescue",
+  "webDir": "www",
+  "android": { "backgroundColor": "#2a1040" }
+}

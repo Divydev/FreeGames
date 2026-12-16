@@ -16,7 +16,7 @@ A level-based falling-block puzzle game (made from Stacklets' engine). Each leve
 - **Stars:** each level earns 1–3 stars: 3 for using at most 60% of the pieces, 2 for at most 80%. Finishing a level unlocks the next.
 - **Powers unlock as you go:** Bomb (level 2), Magnet (4), Laser (6), Lightning (8), the Undo button (10, three undos per level), Drill (12), Rainbow (14), Quake (16), **Seeker** (18, new: flies to the 2 nearest critters or treasures and frees them), Paint (22), Patch (24), Tiny (26), Freeze (28), **Fireball** (32, burns a 3-wide hole 4 rows deep), **Bonus +5** (36, five extra pieces), **Cross** (42, clears its row and column) and **Chill** (46, adds 5 to every lava bomb timer). Each new power is introduced on the level that unlocks it.
 - **Same look and feel as Stacklets:** cute blocks with faces, themed row clears, nine themes with their own music, phone and desktop layouts, Bar / Thumb / gesture controls, and the same keyboard keys (plus U to undo).
-- **Play:** https://divydev.github.io/FreeGames/gem-quest/
+- **Play:** https://divydev.github.io/FreeGames/gem-quest/ (also an Android app, built from `gem-quest-android/`)
 
 ### Tower Tussle (`tower-tussle/`)
 A 3D island battle for phones and desktops. Run over bricks to stack them on your back, carry them home to add floors to your keep, and steal from rivals while their archers shoot at you. You against 5 bots, 3-minute matches.
