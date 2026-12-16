@@ -13,6 +13,7 @@ Falling-block puzzle game made for Android phones. Shapes fall into the well; fi
 ## Notes
 
 - Modes: Classic, Power, Super. Super adds landing powers plus three energy buttons (keys 1, 2, 3).
+- `set.mode` is the saved choice, `S.mode` is the running game's mode. Change mode only through `setMode()`, which keeps the two in step and switches a game in progress (stack and score kept; powers the new mode lacks are removed or re-rolled; Super timers end when leaving Super).
 - Row-clear points are fixed at 100 / 300 / 500 / 800 × level, plus combo bonus 50 × combo × level. Don't change these without asking.
 - Saved data: `reefdrop-best` (best score) and `reefdrop-settings` (volume, vibration, ghost piece, control side).
 - All sound and music are synthesized; there are no audio files.

@@ -132,7 +132,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:30px;touch-action:pa
   <label class="tg"><span>Vibration</span><input type="checkbox" id="sVib"></label>
   <label class="tg"><span>Ghost piece (landing outline)</span><input type="checkbox" id="sGhost"></label>
   <div class="tg"><span>Controls side</span><div class="seg" id="side"><button data-v="left">Left</button><button data-v="right">Right</button></div></div>
-  <div class="tg"><span>Game mode (next game)</span><div class="seg" id="mode"><button data-v="classic">Classic</button><button data-v="power">Power</button><button data-v="super">Super</button></div></div>
+  <div class="tg"><span>Game mode</span><div class="seg" id="mode"><button data-v="classic">Classic</button><button data-v="power">Power</button><button data-v="super">Super</button></div></div>
   <button id="restart">New game</button>
  </div></div>
 </div>
@@ -271,7 +271,15 @@ function best(){try{return+localStorage.getItem('reefdrop-best')||0}catch(e){ret
 function speed(){return Math.max(70,800*.85**(S.level-1))*(S.freezeT>0?2:1)*(S.slowT>0?2:1)}
 function buzz(ms){if(set.vib)try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 function show(t,p,resume){$('otitle').textContent=t;$('otext').textContent=p;$('go').hidden=!resume;$('modes').hidden=!!resume;$('ohelp').hidden=!!resume;
- ['classic','power','super'].forEach((m,i)=>$(['goC','goP','goS'][i]).className=set.mode===m?'hot':'');$('overlay').hidden=false}
+ hiModes();$('overlay').hidden=false}
+function hiModes(){['classic','power','super'].forEach((m,i)=>$(['goC','goP','goS'][i]).className=set.mode===m?'hot':'')}
+/* switch mode; a game in progress (playing or paused) changes right away and keeps its stack and score */
+function setMode(m){set.mode=m;save();syncSeg();hiModes();
+ if(!S||!S.cur||S.state==='over'||S.mode===m)return;S.mode=m;
+ const L=m==='power'?POWERS:m==='super'?SUPER:null,fix=pw=>pw&&L?(L.includes(pw.t)?pw:{i:pw.i,t:L[Math.random()*L.length|0]}):null;
+ S.cur.pw=S.cur.tiny?null:fix(S.cur.pw);S.holdPw=fix(S.holdPw);S.nextPw=S.next?fix(S.nextPw)||rollPower():null;
+ if(m!=='super'){S.freezeT=S.goldT=S.slowT=0;S.tiny=0}
+ modeUI();ui()}
 function start(){audio();if(S.state==='over'||!S.cur){S=fresh();spawn()}S.state='play';$('overlay').hidden=true;last=performance.now();modeUI();ui()}
 const ACTS=[{n:'Swap',c:2,f:useSwap,s:'swap'},{n:'Slow-mo',c:3,f:()=>(S.slowT=10000,true),s:'slow'},{n:'Blast',c:5,f:useBlast,s:'bomb'}];
 function useSwap(){const ks=Object.keys(SHAPES).filter(k=>k!==S.cur.k),k=ks[Math.random()*ks.length|0],np=piece(k,S.cur.tiny?null:S.cur.pw);
@@ -447,7 +455,7 @@ function syncSeg(){[['side','side'],['mode','mode']].forEach(([id,k])=>document.
 $('themes').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button data-t="${k}" style="background:${t.art?`url(${t.art}) center 70%/cover,`:''}linear-gradient(${t.bg[0]},${t.bg[2]})"><span class="dots">${'TZOS'.split('').map(p=>`<i style="background:${t.p[p]}"></i>`).join('')}</span>${t.name}</button>`).join('');
 $('themes').addEventListener('click',e=>{const b=e.target.closest('button');if(b){set.theme=b.dataset.t;save();applyTheme();sfx('rotate')}});
 $('side').addEventListener('click',e=>{const b=e.target.closest('button');if(b){set.side=b.dataset.v;save();applyTheme()}});
-$('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){set.mode=b.dataset.v;save();syncSeg()}});
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.v)});
 [['sMusic','music'],['sSfx','sfx'],['sVib','vib'],['sGhost','ghost']].forEach(([id,k])=>{$(id).checked=set[k];$(id).addEventListener('change',e=>{set[k]=e.target.checked;save();audio();vol()})});
 [['sMvol','mvol'],['sSvol','svol']].forEach(([id,k])=>{$(id).value=set[k];$(id).addEventListener('input',e=>{set[k]=+e.target.value;save();vol()})});
 $('sSvol').addEventListener('change',()=>sfx('clear',2));
@@ -481,7 +489,7 @@ addEventListener('keydown',e=>{if(!$('settings').hidden)return;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 const ro=new ResizeObserver(()=>S&&fit());ro.observe($('well'));
 
-function boot(d){S=d&&d.grid?d:fresh();applyTheme();modeUI();
+function boot(d){S=d&&d.grid?d:fresh();if(S.cur&&S.state!=='over'&&S.mode&&S.mode!==set.mode){set.mode=S.mode;save()}applyTheme();modeUI();
  if(S.state==='play'){S.state='pause';show('Paused','Your stack is waiting.','Resume')}else if(S.state==='over')show('Game over','You scored '+S.score+'.',0);
  fit();ui();requestAnimationFrame(t=>{last=t;loop(t)})}
 window.claude?.hot?.snapshot?.(()=>S);
