@@ -13,13 +13,14 @@ Falling-block puzzle game made for Android phones. Shapes fall into the well; fi
 ## Notes
 
 - Modes: Classic, Power, Super. Super adds landing powers plus three energy buttons (keys 1, 2, 3).
-- `set.mode` is the saved choice, `S.mode` is the running game's mode. Change mode only through `setMode()`, which keeps the two in step and switches a game in progress (stack and score kept; powers the new mode lacks are removed or re-rolled; Super timers end when leaving Super).
+- `set.mode` is the saved choice, `S.mode` the running game's. The mode is **locked during a game** (playing or paused) so each score belongs to one mode: Settings greys the mode buttons out, and Settings → New game returns to the start menu to pick one (`toMenu()`).
 - Row-clear points are fixed at 100 / 300 / 500 / 800 × level, plus combo bonus 50 × combo × level. Don't change these without asking.
 - Saved data: `reefdrop-best` (best score) and `reefdrop-settings` (volume, vibration, ghost piece, control side).
 - Two layouts: desktop (side column, unchanged) and phone (`body.phone`: slim top bar with score/level/rows + Next/Hold, Super energy row, well as big as possible). Phone is used in the Android app and on small touch screens; Settings → Controls → Layout can force Phone/Desktop. `applyLayout()` moves Next/Hold/energy/pad between their desktop and phone spots.
-- Phone buttons (Settings → Controls → Buttons): Bar (slim bottom row), Thumb (see-through round buttons over the bottom corners of the well), Off (gestures only). Tapping the Hold preview holds.
-- Well look (Settings → Theme → Well): Dark (per-theme `WELL` colour + glowing accent frame), Dim (`#dim` darkens everything outside the well), Clear (original). Default: Dark on phone, Clear on desktop.
+- Phone buttons (Settings → Controls → Buttons): Bar (slim bottom row), Thumb (one row of see-through round buttons over the bottom of the well), Off (gestures only). Buttons side is desktop only. Tapping the Hold preview holds.
+- Well look (Settings → Theme → Well): Dark (per-theme `WELL` colour + glowing accent frame), Dim (scene inside the well darkened), Clear (original). Default: Dark on phone, Clear on desktop.
 - Settings keys: `ctl`, `layout`, `well` (unset = default for the layout).
 - The Fredoka font is bundled in `fonts/` (OFL licence in `fonts/OFL.txt`) so the game works offline and in the Android app.
 - Also ships as an Android app from `../reef-drop-android/`: after changing the game, run `npm run sync` there. Native hooks (Back button, app pause, haptics) use `NAT`, which is empty on the web.
+- Vibration in the app goes through `@capacitor/haptics`; pulses are stretched to 25–300 ms because shorter ones can't be felt on phones like the Pixel 8.
 - All sound and music are synthesized; there are no audio files.
