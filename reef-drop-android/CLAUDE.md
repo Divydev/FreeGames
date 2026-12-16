@@ -14,7 +14,7 @@ Needs Android Studio (for the SDK and its bundled JDK 21). The Capacitor CLI nee
 - `npm install` once.
 - `npm run sync`: copy `../reef-drop` into `www/` and into the Android project. Run after every game change.
 - `npm run open`: open in Android Studio, then Run ▶ on a phone with USB debugging on.
-- `npm run build:debug` / `npm run install:phone`: command-line build / install (needs `ANDROID_HOME`, `JAVA_HOME` and `adb` on PATH).
+- `npm run build:debug` / `npm run install:phone`: command-line build / install (uses Android Studio's Java and SDK by default, see `scripts/env.sh`).
 - `npm run icons`: redraw `icon-src/parts.js` art into `assets/` and regenerate launcher icons and splash.
 
 ## Native parts
