@@ -20,6 +20,7 @@ FreeGames/
 
 Current games:
 - `reef-drop/`: falling-block puzzle game (see `reef-drop/CLAUDE.md`)
+- `reef-drop-android/`: the Android app (Play Store) wrapping `reef-drop/` (see `reef-drop-android/CLAUDE.md`)
 
 ## Rules for every game
 
@@ -29,6 +30,7 @@ Current games:
 - **No audio or image files unless needed.** Prefer synthesized sound (Web Audio) and SVG/canvas art.
 - **Prefix every `localStorage` key with the game's name** (e.g. `reefdrop-best`, `reefdrop-settings`). All games share one origin on GitHub Pages, so unprefixed keys would collide.
 - **Original work only.** Games may share a genre with existing games but must not copy their names, characters, art, music or levels.
+- **Exception:** an `<game>-android/` app folder may use npm and Gradle (Capacitor); the game itself stays a plain `index.html` in its own folder.
 - External resources: Google Fonts is fine; avoid other CDNs so games keep working offline once loaded.
 
 ## Adding a new game

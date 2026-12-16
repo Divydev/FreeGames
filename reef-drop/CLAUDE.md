@@ -16,4 +16,6 @@ Falling-block puzzle game made for Android phones. Shapes fall into the well; fi
 - `set.mode` is the saved choice, `S.mode` is the running game's mode. Change mode only through `setMode()`, which keeps the two in step and switches a game in progress (stack and score kept; powers the new mode lacks are removed or re-rolled; Super timers end when leaving Super).
 - Row-clear points are fixed at 100 / 300 / 500 / 800 × level, plus combo bonus 50 × combo × level. Don't change these without asking.
 - Saved data: `reefdrop-best` (best score) and `reefdrop-settings` (volume, vibration, ghost piece, control side).
+- The Fredoka font is bundled in `fonts/` (OFL licence in `fonts/OFL.txt`) so the game works offline and in the Android app.
+- Also ships as an Android app from `../reef-drop-android/`: after changing the game, run `npm run sync` there. Native hooks (Back button, app pause, haptics) use `NAT`, which is empty on the web.
 - All sound and music are synthesized; there are no audio files.

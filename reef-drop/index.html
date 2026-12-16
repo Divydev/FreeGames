@@ -5,9 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Reef Drop</title>
 <meta name="claude:search" content="Reef Drop is a falling-block puzzle game for phones: shapes made of four glowing stones fall through a well, and the player moves, rotates and drops them to fill rows that then clear. It plays with swipes and taps or a compact side pad of buttons, has synthesized music and sound effects, a Power mode with bomb, laser, drill and quake blocks, a Super mode with nine powers (adding paint, freeze, gold, patch and tiny) and Swap, Slow-mo and Blast buttons charged by an energy meter, bonus points for multi-row clears and combos, and a settings screen with six themes, each with its own music; each theme is a full cartoon scene behind a glass well with its own block style and moving creatures: a reef with fish, a desert sunset with birds, space with a UFO and shooting stars, a moonlit forest with fireflies, candy land with balloons, and a rainy neon city. A block-stacking arcade game in the style of classic line-clear puzzlers.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:Fredoka;font-weight:500 700;font-display:swap;src:url(fonts/fredoka.woff2) format("woff2")}
 :root{color-scheme:dark;--panel:rgba(255,255,255,.08);--edge:rgba(0,0,0,.25);--b1:#0a5470;--b2:#04283a;--b3:#021823;--ink:#e8fbff;--dim:#8fc7d6;--acc:#ff7a59;--acc-ink:#2a0d05;--btn:#0c4d66;--glass:rgba(255,255,255,.08);--frame:#0e6a8a;--veil:rgba(2,24,35,.78)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
@@ -157,6 +156,8 @@ const THEMES={
   p:pal(['#3ff0ff','#fff35c','#c56bff','#5cff8f','#ff4f7a','#4f8bff','#ff9a3f'])}};
 for(const k in THEMES){const t=THEMES[k];t.art='themes/'+k+'.svg';t.scheme=t.scheme||'dark';t.amb=k}
 const $=id=>document.getElementById(id);
+/* native plugins when running as the Android app (Capacitor); empty on the web */
+const NAT=window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins:{};
 const cv=$('board'),cx=cv.getContext('2d'),bg=document.createElement('canvas'),bx=bg.getContext('2d');
 let cell=24,S,dropT=0,last=0,parts=[],T=THEMES.reef;
 
@@ -269,7 +270,7 @@ function over(){S.state='over';if(S.score>best())try{localStorage.setItem('reefd
  sfx('over');show('Game over','You scored '+S.score+' with '+S.lines+' rows cleared.',0);ui();buzz(200)}
 function best(){try{return+localStorage.getItem('reefdrop-best')||0}catch(e){return 0}}
 function speed(){return Math.max(70,800*.85**(S.level-1))*(S.freezeT>0?2:1)*(S.slowT>0?2:1)}
-function buzz(ms){if(set.vib)try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function buzz(ms){if(!set.vib)return;try{if(NAT.Haptics){NAT.Haptics.vibrate({duration:[].concat(ms).reduce((a,v,i)=>i%2?a:a+v,0)});return}navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 function show(t,p,resume){$('otitle').textContent=t;$('otext').textContent=p;$('go').hidden=!resume;$('modes').hidden=!!resume;$('ohelp').hidden=!!resume;
  hiModes();$('overlay').hidden=false}
 function hiModes(){['classic','power','super'].forEach((m,i)=>$(['goC','goP','goS'][i]).className=set.mode===m?'hot':'')}
@@ -487,6 +488,8 @@ addEventListener('keydown',e=>{if(!$('settings').hidden)return;
  const m={ArrowLeft:'L',ArrowRight:'R',ArrowDown:'D',ArrowUp:'T',' ':'H',Enter:'H',c:'Hold',C:'Hold'}[e.key];
  if(m){e.preventDefault();audio();doAct(m)}else if(e.key==='p'||e.key==='P'){S.state==='play'?pause():S.state==='pause'&&start()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+if(NAT.App){NAT.App.addListener('pause',()=>S&&pause());
+ NAT.App.addListener('backButton',()=>{if(!$('settings').hidden)$('close').click();else if(S.state==='play')pause();else NAT.App.minimizeApp()})}
 const ro=new ResizeObserver(()=>S&&fit());ro.observe($('well'));
 
 function boot(d){S=d&&d.grid?d:fresh();if(S.cur&&S.state!=='over'&&S.mode&&S.mode!==set.mode){set.mode=S.mode;save()}applyTheme();modeUI();
