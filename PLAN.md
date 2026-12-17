@@ -3,6 +3,20 @@
 Living document for the two block-puzzle games and their road to the Play Store. Update it whenever a decision is made or an item is done.
 Last updated: 16 Dec 2026.
 
+## Start here (next session)
+
+Claude: at the start of the next FreeGames session, before anything else, ask these two questions (with options to pick) and guide the user through the answer.
+
+**Q1. Did you add the "Stacklets debug" credential for the leaderboard?**
+- *Not yet* → walk through it step by step:
+  1. Google Cloud Console → project **stacklets** → APIs & Services → Credentials → Create credentials → OAuth client ID → Android. Name `Stacklets debug`, package `io.github.divydev.stacklets`, SHA-1 `AE:58:5B:A6:1E:70:26:5D:51:BD:16:4A:50:1D:4B:8B:03:FB:08:A8`.
+  2. Play Console → Stacklets → Play Games Services → Setup and management → Configuration → Add credential → Android → pick "Stacklets debug", anti-piracy Off, save.
+  3. Same area → Testers: the Gmail on the Pixel is listed.
+  4. Wait 5–10 min, then go to "Yes".
+- *Yes* → test it live: phone on USB, clear logcat, user force-closes Stacklets, plays a game, taps Leaderboard; Claude reads `adb logcat | grep -iE "SignInAuthenticator|PlayGames|Games"`. Fixed → tick open item 1. Still failing → read the error and fix.
+
+**Q2. How do you want testers to play the game?** Offer the options in "Sharing with testers" below (recommend Internal testing now, Closed testing when 12 testers are ready), then do Claude's part and guide the user's part.
+
 ## At a glance
 
 | | **Stacklets** | **Stacklets Rescue** |
@@ -51,6 +65,29 @@ Folder names and saved-data keys (`reefdrop-*`, `gemquest-*`) keep the old names
 | 3 | Store release: closed test (12 testers × 14 days), then production | ⏳ needs testers and store listing |
 | 4 | Daily Challenge: same pieces for everyone each day, own leaderboard | ⏳ planned, no server needed |
 | 5 | Live 1v1: cleared rows get sent to the opponent | ⏳ later, needs Firebase (can use the same `stacklets` cloud project) |
+
+## Sharing with testers
+
+| Option | How testers get it | Good for | Limits |
+|---|---|---|---|
+| **Web link** (works today) | Open https://divydev.github.io/FreeGames/reef-drop/ or `/gem-quest/` on any phone, "Add to Home screen" | Quick feedback on gameplay | No leaderboard, not the real app |
+| **Internal testing** (recommended first) | They tap an opt-in link, then install from the Play Store | Friends trying the real app within minutes; leaderboard works | Up to 100 testers by email; does **not** count toward the 12-tester rule |
+| **Closed testing** | Same opt-in link + Play Store install, after a short Google review | The required 12 testers × 14 days before going public | Review can take a few days |
+| Send the APK file | They install a file directly ("unknown sources") | One-off, no Play Console | Clunky, scary warnings, no auto updates: avoid |
+
+**Claude's part (once, for both Play Store options)**
+1. Make an upload key (keystore) outside the repo, back it up (losing it is painful; never commit it).
+2. Build a signed release app bundle (`.aab`) with a new version number.
+3. Hand over the `.aab` path.
+
+**Your part (Play Console → Stacklets → Test and release → Testing)**
+1. **Internal testing** (or Closed testing) → **Testers** tab → create an email list with testers' Gmail addresses (the ones on their Android phones) → save.
+2. **Create new release** → upload the `.aab` → add a short "what's new" → save → review → roll out. Play Console may first ask you to finish a few "Set up your app" forms (privacy policy link https://divydev.github.io/privacy.html, ads: none, content rating, target audience, data safety).
+3. Copy the **opt-in link** (Testers tab, "Copy link") and send it to testers.
+4. Testers: open the link on their Android phone → "Become a tester" → "Download it on Google Play" → install. Updates then arrive through the Play Store like any app.
+5. For leaderboards, also add each tester's Gmail under Play Games Services → **Testers** (needed until the Play Games project is published).
+
+For the 12-tester rule, use **Closed testing**, get at least 12 people to opt in and keep it installed for 14 days, then apply for production access in Play Console.
 
 ## Play Console and Play Games reference
 
