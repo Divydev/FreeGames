@@ -23,10 +23,11 @@ A 3D island battle for phones and desktops. Run over bricks to stack them on you
 
 - **Modes:** *Knockout*, where a keep with no bricks left is out and the last keep standing wins, and *Tallest*, where nobody is knocked out and the tallest keep at the bell wins.
 - **Rules:** 10 bricks = 1 floor. You can carry up to 20, but a big stack slows you down. An arrow hit, or bumping into a rival who carries less than you, makes you drop the whole stack. After 30 seconds raids open: stand on a rival's pad to steal bricks from their keep. Your archers defend your own.
-- **Castle stages:** your tower grows wider and stronger as it gains floors: Keep (3 floors), Fort (6, turrets and walls, two-arrow volleys), Castle (10, roofs, gate, fire arrows that hit an area) and Citadel (15, gold roofs, three-arrow volleys). Lose bricks and it crumbles back a stage.
+- **Castle stages:** your tower grows wider and stronger as it gains floors: Keep (4 floors), Fort (8, turrets and walls, two-arrow volleys), Castle (13, roofs, gate, fire arrows that hit an area) and Citadel (19, gold roofs, three-arrow volleys). Lose bricks and it crumbles back a stage.
 - **Armory:** every match earns coins and XP. Spend coins on four pieces of gear, each from Basic to Leather, Iron and Gold: boots (run faster), backpack (carry up to 30), armor (keep up to half your stack when hit) and helmet (shorter stuns). Your warrior wears what you buy. Higher warrior levels unlock better gear and new powers.
+- **Power bricks:** glowing cubes with a coloured ring drop onto the field now and then. *Gold* is worth 3 bricks, *Speed* makes you run faster for a few seconds, *Bomb* knocks the stacks off every rival near you, and *Freeze* slows rivals around you.
 - **Powers:** pick one in the Armory and charge it by collecting 15 bricks. *Dash* (a burst of speed that knocks over anyone you hit), *Shield* (blocks arrows and bumps for 5 seconds, from level 2) or *Magnet* (pulls in nearby bricks, from level 4). Use it with the round button or Space.
-- **Controls:** drag anywhere to run (floating joystick), or WASD / arrow keys. P pauses. Joystick sensitivity (1–5) is on the menu and pause screens.
+- **Controls:** drag anywhere to run (floating joystick that follows your thumb), or WASD / arrow keys. P pauses. Joystick sensitivity (1–5) is on the menu and pause screens.
 - **Sound:** synthesized sound effects and music (no audio files).
 
 Play online: https://divydev.github.io/FreeGames/tower-tussle/ (or open `tower-tussle/index.html` in a browser).
