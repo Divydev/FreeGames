@@ -4,6 +4,17 @@ Free browser games that run on phones and desktops. Each game is a single HTML f
 
 ## Games
 
+### Noughtlets (`tic-tac-toe/`)
+A three-in-a-row game (the tic-tac-toe genre) made for phones. The pieces are little critters: crosses and noughts with faces that blink, cheer in a winning line and look glum when they lose.
+
+- **Vs computer:** *Easy*, *Medium* or *Hard*. Hard plays perfectly and never loses, so its record counts your unbeaten run instead of a win streak. Settings → Who starts: take turns, always you, or always the computer.
+- **Pass and play:** two players on one phone; the starting player swaps each round.
+- **Fade mode** (new twist): each side keeps only 3 pieces. Placing a 4th makes your oldest one fade away; the piece that goes next looks sleepy. No winner after 40 moves is a draw. Play it against the computer or with a friend.
+- **Record:** wins, losses, draws and best streak per level are saved on the device.
+- **Controls:** tap a square. Keyboard: 1 to 9 place a piece (1 is top left), arrows move between squares, Enter places or plays again, Esc goes back.
+- **Themes:** Reef, Space and Candy. Synthesized sound effects (no audio files) and vibration.
+- **Play:** https://divydev.github.io/FreeGames/tic-tac-toe/ (also an Android app, built from `tic-tac-toe-android/`)
+
 ### Stacklets Rescue (`gem-quest/`)
 A level-based falling-block puzzle game (made from Stacklets' engine). Each level starts with junk rows that hide something: odd levels hide **critters trapped in bubbles** to rescue, even levels hide **treasures** to collect. Clear the rows they sit in to free them all before you run out of pieces. What you find depends on the theme: fish and pearls (Reef), aliens and star crystals (Space), bunnies and golden acorns (Forest), gummy bears and lollipops (Candy), penguins and golden fish (Arctic), baby dragons and dragon eggs (Volcano), ghosts and sweets (Haunted), baby bats and amethysts (Bat Cave), paper cranes and gold stars (Paper Craft).
 

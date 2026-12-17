@@ -22,6 +22,8 @@ Current games:
 - `reef-drop/`: **Stacklets**, falling-block puzzle game (see `reef-drop/CLAUDE.md`)
 - `gem-quest/`: **Stacklets Rescue**, level-based gem-collecting puzzle game built from Reef Drop's engine (see `gem-quest/CLAUDE.md`)
 - `tower-tussle/`: 3D brick-collecting keep battle with Three.js (see `tower-tussle/CLAUDE.md`)
+- `tic-tac-toe/`: **Noughtlets** (working name), three-in-a-row game with a Fade mode (see `tic-tac-toe/CLAUDE.md`)
+- `tic-tac-toe-android/`: the Noughtlets Android app wrapping `tic-tac-toe/` (see `tic-tac-toe-android/CLAUDE.md`)
 - `reef-drop-android/`: the Stacklets Android app (Play Store) wrapping `reef-drop/` (see `reef-drop-android/CLAUDE.md`)
 - `gem-quest-android/`: the Stacklets Rescue Android app wrapping `gem-quest/` (see `gem-quest-android/CLAUDE.md`)
 
