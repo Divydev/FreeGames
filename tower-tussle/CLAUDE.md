@@ -32,6 +32,14 @@
 - Control feel (tuned after play-testing said controls felt off): the joystick base follows the thumb when you drag past the ring, so reversing needs only a short move; 10% dead zone and near-full speed from a small drag; turns keep full speed (velocity is re-scaled in `movePlayer`); the warrior turns faster; the camera follows more tightly during play.
 - Warriors (`makeWarrior`): steel helmet with a team-coloured plume, shoulder pads, tunic, belt, swinging arms and legs; arms go up when stunned. The brick stack rides on the backpack.
 
+## Planets and Journey
+
+- Planets (`PLANETS`, `applyPlanet(id)`): each sets the sky dome gradient (`skyM`, a small ShaderMaterial), fog, light colours, island materials (`W.*`), rim decoration group (`earthRim` / `marsRim`), the stone texture (`drawStone` redraws the shared canvas), stone colours, castle geometry swaps (`GEO_SWAP`: cone roofs → domes, block merlons → spikes), brick colours (`BRICK_COLS` changed in place) and brick shape (`rockBrickG`), builder skin and alien parts (antennae, big eyes; plume and cheeks hidden), and bot names. Saved choice: `save.planet` (menu "Planet" row, used by Quick match).
+- Earth: the original look. Mars (sample planet, Dec 2026): red ground and dust sea, orange sky with two moons, red rock castles with domes and spikes, rough rock bricks, green alien builders. Twist: **dust storms** (`G.storm`) every ~26–34 s for 9 s: fog closes in, everyone runs ×0.85, archers fire 1.3× slower and lead badly.
+- Journey (`LEVELS[planet]`, 6 levels each; menu → Journey): goals `floors` (reach N, wins at once), `tallest`, `steal` (N bricks, wins at once), `survive` (N floors and builder alive at the bell), `last` (Knockout rules). Each level sets rival count (`bots`; unused keeps are hidden with `k.active=false`), time and bot strength `diff` (bot speed ×0.9·diff, aggression ×diff). Losing your builder or keep fails the level at once. Stars: 1 for a win, +1 with at least half your hearts, +1 for finishing with 30% time left (floors/steal) or full hearts (others). Progress in `save.jour[planet][i]`; a level opens when the previous one has a star. Mars is open from the start for now (sample); later it should unlock after Earth.
+- Rules flags set in `resetMatch(mode, lv)`: `G.ko` (keeps can be knocked out), `G.easy`, `G.botSpd`, `G.aggr`, `G.lv`. Use these, not `G.mode`, in rules code.
+- Bot-as-player sims (3 runs per level): early levels and floors/steal/survive goals are winnable; tallest and knockout levels are the hardest (about 1 in 4 for a bot, since it must beat every rival).
+
 ## Notes
 
 - Bots are a simple state machine in `botThink()`: gather (nearest safe brick) → home at a random goal of 7–17 bricks; sometimes chase a heavier player nearby, or raid a keep after raids open.

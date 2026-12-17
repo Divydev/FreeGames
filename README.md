@@ -21,6 +21,8 @@ A level-based falling-block puzzle game (made from Stacklets' engine). Each leve
 ### Tower Tussle (`tower-tussle/`)
 A 3D island battle for phones and desktops. Run over bricks to stack them on your back, carry them home to add floors to your keep, and steal from rivals while their archers shoot at you. You against 5 bots, 3-minute matches.
 
+- **Journey:** 6 levels per planet with goals (build N floors, be the tallest, steal bricks, survive, knock out every keep) and 1–3 stars.
+- **Planets:** *Earth* (green island, stone castles) and *Mars* (red rock castles with domes, rock bricks, little green alien builders and dust storms that hide you from archers). Pick one for Quick match on the menu.
 - **Modes:** *Easy* (slower bots, weaker archers, extra hearts), *Knockout*, where a keep with no bricks left is out and the last keep standing wins, and *Tallest*, where nobody is knocked out and the tallest keep at the bell wins.
 - **Rules:** 10 bricks = 1 floor. You can carry up to 20, but a big stack slows you down. An arrow hit, or bumping into a rival who carries less than you, makes you drop the whole stack. After 30 seconds raids open: stand on a rival's pad to steal bricks from their keep. Your archers defend your own. Your builder has hearts: arrows take them away, and with none left you are out for the match (your keep stays). Stand on your own pad to heal.
 - **Castle stages:** your tower grows wider and stronger as it gains floors: Each stage also shoots farther. Keep (4 floors), Fort (8, turrets and walls, two-arrow volleys), Castle (13, roofs, gate, fire arrows that hit an area) and Citadel (19, gold roofs, three-arrow volleys). Lose bricks and it crumbles back a stage.
