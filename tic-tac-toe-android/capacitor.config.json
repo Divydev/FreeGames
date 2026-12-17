@@ -1,0 +1,6 @@
+{
+  "appId": "io.github.divydev.noughtlets",
+  "appName": "Noughtlets",
+  "webDir": "www",
+  "android": { "backgroundColor": "#04283a" }
+}
