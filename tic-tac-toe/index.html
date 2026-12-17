@@ -65,7 +65,7 @@ h1{font-size:clamp(38px,11vw,52px);line-height:1;margin:0;text-shadow:0 3px 0 rg
 #line path{fill:none;stroke:var(--line);stroke-width:9;stroke-linecap:round;stroke-dasharray:400;stroke-dashoffset:400;filter:drop-shadow(0 0 6px var(--acc))}
 #line path.on{animation:draw .45s ease-out forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
-#foot{min-height:132px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px}
+#foot{min-height:176px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px}
 #status{margin:6px 0 0;font-size:19px;min-height:27px;text-align:center}
 #status .dots::after{content:"";animation:dots 1s steps(4) infinite}
 @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
@@ -117,7 +117,7 @@ th{color:var(--dim);font-weight:500}tr+tr td{border-top:1px solid color-mix(in s
 #reset{width:100%;margin-top:12px}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;color:var(--dim)}.keys b{color:var(--ink);font-weight:500}
 body.touch .keysec{display:none}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}#line path{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}#line path.on{stroke-dashoffset:0}}
 </style>
 </head>
 <body>
@@ -309,7 +309,7 @@ function start(mode,opp){sfx('tap');G={mode,opp,lvl:set.lvl,score:{X:0,O:0,D:0},
 function newRound(){ROUND++;let f;const flip=G.first?other(G.first):'X';
  if(isCpu())f=set.starts==='me'?'X':set.starts==='cpu'?'O':flip;else f=flip;
  Object.assign(G,{first:f,b:Array(9).fill(''),q:{X:[],O:[]},turn:f,over:false,moves:0,busy:false,res:null});
- $('lp').classList.remove('on');$('after').hidden=true;$('status').hidden=false;render();
+ $('lp').classList.remove('on');$('lp').removeAttribute('d');$('after').hidden=true;$('status').hidden=false;render();fit();
  if(isCpu()&&G.turn==='O')cpuTurn()}
 function render(o={}){const bd=$('board'),n=names();let h='';
  const sleepy=fade()&&!G.over&&G.q[G.turn].length===3?G.q[G.turn][0]:-1;
@@ -351,7 +351,7 @@ function end(r,line,o){G.over=true;G.res=r;G.line=line;G.busy=false;G.score[r]++
   text=s.cur?`${lab} ${s.cur}${s.cur>was&&s.cur>1?', a new best!':''}`:r==='O'?`${lab} reset. Best ${s.best}.`:`${lab} ${s.cur}. Best ${s.best}.`;
   if(r==='D'&&G.mode==='fade')text='No winner in '+FADE_CAP+' moves. '+text}
  else{title=r==='D'?'Draw':`${n[r]} wins!`;text=r==='D'&&fade()?`No winner in ${FADE_CAP} moves.`:`Next round: ${n[other(G.first)]} starts.`}
- $('rTitle').textContent=title;$('rText').textContent=text;$('status').hidden=true;$('after').hidden=false;$('lbG').hidden=!lbOn()||!isCpu();
+ $('rTitle').textContent=title;$('rText').textContent=text;$('status').hidden=true;$('after').hidden=false;$('lbG').hidden=!lbOn()||!isCpu();fit();
  const good=r==='X'||(!isCpu()&&r!=='D');
  if(r==='D'){sfx('draw');buzz([30,60,30])}else if(good){setTimeout(()=>sfx('win'),120);buzz([40,50,80]);confetti()}else{setTimeout(()=>sfx('lose'),120);buzz(200)}
  setTimeout(()=>{if(G&&G.over&&!$('after').hidden&&document.activeElement?.dataset?.i!=null)$('again').focus()},50)}
