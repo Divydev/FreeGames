@@ -251,7 +251,7 @@ const brickM=M(0xffffff,{roughness:.7});
 const BRICK_COLS=['#d9643a','#e3794a','#c8552f','#e88a52','#d46a44'].map(c=>new THREE.Color(c));
 const FIELD_MAX=700;
 /* power bricks: glowing bricks with an instant effect */
-const PU={gold:{col:'#ffc21a',name:'Gold +3'},speed:{col:'#19d3ff',name:'Speed!'},bomb:{col:'#ff2e2e',name:'Boom!'},freeze:{col:'#9fe7ff',name:'Freeze!'}},PU_IDS=Object.keys(PU),PU_MAX=6,PU_R=1.5,BOMB_R=4.5,FREEZE_R=8;
+const PU={gold:{col:'#ffc21a',name:'Gold +3'},speed:{col:'#19d3ff',name:'Speed!'},bomb:{col:'#ff2e2e',name:'Boom!'},freeze:{col:'#9fe7ff',name:'Freeze!'}},PU_IDS=Object.keys(PU),PU_MAX=6,PU_R=1.5,BOMB_R=3.2,FREEZE_R=8;
 PU_IDS.forEach(id=>PU[id].c=new THREE.Color(PU[id].col));
 const puMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(.55,.55,.55),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x202020,roughness:.25,metalness:.15}),PU_MAX+4);
 const puRing=new THREE.InstancedMesh(new THREE.RingGeometry(.55,.85,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75,depthWrite:false}),PU_MAX+4);puRing.frustumCulled=false;puRing.count=0;puRing.setColorAt(0,new THREE.Color(1,1,1));
@@ -524,14 +524,14 @@ function spawnBrick(fromSky){const r=Math.sqrt(Math.random())*(PLAY_R-1.5),a=Mat
   G.bricks.push({x,y:fromSky?rnd(7,11):.15,z,vx:0,vy:0,vz:0,ry:Math.random()*TAU,spin:0,fly:!!fromSky,age:fromSky?0:1,c:BRICK_COLS[Math.random()*5|0],dead:false})}
 function spawnPU(fromSky){for(let tries=0;tries<8;tries++){const r=Math.sqrt(Math.random())*(PLAY_R-2),a=Math.random()*TAU,x=Math.cos(a)*r,z=Math.sin(a)*r;
     if(keeps.some(k=>(x-k.x)**2+(z-k.z)**2<(k.zone+1.5)**2))continue;
-    const w=Math.random(),t=w<.4?'gold':w<.65?'speed':w<.85?'bomb':'freeze';
+    const w=Math.random(),t=w<.45?'gold':w<.72?'speed':w<.84?'bomb':'freeze';
     G.pu.push({x,z,y:fromSky?12:.5,t,fly:!!fromSky,dead:false,age:0});return}}
 function grabPU(p,u){u.dead=true;const T=PU[u.t],near=dist2(p,me)<400;burst(p.x,1,p.z,T.col,12,4,.9);
   if(u.t==='gold'){const n=Math.min(3,p.cap-p.stack);p.stack+=n;if(p.pwT<=0)p.charge=Math.min(CHARGE,p.charge+n);if(p===me){sfx('gold');updMe()}}
   else if(u.t==='speed'){p.boostT=3.5;if(p===me)sfx('zap')}
   else if(u.t==='bomb'){burst(p.x,.5,p.z,'#ff8a1f',22,7,1.3);burst(p.x,.5,p.z,'#ffd166',12,5,1);if(near)sfx('boom',1);if(p===me)G.shake=Math.max(G.shake,.45);
     for(const q of players){if(q===p||!q.alive||q.inv>0||dist2(p,q)>=BOMB_R*BOMB_R)continue;
-      if(shielded(q)){burst(q.x,1.2,q.z,'#6ad1ff',6,3,.6);continue}const n=knock(q,p.x,p.z,.6);
+      if(shielded(q)){burst(q.x,1.2,q.z,'#6ad1ff',6,3,.6);continue}const kf=q.keepFrac;q.keepFrac=Math.max(kf,.5);const n=knock(q,p.x,p.z,.4);q.keepFrac=kf;
       if(q===me){sfx('hit');buzz([60,40,60]);pop(n?'Boom! -'+n:'Boom!',me.x,2.6,me.z,'#ff8a8a')}}}
   else if(u.t==='freeze'){if(near)sfx('freeze');for(const q of players){if(q===p||!q.alive||dist2(p,q)>=FREEZE_R*FREEZE_R||shielded(q))continue;q.slowT=2.5;burst(q.x,1.2,q.z,T.col,8,3,.8);
       if(q===me){buzz(40);pop('Frozen!',me.x,2.6,me.z,T.col)}}}
