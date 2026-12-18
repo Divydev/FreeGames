@@ -1062,6 +1062,6 @@ const box=document.querySelector('#menu .card');if(!box)return;const b=document.
 b.onclick=()=>location.href=window.FG_HUB;const set=document.getElementById('setBtn1');set?set.after(b):box.append(b);
 // Android hub app: Back pauses a match, leaves other screens for the menu, and at the menu returns to the hub
 const A=window.Capacitor?.isNativePlatform?.()&&window.Capacitor.Plugins.App;if(A)A.addListener('backButton',()=>{
- if(G.state==='play'||G.state==='count')pause();else if(G.state==='menu'&&$('settings').classList.contains('hide'))location.replace(window.FG_HUB);else toMenu()})})()</script>
+ if(!$('settings').classList.contains('hide'))$('setBack').click();else if(G.state==='play'||G.state==='count')pause();else if(!$('menu').classList.contains('hide'))location.replace(window.FG_HUB);else toMenu()})})()</script>
 </body>
 </html>
