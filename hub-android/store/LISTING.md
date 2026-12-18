@@ -26,21 +26,19 @@ Endless free puzzle, board and arcade games in one app. No ads, no sign-up.
 D-Endless Games puts a whole shelf of free games in one small app. No ads, no accounts, no internet needed.
 
 FINISHED GAMES
-- Stacklets: an endless falling-block puzzle with cute critter blocks and power-ups.
-- Stacklets Rescue: 50 puzzle levels in five worlds. Free the trapped critters and find treasure.
-- Tower Tussle: a 3D island battle. Grab bricks, build the tallest keep and raid your rivals.
-- Noughtlets: three in a row with critters, plus twists like Fade, Gravity and a Journey with a boss.
+• Stacklets: an endless falling-block puzzle with cute critter blocks and power-ups.
+• Stacklets Rescue: 50 puzzle levels in five worlds. Free the trapped critters and find treasure.
+• Tower Tussle: a 3D island battle. Grab bricks, build the tallest keep and raid your rivals.
+• Noughtlets: three in a row with critters, plus twists like Fade, Gravity and a Journey with a boss.
 
 PREVIEW GAMES (help decide what gets built next)
-Chess, Checkers, Chinese Checkers, Mancala, Backgammon, Ludo, Snakes and Ladders, Mill,
-Minesweeper, Nonograms, Connectors, Insanity, Pick-Up Sticks, Roll 'Em, Snake and the Dash Trail runner.
-Play them and tap Develop, Maybe or Drop.
+Chess, Checkers, Chinese Checkers, Mancala, Backgammon, Ludo, Snakes and Ladders, Mill, Minesweeper, Nonograms, Connectors, Insanity, Pick-Up Sticks, Roll 'Em, Snake and the Dash Trail runner. Play them and tell us what you think with Feedback.
 
 ALSO
-- Star your favourite games so they sit at the top.
-- See your best scores for every game on one leaderboard.
-- Send feedback on any game straight from the app.
-- Play with a friend on one phone in many games.
+• Star your favourite games so they sit at the top.
+• See your best scores for every game on one leaderboard.
+• Send feedback on any game straight from the app.
+• Play with a friend on one phone in many games.
 
 ## Content rating questionnaire (IARC)
 
