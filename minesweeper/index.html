@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04283a"><title>Urchin Sweep</title>
+<link rel="icon" href="../hub/icons/app-192.png">
+<link rel="stylesheet" href="../core/core.css">
+<style>
+:root{--mine:#a46bff;--mine2:#ff9ec7}
+html[data-theme=space]{--mine:#8ef07a;--mine2:#ff8fd8}
+html[data-theme=forest]{--mine:#c08552;--mine2:#ffb3a0}
+html[data-theme=candy]{--mine:#7b5cff;--mine2:#ff9ec7}
+.ms{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;min-height:0}
+.ms-hud{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-bottom:8px;flex-wrap:nowrap}
+.ms-pill{display:flex;align-items:center;gap:4px;height:44px;padding:0 10px;border-radius:14px;background:var(--panel2);font-weight:700;font-size:19px;min-width:72px;justify-content:center;font-variant-numeric:tabular-nums}
+.ms-pill svg{width:24px;height:24px;flex:none}
+.ms-hud .fg-ib[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:0 3px 0 var(--accent-d)}
+.ms-hud .fg-ib svg{width:24px;height:24px}
+.ms-hud .fg-ib .fl{stroke:none}
+.ms-hud .fg-ib[aria-pressed=true] .fl{fill:var(--on-accent)}.ms-hud .fg-ib[aria-pressed=true] path{stroke:var(--on-accent)}
+.ms-wrap{width:100%;overflow:auto;display:flex;touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:contain;border-radius:14px}
+.ms-board{margin:auto;display:grid;padding:3px;background:var(--panel2);border-radius:14px;box-shadow:0 5px 0 var(--shadow);--cs:30px}
+.ms-board .c{width:var(--cs);height:var(--cs);border:1.5px solid transparent;background-clip:padding-box;border-radius:calc(var(--cs)*.22);
+ background-color:var(--board2);box-shadow:inset 0 calc(var(--cs)*-.1) 0 var(--shadow),inset 0 2px 0 rgba(255,255,255,.14);
+ display:grid;place-items:center;font-weight:700;font-size:calc(var(--cs)*.62);line-height:1;cursor:pointer;position:relative}
+.ms-board .c.down:not(.r){filter:brightness(1.18)}
+.ms-board .c.r{background-color:var(--board);box-shadow:none;cursor:default}
+.ms-board .c.r.n{cursor:pointer}
+.ms-board .c svg{width:86%;height:86%;pointer-events:none}
+.ms-board .c.op{animation:msOpen .22s ease-out backwards}
+.ms-board .c.hit{background-color:var(--bad)}
+.ms-board .c.boom svg{animation:msBoom .38s cubic-bezier(.3,1.6,.5,1) backwards}
+.ms-board .c.wrong::after{content:'';position:absolute;inset:18%;background:linear-gradient(45deg,transparent 44%,var(--bad) 44% 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,var(--bad) 44% 56%,transparent 56%)}
+.ms-board .c.hint{outline:3px solid var(--gold);outline-offset:-2px;animation:msPulse .7s ease-in-out 4 alternate}
+.ms-board .c.kb{outline:3px solid var(--accent2);outline-offset:-2px}
+.ms-board .c.start{outline:3px dashed var(--gold);outline-offset:-3px}
+.n1{color:var(--accent2)}.n2{color:var(--gold)}.n3{color:var(--accent)}.n4{color:var(--p4)}.n5{color:var(--bad)}.n6{color:var(--good)}.n7{color:var(--text)}.n8{color:var(--muted)}
+@keyframes msOpen{from{transform:scale(.6);opacity:.2}}
+@keyframes msBoom{0%{transform:scale(0)}100%{transform:scale(1)}}
+@keyframes msPulse{to{outline-color:transparent}}
+.ms-shake{animation:msShake .3s}
+@keyframes msShake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.ms-note{color:var(--muted);font-size:14px;margin-top:8px;text-align:center}
+@media (prefers-reduced-motion:reduce){.ms-board .c.op,.ms-board .c.boom svg{animation:none}}
+</style>
+</head><body>
+<script src="../core/core.js"></script>
+<script>
+(()=>{
+/* ---------- art ---------- */
+function crit(){let s='';for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8,c=Math.cos(a),n=Math.sin(a);
+  s+=`<line x1="${(20+c*8).toFixed(1)}" y1="${(21+n*8).toFixed(1)}" x2="${(20+c*17).toFixed(1)}" y2="${(21+n*17).toFixed(1)}"/>`}
+ return `<svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="var(--mine)" stroke-width="3.4" stroke-linecap="round">${s}</g><circle cx="20" cy="21" r="11.5" fill="var(--mine)"/>
+ <circle cx="15.5" cy="19.5" r="3.4" fill="#fff"/><circle cx="24.5" cy="19.5" r="3.4" fill="#fff"/><circle cx="16.2" cy="20.2" r="1.7" fill="#1d1230"/><circle cx="25.2" cy="20.2" r="1.7" fill="#1d1230"/>
+ <circle cx="12.5" cy="24.5" r="2" fill="var(--mine2)"/><circle cx="27.5" cy="24.5" r="2" fill="var(--mine2)"/><path d="M17.5 25.5q2.5 2.2 5 0" stroke="#1d1230" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`}
+const CRIT=crit();
+const FLAG='<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="17" cy="33.5" rx="9" ry="2.6" fill="var(--shadow)"/><path d="M14 33V8" stroke="var(--text)" stroke-width="3" stroke-linecap="round"/><path class="fl" d="M15 8l16 6.5L15 21z" fill="var(--accent)"/></svg>';
+const CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 3h4"/></svg>';
+const BULB='<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>';
+const LOGO=`<svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="20" fill="var(--panel2)"/>
+ ${[[0,0,0],[1,0,0],[2,0,0],[0,1,1],[1,1,1],[2,1,0],[0,2,1],[1,2,1],[2,2,1]].map(([x,y,r])=>`<rect x="${10+x*28}" y="${10+y*28}" width="25" height="25" rx="6" fill="var(--${r?'board':'board2'})"/>`).join('')}
+ <text x="22.5" y="56" font-size="20" font-weight="700" text-anchor="middle" fill="var(--accent2)" font-family="Fredoka,system-ui">1</text>
+ <text x="50.5" y="56" font-size="20" font-weight="700" text-anchor="middle" fill="var(--gold)" font-family="Fredoka,system-ui">2</text>
+ <text x="22.5" y="84" font-size="20" font-weight="700" text-anchor="middle" fill="var(--accent2)" font-family="Fredoka,system-ui">1</text>
+ <svg x="66" y="8" width="29" height="29" viewBox="0 0 40 40">${FLAG.replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg>
+ <svg x="44" y="44" width="54" height="54" viewBox="0 0 40 40">${CRIT.replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg></svg>`;
+const NAMES={reef:'urchins',space:'space mites',forest:'hedgehogs',candy:'sour drops'},ONE={reef:'an urchin',space:'a space mite',forest:'a hedgehog',candy:'a sour drop'};
+const critName=()=>NAMES[FG.settings.theme]||'urchins';
+
+/* ---------- random ---------- */
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+
+/* ---------- board model ---------- */
+const SIZES={easy:[9,9,10],medium:[12,16,30],hard:[30,16,99],noguess:[12,16,28],daily:[12,16,30]};
+function makeBoard(W,H,N){const NB=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const l=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+  if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H)l.push(Y*W+X)}NB.push(l)}
+ return{W,H,N,NB,mine:new Uint8Array(W*H),num:new Uint8Array(W*H)}}
+function place(b,first,rng){const ban=new Set([first,...b.NB[first]]),cand=[];b.mine.fill(0);
+ for(let i=0;i<b.W*b.H;i++)if(!ban.has(i))cand.push(i);
+ for(let k=0;k<b.N;k++){const j=k+Math.floor(rng()*(cand.length-k));[cand[k],cand[j]]=[cand[j],cand[k]];b.mine[cand[k]]=1}
+ for(let i=0;i<b.W*b.H;i++)b.num[i]=b.NB[i].reduce((a,j)=>a+b.mine[j],0)}
+// open i and flood zeros; returns [[cell,dist],...] newly opened
+function flood(b,rev,i){const out=[],q=[[i,0]];if(rev[i])return out;rev[i]=1;
+ while(q.length){const [c,d]=q.shift();out.push([c,d]);if(b.num[c]||b.mine[c])continue;
+  for(const j of b.NB[c])if(!rev[j]){rev[j]=1;q.push([j,d+1])}}return out}
+
+/* Constraint solver: from the revealed numbers, find cells that are surely safe (and surely mines).
+   Rules: single-constraint (need 0 / need all), subset rule between overlapping constraints, global mine count. */
+function deduce(b,rev){const n=b.W*b.H,km=new Uint8Array(n);let changed=true;
+ while(changed){changed=false;const cons=[],safe=new Set();
+  for(let i=0;i<n;i++){if(!rev[i]||!b.num[i])continue;let need=b.num[i];const u=[];
+   for(const j of b.NB[i]){if(km[j])need--;else if(!rev[j])u.push(j)}if(u.length)cons.push({u,need,s:new Set(u)})}
+  const markMine=c=>{if(!km[c]){km[c]=1;changed=true}};
+  for(const c of cons){if(c.need===0)c.u.forEach(x=>safe.add(x));else if(c.need===c.u.length)c.u.forEach(markMine)}
+  if(safe.size)return{safe:[...safe],km};if(changed)continue;
+  const byCell=new Map();cons.forEach((c,k)=>c.u.forEach(x=>{(byCell.get(x)||byCell.set(x,[]).get(x)).push(k)}));
+  for(let a=0;a<cons.length;a++){const A=cons[a],near=new Set();A.u.forEach(x=>byCell.get(x).forEach(k=>near.add(k)));
+   for(const k of near){if(k===a)continue;const B=cons[k];if(B.u.length<=A.u.length||!A.u.every(x=>B.s.has(x)))continue;
+    const diff=B.u.filter(x=>!A.s.has(x)),dn=B.need-A.need;
+    if(dn===0)diff.forEach(x=>safe.add(x));else if(dn===diff.length)diff.forEach(markMine)}}
+  if(safe.size)return{safe:[...safe],km};if(changed)continue;
+  let U=[],M=b.N;for(let i=0;i<n;i++){if(km[i])M--;else if(!rev[i])U.push(i)}
+  if(M===0&&U.length)return{safe:U,km};if(M===U.length&&U.length){U.forEach(markMine)}}
+ return{safe:[],km}}
+function solvable(b,first){const rev=new Uint8Array(b.W*b.H),goal=b.W*b.H-b.N;let open=flood(b,rev,first).length;
+ while(open<goal){const {safe}=deduce(b,rev);if(!safe.length)return false;for(const s of safe)if(!rev[s]){if(b.mine[s])return false;open+=flood(b,rev,s).length}}return true}
+function generate(b,first,rng,noGuess){if(!noGuess){place(b,first,rng);return 1}
+ for(let t=1;t<=4000;t++){place(b,first,rng);if(solvable(b,first))return t}return 0}
+
+/* ---------- game ---------- */
+let G=null;
+function start(g){
+ const portrait=innerWidth<innerHeight;let [W,H,N]=SIZES[g.mode];if(g.mode==='hard'&&portrait)[W,H]=[H,W];
+ const b=makeBoard(W,H,N);G=g;Object.assign(g,{b,rev:new Uint8Array(W*H),flag:new Uint8Array(W*H),started:false,t0:0,secs:0,opened:0,flags:0,
+  flagMode:false,hints:0,zoom:1,kb:-1,timers:[],press:null,lastType:'mouse'});
+ const ms=FG.el('div','ms');g.stage.append(ms);
+ const hud=FG.el('div','ms-hud');ms.append(hud);
+ g.mineEl=FG.el('div','ms-pill',CRIT+'<span>'+N+'</span>');g.mineEl.title='Left to find';
+ g.timeEl=FG.el('div','ms-pill',CLOCK+'<span>0</span>');
+ g.flagBtn=FG.el('button','fg-ib',FLAG);g.flagBtn.setAttribute('aria-label','Flag mode');g.flagBtn.setAttribute('aria-pressed','false');
+ g.flagBtn.onclick=()=>setFlagMode(g,!g.flagMode);
+ hud.append(g.mineEl,g.timeEl,g.flagBtn);
+ if(g.settings.hints!=='off'){const hb=FG.el('button','fg-ib',BULB);hb.setAttribute('aria-label','Hint');hb.onclick=()=>hint(g);hud.append(hb)}
+ if(g.mode==='hard'){[['−',-1],['+',1]].forEach(([t,d])=>{const zb=FG.el('button','fg-ib','<b style="font-size:24px">'+t+'</b>');zb.setAttribute('aria-label',d>0?'Zoom in':'Zoom out');
+  zb.onclick=()=>{g.zoom=Math.max(.5,Math.min(2.2,g.zoom*(d>0?1.2:1/1.2)));fit(g)};hud.append(zb)})}
+ g.wrap=FG.el('div','ms-wrap');g.board=FG.el('div','ms-board');g.wrap.append(g.board);ms.append(g.wrap);
+ g.board.style.gridTemplateColumns=`repeat(${W},var(--cs))`;g.cells=[];
+ for(let i=0;i<W*H;i++){const c=FG.el('div','c');c.dataset.i=i;g.cells.push(c);g.board.append(c)}
+ g.note=FG.el('div','ms-note','');ms.append(g.note);
+ bindInput(g);
+ g.onResize=()=>fit(g);addEventListener('resize',g.onResize);
+ g.onKey=e=>keys(g,e);addEventListener('keydown',g.onKey);
+ requestAnimationFrame(()=>fit(g));fit(g);
+ const label={easy:'Easy',medium:'Medium',hard:'Hard',noguess:'No-guess',daily:'Daily'}[g.mode];
+ FG.status(`<b>${label}</b> · ${W}×${H} · ${N} ${critName()} hiding`);
+ if(g.mode==='daily'){g.date=today();const rng=mulberry(hashStr('urchin-'+g.date));
+  const first=(2+Math.floor(rng()*(H-4)))*W+2+Math.floor(rng()*(W-4));
+  const t=generate(b,first,rng,true);if(!t)place(b,first,rng);
+  g.started=true;g.first=first;g.timePending=true;openCells(g,first);g.cells[first].classList.add('start');
+  const best=FG.store.get('daily',{});g.note.textContent=best.date===g.date?`Today's best: ${best.secs}s. Same board for everyone today.`:'Same board for everyone today. The clock starts on your first tap.'}
+ else g.note.textContent=g.mode==='noguess'?'Every board can be cleared by logic alone. No coin flips.':'Your first tap is always safe.';
+ updateHud(g)}
+function stop(g){clearInterval(g.tick);g.timers.forEach(clearTimeout);removeEventListener('resize',g.onResize);removeEventListener('keydown',g.onKey);if(G===g)G=null}
+
+function fit(g){if(!g.wrap.isConnected)return;const r=g.wrap.getBoundingClientRect(),aw=g.wrap.parentElement.clientWidth-6,
+ ah=Math.max(200,innerHeight-r.top-g.note.offsetHeight-26);
+ let base=Math.floor(Math.min(aw/g.b.W,ah/g.b.H));base=Math.max(30,Math.min(46,base));
+ const cs=Math.round(Math.max(16,Math.min(64,base*g.zoom)));g.board.style.setProperty('--cs',cs+'px');g.wrap.style.maxHeight=(ah+6)+'px';
+ if(g.mode==='hard')g.stage.parentElement.style.maxWidth=innerWidth>760?'min(1000px,100%)':''}
+
+function setFlagMode(g,on){g.flagMode=on;g.flagBtn.setAttribute('aria-pressed',String(on));FG.sfx('tap');FG.toast(on?'Flag mode: taps plant flags':'Dig mode: taps open cells',1200)}
+function updateHud(g){g.mineEl.lastChild.textContent=g.b.N-g.flags;g.timeEl.lastChild.textContent=g.secs}
+function startClock(g){g.t0=Date.now();g.timePending=false;g.tick=setInterval(()=>{g.secs=Math.floor((Date.now()-g.t0)/1000);updateHud(g)},250)}
+
+function bindInput(g){const B=g.board,cell=e=>{const c=e.target.closest('.c');return c?+c.dataset.i:-1};
+ const cancel=()=>{if(g.press){clearTimeout(g.press.t);g.cells[g.press.i]?.classList.remove('down');g.press=null}};
+ B.addEventListener('pointerdown',e=>{g.lastType=e.pointerType;if(e.button!==0||g.over)return;const i=cell(e);if(i<0)return;cancel();
+  g.press={i,x:e.clientX,y:e.clientY,long:false};g.cells[i].classList.add('down');
+  if(g.settings.longpress!=='off'){const p=g.press;p.t=setTimeout(()=>{p.long=true;g.cells[i].classList.remove('down');FG.buzz(30);act(g,i,true)},380)}});
+ B.addEventListener('pointermove',e=>{if(g.press&&Math.hypot(e.clientX-g.press.x,e.clientY-g.press.y)>10)cancel()});
+ B.addEventListener('pointerup',e=>{const p=g.press;if(!p)return;cancel();if(!p.long&&cell(e)===p.i)act(g,p.i,false)});
+ B.addEventListener('pointercancel',cancel);B.addEventListener('pointerleave',cancel);
+ B.addEventListener('contextmenu',e=>{e.preventDefault();if(g.lastType==='touch'||g.lastType==='pen')return;cancel();const i=cell(e);if(i>=0&&!g.over)act(g,i,true)});
+ let pin=null;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+ g.wrap.addEventListener('touchstart',e=>{if(e.touches.length===2){cancel();pin={d:dist(e.touches),z:g.zoom}}},{passive:true});
+ g.wrap.addEventListener('touchmove',e=>{if(pin&&e.touches.length===2){e.preventDefault();g.zoom=Math.max(.5,Math.min(2.2,pin.z*dist(e.touches)/pin.d));fit(g)}},{passive:false});
+ g.wrap.addEventListener('touchend',e=>{if(e.touches.length<2)pin=null});
+ g.wrap.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();g.zoom=Math.max(.5,Math.min(2.2,g.zoom*(e.deltaY<0?1.1:1/1.1)));fit(g)},{passive:false})}
+
+function act(g,i,alt){if(g.over)return;clearHint(g);
+ if(g.rev[i]){chord(g,i);return}
+ if(!g.started){g.started=true;const t=generate(g.b,i,Math.random,g.mode==='noguess');g.genTries=t;if(!t){place(g.b,i,Math.random);FG.toast('Could not find a no-guess board this time')}
+  startClock(g);openCells(g,i);return}
+ if(g.timePending)startClock(g);
+ if(g.flagMode!==alt)toggleFlag(g,i);else if(!g.flag[i])openCells(g,i)}
+function toggleFlag(g,i){if(g.rev[i])return;g.flag[i]^=1;g.flags+=g.flag[i]?1:-1;FG.sfx(g.flag[i]?'place':'tap');draw(g,i);updateHud(g)}
+function chord(g,i){const b=g.b;if(!b.num[i]||g.settings.chord==='off')return;if(g.timePending)startClock(g);
+ const nb=b.NB[i],f=nb.filter(j=>g.flag[j]).length,closed=nb.filter(j=>!g.rev[j]&&!g.flag[j]);
+ if(!closed.length)return;
+ if(f!==b.num[i]){FG.sfx('error');closed.forEach(j=>{const c=g.cells[j];c.classList.remove('ms-shake');void c.offsetWidth;c.classList.add('ms-shake')});return}
+ const boom=closed.find(j=>b.mine[j]);if(boom!=null){lose(g,boom);return}
+ closed.forEach(j=>openCells(g,j,true))}
+function openCells(g,i,quiet){const b=g.b;if(g.rev[i]||g.flag[i])return;
+ if(b.mine[i]){lose(g,i);return}
+ const got=flood(b,g.rev,i);let fl=0;
+ for(const [c,d] of got){if(g.flag[c]){g.flag[c]=0;fl++}g.opened++;draw(g,c,Math.min(d*22,420))}g.flags-=fl;
+ if(!quiet)FG.sfx(got.length>1?'pop':'tap');updateHud(g);
+ if(g.opened===b.W*b.H-b.N)win(g)}
+function draw(g,i,delay){const c=g.cells[i],b=g.b;
+ if(g.rev[i]){c.className='c r'+(b.num[i]?' n n'+b.num[i]:'')+(delay!=null?' op':'');c.textContent=b.num[i]||'';if(delay)c.style.animationDelay=delay+'ms'}
+ else{c.className='c';c.innerHTML=g.flag[i]?FLAG:''}}
+function clearHint(g){g.cells.forEach(c=>c.classList.remove('hint'))}
+
+function hint(g){if(g.over)return;FG.sfx('tap');if(!g.started){FG.toast('Any cell is safe for your first tap');return}
+ const {safe,km}=deduce(g.b,g.rev);const s=safe.find(i=>!g.flag[i])??safe[0];
+
+ if(s==null){FG.toast('No sure move here: a guess is needed',2200);return}
+ g.hints++;clearHint(g);const c=g.cells[s];c.classList.add('hint');c.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});
+ FG.toast(g.flag[s]?'That flag is on a safe cell':'This cell is safe to open')}
+
+function win(g){clearInterval(g.tick);if(!g.t0)g.t0=Date.now();const b=g.b,secs=Math.max(1,Math.round((Date.now()-g.t0)/1000));g.secs=secs;
+ for(let i=0;i<b.W*b.H;i++)if(b.mine[i]&&!g.flag[i]){g.flag[i]=1;draw(g,i)}g.flags=b.N;updateHud(g);
+ let detail=b.W+'×'+b.H+(g.hints?' · '+g.hints+' hint'+(g.hints>1?'s':''):'');
+ if(g.mode==='daily'){detail=g.date+' · '+detail;const d=FG.store.get('daily',{});if(d.date!==g.date||secs<d.secs)FG.store.set('daily',{date:g.date,secs})}
+ FG.end({outcome:'win',score:secs,text:`All ${b.N} ${critName()} found in ${secs}s!`,detail,delay:700})}
+function lose(g,i){clearInterval(g.tick);g.over=true;const b=g.b,W=b.W;FG.sfx('capture');FG.buzz(120);
+ g.cells[i].classList.add('hit');const list=[];
+ for(let j=0;j<W*b.H;j++){if(b.mine[j]&&!g.flag[j])list.push(j);else if(g.flag[j]&&!b.mine[j])g.cells[j].classList.add('wrong')}
+ const d=j=>Math.hypot(j%W-i%W,(j/W|0)-(i/W|0));list.sort((a,c)=>d(a)-d(c));
+ const step=Math.min(60,900/list.length);
+ list.forEach((j,k)=>{const c=g.cells[j];c.className='c r boom'+(j===i?' hit':'');c.innerHTML=CRIT;c.firstChild.style.animationDelay=(k*step)+'ms';
+  if(k%4===0)g.timers.push(setTimeout(()=>FG.sfx('pop'),k*step))});
+ g.over=false; // let core.end mark it
+ FG.end({outcome:'loss',text:`You woke ${ONE[FG.settings.theme]||'an urchin'}! ${b.W*b.H-b.N-g.opened} safe cells were left.`,detail:b.W+'×'+b.H,delay:Math.min(1500,list.length*step+700)})}
+
+function keys(g,e){if(FG.current!==g||g.over||!document.querySelector('.fg-modal[hidden]')||!document.querySelector('.fg-sheet[hidden]'))return;
+ const b=g.b,D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+ if(D){e.preventDefault();if(g.kb<0)g.kb=(b.H>>1)*b.W+(b.W>>1);else{const x=Math.max(0,Math.min(b.W-1,g.kb%b.W+D[0])),y=Math.max(0,Math.min(b.H-1,(g.kb/b.W|0)+D[1]));g.kb=y*b.W+x}
+  g.cells.forEach(c=>c.classList.remove('kb'));g.cells[g.kb].classList.add('kb');g.cells[g.kb].scrollIntoView({block:'nearest',inline:'nearest'});return}
+ if(g.kb>=0&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act(g,g.kb,false)}
+ else if(g.kb>=0&&(e.key==='f'||e.key==='F')){e.preventDefault();act(g,g.kb,true)}
+ else if(e.key==='h'||e.key==='H')hint(g)}
+
+FG.init({id:'minesweeper',name:'Urchin Sweep',tagline:'Clear the board without waking the spiky critters.',logo:LOGO,scoreLow:true,
+ rules:`<ul><li>Tap a cell to open it. A number tells how many critters hide in the 8 cells around it.</li>
+ <li>Your first tap is always safe and opens an area. Empty areas open by themselves.</li>
+ <li>Flag a cell you know hides a critter: long-press it, right-click it, or switch on the flag button and tap.</li>
+ <li>Tap a number whose flags are all placed to open the rest of its neighbours at once.</li>
+ <li>Open every safe cell to win. Fastest time is your score. The bulb shows one cell that is surely safe.</li>
+ <li>Keyboard: arrows to move, Enter or Space to open, F to flag, H for a hint.</li></ul>`,
+ modes:[{id:'easy',name:'Easy',desc:'9×9 · 10 critters'},{id:'medium',name:'Medium',desc:'12×16 · 30 critters'},
+  {id:'hard',name:'Hard',desc:'16×30 · 99 · zoom and pan'},{id:'noguess',name:'No-guess',desc:'12×16 · pure logic',badge:'New'},
+  {id:'daily',name:'Daily',desc:'One board for everyone today'}],
+ settings:[{id:'longpress',label:'Long-press to flag',options:[['on','On'],['off','Off']],default:'on'},
+  {id:'chord',label:'Tap a number to open around it',options:[['on','On'],['off','Off']],default:'on'}],
+ start,stop});
+FG.onSettings(id=>{if(id==='theme'&&G&&!G.over)FG.status(FG.current?`<b>${FG.current.modeName}</b> · ${G.b.W}×${G.b.H} · ${G.b.N} ${critName()} hiding`:'')});
+window.__test={get g(){return G},deduce,solvable,makeBoard,generate,mulberry,
+ tap(i){act(G,i,false)},flag(i){act(G,i,true)},
+ winNow(){const b=G.b;if(!G.started)act(G,0,false);for(let i=0;i<b.W*b.H;i++)if(!b.mine[i]&&!G.rev[i]&&!G.over)openCells(G,i,true)},
+ loseNow(){const b=G.b;if(!G.started)act(G,0,false);const m=b.mine.indexOf(1);act(G,m,false)}};
+})();
+</script></body></html>

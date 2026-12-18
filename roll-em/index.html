@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04283a"><title>Roll 'Em</title>
+<link rel="icon" href="../hub/icons/app-192.png">
+<link rel="stylesheet" href="../core/core.css">
+<style>
+:root{--die:var(--text);--pip:var(--bg2)}
+html[data-theme=candy]{--die:var(--panel);--pip:var(--text)}
+.re-wrap{width:100%;max-width:600px;display:flex;flex-direction:column;align-items:center;gap:10px;flex:1}
+/* dice */
+.re-die{--s:58px;width:var(--s);height:var(--s);border-radius:22%;position:relative;flex:none;padding:calc(var(--s)*.14);
+ display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);
+ background:radial-gradient(circle at 30% 24%,color-mix(in srgb,var(--die),#fff 38%),var(--die) 68%);
+ box-shadow:inset -3px -5px 0 color-mix(in srgb,var(--die),#000 20%),inset 2px 2px 0 color-mix(in srgb,var(--die),#fff 45%),
+  0 5px 0 color-mix(in srgb,var(--die),#000 42%),0 10px 14px var(--shadow);transition:transform .18s ease,box-shadow .18s}
+.re-die i{border-radius:50%;margin:13%}
+.re-die i.on{background:var(--pip);box-shadow:inset 1px 2px 0 rgba(0,0,0,.35)}
+.re-die.blank{opacity:.45}
+.re-die.blank::after{content:'?';position:absolute;inset:0;display:grid;place-items:center;color:var(--pip);font-weight:700;font-size:calc(var(--s)*.5)}
+.re-die.kept{transform:translateY(-12px);box-shadow:inset -3px -5px 0 color-mix(in srgb,var(--die),#000 20%),inset 2px 2px 0 color-mix(in srgb,var(--die),#fff 45%),
+  0 0 0 3px var(--accent),0 16px 16px var(--shadow)}
+.re-die.kept::before{content:'KEEP';position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--accent)}
+.re-die.bust{box-shadow:0 0 0 4px var(--bad),0 10px 14px var(--shadow)}
+.re-die.tumble{animation:reTumble .56s cubic-bezier(.3,.6,.4,1)}
+.re-die.kept.tumble{animation:none}
+@keyframes reTumble{0%{transform:perspective(300px) rotate3d(1,1,0,0) translateY(0)}35%{transform:perspective(300px) rotate3d(1,.4,.3,220deg) translateY(-26px) scale(.9)}
+ 70%{transform:perspective(300px) rotate3d(.3,1,.2,330deg) translateY(4px)}100%{transform:perspective(300px) rotate3d(1,1,0,360deg) translateY(0)}}
+@media (prefers-reduced-motion:reduce){.re-die.tumble{animation:none}}
+.re-dice{display:flex;gap:10px;justify-content:center;padding:16px 0 26px}
+.re-dice .re-die{cursor:pointer}
+.re-dice .re-die:disabled{cursor:default}
+.re-actions{display:flex;gap:10px;justify-content:center;width:100%}
+.re-actions .fg-btn{min-width:130px}
+/* push your luck */
+.re-players{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px;width:100%}
+@media (max-width:500px){.re-players.p4{grid-template-columns:1fr 1fr}}
+.re-chip{background:var(--panel);border-radius:16px;padding:8px 12px;box-shadow:0 3px 0 var(--panel2);border:2px solid transparent;transition:border-color .2s}
+.re-chip.on{border-color:var(--c)}
+.re-chip .nm{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px;min-width:0;white-space:nowrap}
+.re-chip .nm::before{content:'';width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.re-chip .sc{margin-left:auto;font-size:20px}
+.re-bar{height:8px;border-radius:9px;background:var(--panel2);margin-top:6px;overflow:hidden;position:relative}
+.re-bar b{display:block;height:100%;background:var(--c);border-radius:9px;transition:width .4s}
+.re-bar s{position:absolute;top:0;height:100%;background:var(--c);opacity:.35;transition:all .3s}
+.re-table{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:230px}
+.re-big{--s:112px;cursor:pointer}
+.re-turn{font-size:17px;color:var(--muted);font-weight:600}
+.re-turn b{font-size:40px;color:var(--text);display:block;text-align:center;line-height:1}
+.re-hist{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;min-height:30px;max-width:100%}
+.re-hist .re-die{--s:26px;box-shadow:0 2px 0 color-mix(in srgb,var(--die),#000 40%)}
+/* scorecard */
+.re-card{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.re-col{background:var(--panel);border-radius:16px;padding:4px;box-shadow:0 3px 0 var(--panel2);display:flex;flex-direction:column}
+.re-row{display:grid;grid-template-columns:1fr repeat(var(--n),38px);align-items:center;gap:2px;padding:5px 6px;border-radius:11px;text-align:left;min-height:38px;width:100%}
+.re-row+.re-row{border-top:1px solid var(--panel2)}
+.re-row .bn{font-weight:700;font-size:14px;line-height:1.1;min-width:0}
+.re-row .bn small{display:block;font-weight:500;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.re-row .v{text-align:center;font-weight:700;font-size:16px}
+.re-row .v.sug{color:var(--accent);font-style:italic;font-weight:600}
+.re-row .v.sug.z{color:var(--muted);opacity:.7}
+.re-row.hd{min-height:26px;padding-top:2px;padding-bottom:2px}
+.re-row.hd .v,.re-row.hd .bn{font-size:12px;color:var(--muted);font-weight:600}
+.re-row.pick{cursor:pointer}
+.re-row.pick:hover{background:var(--panel2)}
+.re-row.best{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.re-row.flash{animation:reFlash .7s}
+@keyframes reFlash{50%{background:color-mix(in srgb,var(--gold) 45%,transparent)}}
+.re-row.sub .bn{color:var(--muted);font-size:13px}
+.re-total{grid-column:1/-1;background:var(--panel2)}
+.re-total .re-row .bn,.re-total .re-row .v{font-size:17px}
+.re-info{font-size:14px;color:var(--muted);text-align:center;min-height:20px}
+@media (max-width:350px){.re-card{grid-template-columns:1fr}.re-dice .re-die{--s:48px}}
+@media (min-width:700px){.re-die{--s:66px}.re-big{--s:130px}}
+</style>
+</head><body>
+<script src="../core/core.js"></script>
+<script>
+(()=>{
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const dead=g=>g.dead||g.over||FG.current!==g;
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+let rig=[]; // test hook: forced next rolls
+const d6=()=>rig.length?rig.shift():1+FG.rand(6);
+
+function dieEl(tag='div'){const d=FG.el(tag,'re-die');for(let i=0;i<9;i++)d.append(document.createElement('i'));return d}
+function setFace(d,v){[...d.children].forEach((p,i)=>p.classList.toggle('on',!!v&&PIPS[v].includes(i)));d.classList.toggle('blank',!v);
+ d.dataset.v=v||'';d.setAttribute('aria-label',v?'Die showing '+v:'Die not rolled yet')}
+async function tumble(els,finals){FG.sfx('roll');FG.buzz(15);els.forEach(e=>{e.classList.remove('tumble');void e.offsetWidth;e.classList.add('tumble')});
+ const t0=Date.now(),dur=RM?120:560;while(Date.now()-t0<dur){els.forEach(e=>setFace(e,1+FG.rand(6)));await sleep(70)}
+ els.forEach((e,i)=>{setFace(e,finals[i]);e.classList.remove('tumble')})}
+const blocked=()=>document.querySelector('.fg-modal:not([hidden]),.fg-sheet:not([hidden])');
+
+/* ================= Push your luck ================= */
+const BOTS=['Pip','Cubey','Lucky'];
+function pushStart(g){
+ const n=g.players||2,pvp=g.mode==='pass';g.target=+(g.settings.target||100);
+ g.names=[];g.cpuP=[];for(let i=0;i<n;i++){g.names.push(pvp?'Player '+(i+1):i?BOTS[i-1]:'You');g.cpuP.push(!pvp&&i>0)}
+ g.scores=Array(n).fill(0);g.cur=0;g.turn=0;g.hist=[];g.busy=false;g.rounds=0;
+ const cols=FG.playerColors(),w=FG.el('div','re-wrap'),pl=FG.el('div','re-players'+(n===4?' p4':''));pl.style.setProperty('--n',n);
+ g.chips=g.names.map((nm,i)=>{const c=FG.el('div','re-chip',`<div class="nm">${FG.esc(nm)}<span class="sc">0</span></div><div class="re-bar"><s></s><b style="width:0"></b></div>`);
+  c.style.setProperty('--c',`var(--p${i+1})`);pl.append(c);return c});
+ const tb=FG.el('div','re-table');g.big=dieEl('button');g.big.classList.add('re-big');setFace(g.big,0);g.big.onclick=()=>humanPush(g,'roll');
+ g.turnEl=FG.el('div','re-turn');g.histEl=FG.el('div','re-hist');tb.append(g.big,g.turnEl,g.histEl);
+ const act=FG.el('div','re-actions');g.rollB=FG.el('button','fg-btn hot','Roll');g.holdB=FG.el('button','fg-btn','Hold');
+ g.rollB.onclick=()=>humanPush(g,'roll');g.holdB.onclick=()=>humanPush(g,'hold');act.append(g.rollB,g.holdB);
+ const info=FG.el('div','re-info',`First to <b>${g.target}</b> · a <b>1</b> wipes your turn`);
+ w.append(pl,tb,act,info);g.stage.append(w);
+ g.key=e=>{if(blocked()||e.repeat)return;const k=e.key.toLowerCase();if(k===' '||k==='r'){e.preventDefault();humanPush(g,'roll')}else if(k==='h'||k==='enter'){e.preventDefault();humanPush(g,'hold')}};
+ addEventListener('keydown',g.key);
+ pushTurn(g,0);
+}
+function pushRender(g){
+ const human=!g.cpuP[g.cur]&&!g.busy&&!g.over;
+ g.chips.forEach((c,i)=>{c.classList.toggle('on',i===g.cur);c.querySelector('.sc').textContent=g.scores[i];
+  c.querySelector('b').style.width=Math.min(100,g.scores[i]/g.target*100)+'%';const s=c.querySelector('s');
+  const t=i===g.cur?g.turn:0;s.style.left=Math.min(100,g.scores[i]/g.target*100)+'%';s.style.width=Math.min(100-g.scores[i]/g.target*100,t/g.target*100)+'%'});
+ g.turnEl.innerHTML=`<b>${g.turn}</b>this turn`;
+ g.rollB.disabled=!human;g.holdB.disabled=!human||g.turn===0;g.big.disabled=!human;
+}
+function pushTurn(g,i){
+ g.cur=i;g.turn=0;g.hist=[];g.histEl.innerHTML='';g.big.classList.remove('bust');
+ const nm=g.names[i],who=g.mode==='pass'?`<b>${FG.esc(nm)}</b>, your turn`:g.cpuP[i]?`<b>${nm}</b> is rolling…`:'<b>Your turn</b>: roll or hold';
+ FG.status(who);pushRender(g);
+ if(g.cpuP[i])cpuPush(g);
+}
+async function pushRoll(g){
+ g.busy=true;pushRender(g);const v=d6();await tumble([g.big],[v]);if(dead(g))return null;
+ const h=dieEl();h.style.setProperty('--s','26px');setFace(h,v);g.histEl.append(h);
+ if(v===1){g.big.classList.add('bust');FG.sfx('error');FG.buzz(80);const lost=g.turn;g.turn=0;
+  FG.status(`<b>${FG.esc(g.names[g.cur])}</b> rolled a 1${lost?` and lost ${lost}`:''}!`);pushRender(g);
+  await FG.wait(1000);if(dead(g))return null;g.busy=false;pushTurn(g,(g.cur+1)%g.scores.length);return 1}
+ g.turn+=v;FG.sfx('tap');g.busy=false;pushRender(g);
+ if(!g.cpuP[g.cur]){const tot=g.scores[g.cur]+g.turn;FG.status(tot>=g.target?'<b>Hold</b> to win!':`<b>${g.turn}</b> this turn · roll again or hold`)}
+ return v}
+async function pushHold(g){
+ g.busy=true;g.scores[g.cur]+=g.turn;FG.sfx('place');const i=g.cur;
+ FG.status(`<b>${FG.esc(g.names[i])}</b> banked ${g.turn} → ${g.scores[i]}`);g.turn=0;pushRender(g);
+ if(g.scores[i]>=g.target){const det=g.scores.join('-');
+  if(g.mode==='pass')FG.end({outcome:'done',title:g.names[i]+' wins!',text:`${g.names[i]} reached ${g.scores[i]}.`,detail:det});
+  else FG.end({outcome:i===0?'win':'loss',score:g.scores[0],text:i===0?`You reached ${g.scores[0]}.`:`${g.names[i]} reached ${g.scores[i]} first.`,detail:det});return}
+ await FG.wait(g.cpuP[i]?700:450);if(dead(g))return;g.busy=false;pushTurn(g,(i+1)%g.scores.length)}
+function humanPush(g,a){if(dead(g)||g.busy||g.cpuP[g.cur])return;if(a==='roll')pushRoll(g);else if(g.turn>0)pushHold(g)}
+function cpuHolds(g){
+ const me=g.scores[g.cur],t=g.turn,opp=Math.max(...g.scores.filter((_,i)=>i!==g.cur));
+ if(t===0)return false;if(me+t>=g.target)return true;
+ const lv=g.level,T=g.target/100;
+ if(lv==='easy')return t>=Math.round(10*T)||(t>=6&&Math.random()<.25);
+ if(lv==='medium')return t>=Math.round(20*T);
+ if(opp>=g.target-Math.round(15*T))return false; // someone is about to win: go for it
+ const th=Math.max(14,Math.min(32,21+Math.round((opp-me)/8)))*T;return t>=th}
+async function cpuPush(g){
+ for(;;){await FG.wait(650);if(dead(g)||g.cpuP[g.cur]!==true)return;
+  if(cpuHolds(g)){await pushHold(g);return}
+  const r=await pushRoll(g);if(r===null||r===1)return;
+  FG.status(`<b>${g.names[g.cur]}</b> has <b>${g.turn}</b> this turn…`)}}
+
+/* ================= Five dice ================= */
+const UP=['n1','n2','n3','n4','n5','n6'],LOW=['trio','quad','nest','short','long','five','any'];
+const NAME={n1:'Ones',n2:'Twos',n3:'Threes',n4:'Fours',n5:'Fives',n6:'Sixes',trio:'Trio',quad:'Quad',nest:'Full nest',short:'Short run',long:'Long run',five:'Five alike',any:'Any'};
+const HINT={n1:'add the 1s',n2:'add the 2s',n3:'add the 3s',n4:'add the 4s',n5:'add the 5s',n6:'add the 6s',trio:'3 alike: sum all',quad:'4 alike: sum all',
+ nest:'3 + 2 alike: 25',short:'4 in a row: 30',long:'5 in a row: 40',five:'all 5 alike: 50',any:'sum all'};
+const counts=d=>{const c=[0,0,0,0,0,0,0];d.forEach(v=>c[v]++);return c};
+const runLen=c=>{let b=0,r=0;for(let v=1;v<=6;v++){r=c[v]?r+1:0;b=Math.max(b,r)}return b};
+function boxScore(id,d){const c=counts(d),sum=d.reduce((a,b)=>a+b,0),mx=Math.max(...c);
+ if(UP.includes(id))return c[+id[1]]*+id[1];
+ switch(id){case'trio':return mx>=3?sum:0;case'quad':return mx>=4?sum:0;case'nest':return c.filter(x=>x).sort().join('')==='23'?25:0;
+  case'short':return runLen(c)>=4?30:0;case'long':return runLen(c)>=5?40:0;case'five':return mx===5?50:0;default:return sum}}
+const upSum=s=>UP.reduce((a,k)=>a+(s[k]||0),0);
+const total=s=>upSum(s)+(upSum(s)>=63?35:0)+LOW.reduce((a,k)=>a+(s[k]||0),0);
+const open=s=>[...UP,...LOW].filter(k=>s[k]==null);
+const PAR={n1:2,n2:5,n3:8,n4:11,n5:14,n6:17,trio:20,quad:12,nest:19,short:23,long:17,five:12,any:22};
+function boxValue(id,d,s){const sc=boxScore(id,d);let v=sc-PAR[id];
+ if(UP.includes(id)){const f=+id[1];if(upSum(s)<63)v+=(sc-3*f)*.9}
+ if(id==='any')v-=4;return v}
+const bestBox=(d,s,val)=>open(s).reduce((b,k)=>{const v=val(k,d,s);return v>b.v?{k,v}:b},{k:null,v:-1e9});
+
+function fiveStart(g){
+ g.duel=g.mode==='duel';g.names=g.duel?['You','Pip']:['You'];g.sheets=g.names.map(()=>({}));
+ g.cur=0;g.round=1;g.dice=[0,0,0,0,0];g.keep=[0,0,0,0,0];g.rolls=0;g.busy=false;
+ const w=FG.el('div','re-wrap'),row=FG.el('div','re-dice');
+ g.dEls=g.dice.map((_,i)=>{const d=dieEl('button');setFace(d,0);d.onclick=()=>toggleKeep(g,i);row.append(d);return d});
+ const act=FG.el('div','re-actions');g.rollB=FG.el('button','fg-btn hot','Roll');g.rollB.onclick=()=>humanRoll(g);act.append(g.rollB);
+ g.card=FG.el('div','re-card');w.append(row,act,g.card);g.stage.append(w);
+ g.key=e=>{if(blocked()||e.repeat)return;const k=e.key.toLowerCase();
+  if(k===' '||k==='r'){e.preventDefault();humanRoll(g)}else if(/^[1-5]$/.test(k))toggleKeep(g,+k-1)};
+ addEventListener('keydown',g.key);
+ fiveTurn(g);
+}
+function fiveTurn(g){
+ g.rolls=0;g.keep=[0,0,0,0,0];g.dice=[0,0,0,0,0];g.dEls.forEach(d=>{setFace(d,0);d.classList.remove('kept')});
+ const r=`Turn <b>${g.round}</b>/13`;FG.status(g.cur?`${r} · <b>${g.names[1]}</b> is rolling…`:`${r} · <b>Roll</b> the dice`);fiveRender(g);
+ if(g.cur)cpuFive(g)}
+function fiveRender(g){
+ const human=g.cur===0&&!g.busy&&!g.over,canPick=human&&g.rolls>0,hints=FG.settings.hints!=='off';
+ g.rollB.disabled=!human||g.rolls>=3;g.rollB.textContent=g.rolls===0?'Roll':g.rolls>=3?'Pick a box':`Roll again (${3-g.rolls} left)`;
+ g.dEls.forEach((d,i)=>{d.disabled=!canPick||g.rolls>=3;d.classList.toggle('kept',!!g.keep[i]&&g.rolls>0)});
+ const n=g.sheets.length,s0=g.sheets[0],best=canPick&&hints?bestBox(g.dice,s0,boxValue).k:null;
+ const head=`<div class="re-row hd" style="--n:${n}"><span class="bn">Box</span>${g.names.map(x=>`<span class="v">${x}</span>`).join('')}</div>`;
+ const cell=(k,p)=>{const s=g.sheets[p];if(s[k]!=null)return`<span class="v">${s[k]}</span>`;
+  if(p===0&&canPick){const v=boxScore(k,g.dice);return`<span class="v sug${v?'':' z'}">${v}</span>`}return'<span class="v"></span>'};
+ const row=k=>`<button class="re-row${canPick&&s0[k]==null?' pick':''}${k===best?' best':''}" data-k="${k}" style="--n:${n}" ${canPick&&s0[k]==null?'':'tabindex="-1"'}>
+  <span class="bn">${NAME[k]}${hints?`<small>${HINT[k]}</small>`:''}</span>${g.sheets.map((_,p)=>cell(k,p)).join('')}</button>`;
+ const bonus=`<div class="re-row sub" style="--n:${n}"><span class="bn">Bonus<small>63+ in top: 35</small></span>${g.sheets.map(s=>{const u=upSum(s);return`<span class="v">${u>=63?35:`<small style="font-size:11px;color:var(--muted)">${u}/63</small>`}</span>`}).join('')}</div>`;
+ g.card.innerHTML=`<div class="re-col">${head}${UP.map(row).join('')}${bonus}</div><div class="re-col">${head}${LOW.map(row).join('')}</div>
+  <div class="re-col re-total"><div class="re-row" style="--n:${n}"><span class="bn">Total</span>${g.sheets.map(s=>`<span class="v">${total(s)}</span>`).join('')}</div></div>`;
+ g.card.querySelectorAll('.re-row.pick').forEach(b=>b.onclick=()=>humanPick(g,b.dataset.k));
+}
+function toggleKeep(g,i){if(dead(g)||g.cur||g.busy||g.rolls===0||g.rolls>=3)return;g.keep[i]=g.keep[i]?0:1;FG.sfx('tap');fiveRender(g)}
+async function fiveRoll(g){
+ g.busy=true;fiveRender(g);const idx=[0,1,2,3,4].filter(i=>!g.keep[i]),vals=idx.map(()=>d6());
+ await tumble(idx.map(i=>g.dEls[i]),vals);if(dead(g))return false;idx.forEach((i,j)=>g.dice[i]=vals[j]);g.rolls++;g.busy=false;
+ if(Math.max(...counts(g.dice))===5){FG.toast('Five alike!');FG.sfx('pop')}
+ fiveRender(g);return true}
+async function humanRoll(g){if(dead(g)||g.cur||g.busy||g.rolls>=3)return;if(!await fiveRoll(g))return;
+ FG.status(`Turn <b>${g.round}</b>/13 · ${g.rolls<3?'keep dice, roll or pick a box':'<b>pick a box</b> to score'}`)}
+function humanPick(g,k){if(dead(g)||g.cur||g.busy||g.rolls===0||g.sheets[0][k]!=null)return;scoreBox(g,k)}
+async function scoreBox(g,k){
+ const s=g.sheets[g.cur],v=boxScore(k,g.dice),hadBonus=upSum(s)>=63;s[k]=v;FG.sfx(v?'place':'error');g.busy=true;fiveRender(g);
+ const r=g.card.querySelector(`[data-k="${k}"]`);if(r)r.classList.add('flash');
+ if(!hadBonus&&upSum(s)>=63)FG.toast(`${g.names[g.cur]==='You'?'You':g.names[g.cur]} got the +35 bonus!`);
+ FG.status(`<b>${g.names[g.cur]}</b> scored <b>${v}</b> in ${NAME[k]}`);
+ await FG.wait(g.cur?800:350);if(dead(g))return;g.busy=false;
+ if(g.cur<g.sheets.length-1)g.cur++;else{g.cur=0;g.round++}
+ if(g.round>13)return fiveFinish(g);fiveTurn(g)}
+function fiveFinish(g){
+ const t=g.sheets.map(total),bon=upSum(g.sheets[0])>=63;
+ if(!g.duel)return FG.end({outcome:'done',score:t[0],title:t[0]>=250?'Superb!':t[0]>=200?'Great game!':'Card full!',text:`You scored ${t[0]}${bon?' with the top bonus':''}.`});
+ const o=t[0]>t[1]?'win':t[0]<t[1]?'loss':'draw';
+ FG.end({outcome:o,score:t[0],text:`You ${t[0]} · ${g.names[1]} ${t[1]}`,detail:t.join('-')})}
+/* computer for five dice */
+function keepMost(d){const c=counts(d);let f=6;for(let v=6;v>=1;v--)if(c[v]>c[f])f=v;return d.map(v=>v===f?1:0)}
+function keepRun(d){const c=counts(d);for(const[a,b]of[[3,6],[2,5],[1,4]]){let n=0;for(let v=a;v<=b;v++)if(c[v])n++;if(n>=3){const seen={};return d.map(v=>v>=a&&v<=b&&!seen[v]?(seen[v]=1):0)}}return null}
+function cpuKeep(g){ // returns keep mask, or null to stop rolling
+ const d=g.dice,s=g.sheets[g.cur],lv=g.level,c=counts(d),mx=Math.max(...c);
+ if(lv==='easy')return mx===5?null:keepMost(d);
+ if(lv==='medium'){
+  if((s.five==null&&mx===5)||(s.long==null&&runLen(c)>=5)||(s.nest==null&&boxScore('nest',d)))return null;
+  if((s.short==null||s.long==null)&&mx<3){const r=keepRun(d);if(r)return r}
+  return keepMost(d)}
+ // hard: Monte Carlo over every keep set, one roll ahead
+ const val=(k,dd,ss)=>boxValue(k,dd,ss),now=bestBox(d,s,val).v;let best={m:null,v:now},tried={};
+ for(let m=0;m<31;m++){const kept=d.filter((_,i)=>m>>i&1),key=kept.slice().sort().join('');if(tried[key])continue;tried[key]=1;
+  let sum=0;const N=90;for(let t=0;t<N;t++){const dd=d.map((v,i)=>m>>i&1?v:1+Math.floor(Math.random()*6));sum+=bestBox(dd,s,val).v}
+  const v=sum/N+(g.rolls<2?1.5:0);if(v>best.v)best={m,v}}
+ return best.m==null?null:d.map((_,i)=>best.m>>i&1)}
+function cpuPick(g){const s=g.sheets[g.cur];return g.level==='easy'?bestBox(g.dice,s,(k,d)=>boxScore(k,d)).k:bestBox(g.dice,s,boxValue).k}
+async function cpuFive(g){
+ g.busy=true;fiveRender(g);
+ while(g.rolls<3){await FG.wait(g.rolls?600:450);if(dead(g))return;
+  if(g.rolls>0){const m=cpuKeep(g);if(!m)break;g.keep=m;g.dEls.forEach((d,i)=>d.classList.toggle('kept',!!m[i]));FG.sfx('tap');await FG.wait(500);if(dead(g))return}
+  await fiveRoll(g);if(dead(g))return;g.busy=true;g.dEls.forEach((d,i)=>d.classList.toggle('kept',!!g.keep[i]))}
+ await FG.wait(600);if(dead(g))return;g.busy=false;scoreBox(g,cpuPick(g))}
+
+/* ================= init ================= */
+const LOGO=`<svg viewBox="0 0 100 100"><path d="M8 30h14M4 42h12M10 54h10" stroke="var(--gold)" stroke-width="4" stroke-linecap="round"/>
+<g transform="rotate(-12 42 60)"><rect x="20" y="38" width="46" height="46" rx="11" fill="var(--die)"/><rect x="20" y="38" width="46" height="46" rx="11" fill="none" stroke="var(--shadow)" stroke-width="3"/>
+<g fill="var(--pip)"><circle cx="32" cy="50" r="4.5"/><circle cx="54" cy="50" r="4.5"/><circle cx="43" cy="61" r="4.5"/><circle cx="32" cy="72" r="4.5"/><circle cx="54" cy="72" r="4.5"/></g></g>
+<g transform="rotate(16 70 34)"><rect x="52" y="14" width="38" height="38" rx="9" fill="var(--accent)"/><g fill="var(--on-accent)"><circle cx="62" cy="24" r="4"/><circle cx="80" cy="42" r="4"/><circle cx="71" cy="33" r="4"/></g></g></svg>`;
+FG.init({id:'rollem',name:"Roll 'Em",tagline:'Dice games: push your luck or fill the card.',logo:LOGO,
+ rules:`<ul><li><b>Push your luck</b>: roll one die as often as you like; each roll adds to your turn. Roll a <b>1</b> and the turn is wiped. <b>Hold</b> to bank it. First to the target (100) wins.</li>
+ <li><b>Five dice</b>: roll five dice up to 3 times a turn. Tap dice to keep them between rolls. Then score the roll in one empty box. 13 turns fill the card.</li>
+ <li>Top boxes add the matching dice; 63 or more in the top earns <b>+35</b>. Trio and Quad score all dice; Full nest 25; Short run (4 in a row) 30; Long run (5 in a row) 40; Five alike 50; Any is the sum.</li>
+ <li><b>Duel</b>: same card against the computer, turn about. Highest total wins.</li>
+ <li>Keys: Space or R rolls, H holds, 1 to 5 keep dice.</li></ul>`,
+ modes:[{id:'luck',name:'Push your luck',desc:'You vs computer',cpu:true,players:[2,4]},
+  {id:'pass',name:'Luck: pass and play',desc:'Share one device',players:[2,4]},
+  {id:'five',name:'Five dice',desc:'Solo · best score'},
+  {id:'duel',name:'Five dice duel',desc:'Card vs computer',cpu:true,badge:'New'}],
+ settings:[{id:'target',label:'Push target',options:[['50','50'],['100','100']],default:'100'}],
+ start(g){rig=[];if(g.mode==='luck'||g.mode==='pass')pushStart(g);else fiveStart(g)},
+ stop(g){g.dead=true;if(g.key)removeEventListener('keydown',g.key)}});
+FG.onSettings(id=>{const g=FG.current;if(id==='hints'&&g&&g.card)fiveRender(g)});
+window.__test={rig:a=>{rig=a.slice()},g:()=>FG.current,boxScore,cpuKeep,total};
+})();
+</script></body></html>

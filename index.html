@@ -50,6 +50,17 @@ h2{font-size:20px;font-weight:700;margin:26px 4px 12px;color:#cdeff8}
 .soon .card .ph{width:88px;height:88px;border-radius:20px;flex:none;display:grid;place-items:center;font-size:40px;font-weight:700;color:#1d6683;background:#06293a}
 .soon .card b{color:#9fdcec}
 .empty{text-align:center;color:#9fdcec;padding:18px}
+.labp{color:#9fdcec;margin:-4px 4px 12px}
+#lab .card{flex-wrap:wrap}
+.mono{width:88px;height:88px;border-radius:20px;flex:none;display:grid;place-items:center;font-size:40px;font-weight:700;color:#021823;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.picks{display:flex;gap:6px;width:100%;margin-top:2px}
+.picks button{flex:1;font:inherit;font-weight:700;font-size:14px;color:#e9fbff;background:#06293a;border:0;border-radius:12px;padding:7px 4px;cursor:pointer}
+.picks button[aria-pressed=true][data-v=dev]{background:#7cf0a0;color:#0d3a1e}
+.picks button[aria-pressed=true][data-v=maybe]{background:#ffd166;color:#2b1d00}
+.picks button[aria-pressed=true][data-v=drop]{background:#ff6b6b;color:#2b0505}
+.labbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;color:#9fdcec;flex-wrap:wrap}
+.chipbtn{font:inherit;font-weight:700;color:#2b0d05;background:#ff7a59;border:0;border-radius:999px;padding:8px 16px;cursor:pointer;box-shadow:0 3px 0 #b84a30}
+.missing{opacity:.5}
 footer{text-align:center;color:#6fb3c7;font-size:14px;margin-top:30px}
 @media (max-width:420px){h1{font-size:38px}.card img,.soon .card .ph{width:74px;height:74px}.card b{font-size:19px}}
 @media (prefers-reduced-motion:reduce){#bubbles{display:none}.card{transition:none}}
@@ -69,6 +80,12 @@ footer{text-align:center;color:#6fb3c7;font-size:14px;margin-top:30px}
  <div class="chips" id="chips" role="group" aria-label="Filter games"></div>
  <h2 id="allH">All games</h2>
  <section class="grid" id="games" aria-labelledby="allH"></section>
+ <section id="lab" hidden>
+  <h2 id="labH">Brainstorm: new game prototypes</h2>
+  <p class="labp">Local test versions. Play each one, then mark it: <b>Develop</b>, <b>Maybe</b> or <b>Drop</b>.</p>
+  <div class="grid" id="protos"></div>
+  <div class="labbar"><span id="pickSum"></span><button id="copyPicks" class="chipbtn">Copy my picks</button></div>
+ </section>
  <div class="soon"><h2 id="soonH">Coming soon</h2><section class="grid" id="soon" aria-labelledby="soonH"></section></div>
  <footer>Tip: add this page to your home screen to keep every game one tap away.</footer>
 </main>
@@ -106,6 +123,30 @@ function render(){
 $('games').addEventListener('click',e=>{const a=e.target.closest('a.card');if(a)try{localStorage.setItem(KEY,a.dataset.id)}catch(err){}});
 $('soon').innerHTML=SOON.map(s=>`<div class="card" aria-disabled="true"><div class="ph" aria-hidden="true">?</div><div class="t"><b>${esc(s.name)}</b><p>${esc(s.pitch)}</p><div class="tags"><span>Coming soon</span></div></div></div>`).join('');
 chips();render();
+// Brainstorm prototypes (branch brainstorm/new-games, local only). Each is built on core/ (shared menu, settings, dashboard).
+const PROTOS=[
+ ['ludo','Ludo','Race four tokens home; 2-4 players.','Board'],['snakes-ladders','Snakes and Ladders','Roll, climb ladders, dodge snakes.','Board'],
+ ['chess','Chess','Full chess with a built-in computer and puzzles.','Board'],['checkers','Checkers','Jump and crown; classic or flying kings.','Board'],
+ ['backgammon','Backgammon','Race and hit with two dice.','Board'],['chinese-checkers','Chinese Checkers','Hop marbles across the star, 2-6 players.','Board'],
+ ['mancala','Mancala','Sow seeds and capture; Kalah and Oware.','Board'],['mill','Mill','Nine Men\'s Morris: make mills, remove pieces.','Board'],
+ ['pick-up-sticks','Pick-Up Sticks','Lift sticks without moving the others.','Skill'],['roll-em','Roll \'Em','Dice games: push your luck and five dice.','Dice'],
+ ['insanity','Insanity','Peg-swap puzzle and peg solitaire.','Puzzle'],['connectors','Connectors','Colour links and pipe puzzles.','Puzzle'],
+ ['minesweeper','Minesweeper','Logic grid with no-guess boards.','Puzzle'],['nonograms','Nonograms','Fill the grid to reveal a picture.','Puzzle'],
+ ['snake','Snake','Eat, grow, and duel a computer snake.','Arcade']];
+const PK='freegames-picks',MONO=['#ff7a59','#3fe0d0','#ffd166','#b18cff','#7cf0a0'];
+let picks={};try{picks=JSON.parse(localStorage.getItem(PK))||{}}catch(e){}
+async function lab(){
+ const have=await Promise.all(PROTOS.map(([id])=>fetch(id+'/index.html',{method:'HEAD'}).then(r=>r.ok).catch(()=>false)));
+ if(!have.some(Boolean))return; $('lab').hidden=false;
+ $('protos').innerHTML=PROTOS.map(([id,name,pitch,tag],i)=>`<div class="card${have[i]?'':' missing'}" data-p="${id}"><a href="${have[i]?id+'/index.html':'#'}" style="display:contents;color:inherit;text-decoration:none"><div class="mono" style="background:${MONO[i%5]}">${esc(name[0])}</div><div class="t"><b>${esc(name)}</b><p>${esc(pitch)}${have[i]?'':' (building...)'}</p><div class="tags"><span>${esc(tag)}</span><span>Prototype</span></div></div></a><div class="picks">${[['dev','Develop'],['maybe','Maybe'],['drop','Drop']].map(([v,l])=>`<button data-v="${v}" aria-pressed="${picks[id]===v}">${l}</button>`).join('')}</div></div>`).join('');
+ $('protos').querySelectorAll('.picks button').forEach(b=>b.onclick=()=>{const id=b.closest('[data-p]').dataset.p;picks[id]=picks[id]===b.dataset.v?undefined:b.dataset.v;
+  try{localStorage.setItem(PK,JSON.stringify(picks))}catch(e){}b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',picks[id]===x.dataset.v));sum()});
+ sum()}
+function sum(){const c={dev:[],maybe:[],drop:[]};PROTOS.forEach(([id,n])=>{if(picks[id])c[picks[id]].push(n)});$('pickSum').textContent=`Develop ${c.dev.length} · Maybe ${c.maybe.length} · Drop ${c.drop.length}`;return c}
+$('copyPicks').onclick=()=>{const c=sum(),t=`My game picks:\nDevelop: ${c.dev.join(', ')||'none'}\nMaybe: ${c.maybe.join(', ')||'none'}\nDrop: ${c.drop.join(', ')||'none'}`;
+ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('copyPicks').textContent='Copied!',()=>prompt('Copy this:',t))};
+lab();
+
 // back from a game with the browser button: refresh the "last played" order
 addEventListener('pageshow',e=>{if(e.persisted){try{last=localStorage.getItem(KEY)}catch(err){}render()}});
 // floating bubbles, like the games' Reef theme

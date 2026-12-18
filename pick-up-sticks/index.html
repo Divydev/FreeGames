@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04283a"><title>Pick-Up Sticks</title>
+<link rel="icon" href="../hub/icons/app-192.png">
+<link rel="stylesheet" href="../core/core.css">
+<style>
+.pk{width:100%;max-width:560px;flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:8px;align-self:center}
+.pk-bar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;flex:none}
+.pk-chip{display:flex;align-items:center;gap:6px;background:var(--panel);border-radius:14px;padding:5px 11px;font-weight:700;font-size:15px;box-shadow:0 3px 0 var(--panel2);border:2px solid transparent;transition:transform .15s}
+.pk-chip i{width:10px;height:10px;border-radius:50%;flex:none}
+.pk-chip small{color:var(--muted);font-weight:600}
+.pk-chip.on{border-color:var(--gold);transform:translateY(-2px)}
+.pk-chip .hearts{color:var(--bad);letter-spacing:1px}
+.pk-chip .hearts s{color:var(--muted);opacity:.4;text-decoration:none}
+.pk-wrap{flex:1 1 0;min-height:260px;position:relative;width:100%}
+.pk-board{position:absolute}
+.pk-wrap canvas{position:absolute;inset:0;border-radius:22px;touch-action:none;cursor:pointer;box-shadow:0 6px 0 var(--panel2),0 10px 24px var(--shadow)}
+.pk-zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.pk-zoom button{width:40px;height:40px;border-radius:12px;background:var(--panel);color:var(--text);font-size:22px;font-weight:700;box-shadow:0 3px 0 var(--panel2);opacity:.92}
+.pk-zoom button:disabled{opacity:.35}
+.pk-ctl{display:flex;align-items:center;gap:10px;flex:none}
+.pk-legend{flex:1;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--muted);font-weight:600}
+.pk-legend span{display:flex;align-items:center;gap:4px}
+.pk-legend i{width:18px;height:6px;border-radius:3px}
+.pk-legend i.m{background:var(--text);box-shadow:inset 3px 0 0 var(--gold),inset -3px 0 0 var(--gold)}
+.pk-lift{min-width:110px}
+</style>
+</head><body>
+<script src="../core/core.js"></script>
+<script>
+(()=>{
+/* ---------- constants ---------- */
+const W=360,H=460,L=218,T=6.5,TAPER=15;
+// point values by colour; the master stick (25) is the rare one
+const TYPES=[{pts:25,v:'text',name:'Master'},{pts:10,v:'p4',name:'Violet'},{pts:5,v:'p1',name:'Coral'},{pts:3,v:'p3',name:'Gold'},{pts:2,v:'p2',name:'Teal'}];
+const COUNTS={20:[1,3,4,5,7],30:[1,4,7,8,10],41:[1,6,9,11,14]};
+const ZOOMS=[1,1.6,2.4];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- geometry ---------- */
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function ptSeg(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;let t=l?((p.x-a.x)*dx+(p.y-a.y)*dy)/l:0;t=clamp(t,0,1);return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)}
+function cross(o,a,b){return(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x)}
+function segX(a,b,c,d){const d1=cross(c,d,a),d2=cross(c,d,b),d3=cross(a,b,c),d4=cross(a,b,d);return(d1>0)!==(d2>0)&&(d3>0)!==(d4>0)}
+function segDist(a,b,c,d){return segX(a,b,c,d)?0:Math.min(ptSeg(a,c,d),ptSeg(b,c,d),ptSeg(c,a,b),ptSeg(d,a,b))}
+
+function genPile(n,seed){
+ const r=mulberry(seed),types=[];COUNTS[n].forEach((c,t)=>{for(let k=0;k<c;k++)types.push(t)});
+ for(let i=types.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[types[i],types[j]]=[types[j],types[i]]}
+ const g=()=>(r()+r()+r()-1.5)/1.5; // rough bell curve in [-1,1]: sticks bunch in the middle like a real drop
+ const sticks=types.map((t,i)=>{
+  const ang=r()*Math.PI,len=L*(.9+r()*.1),dx=Math.cos(ang)*len/2,dy=Math.sin(ang)*len/2;
+  const mx=Math.abs(dx)+10,my=Math.abs(dy)+10;
+  const cx=clamp(W/2+g()*W*.3,mx,W-mx),cy=clamp(H/2+g()*H*.3,my,H-my);
+  return{i,t,pts:TYPES[t].pts,cx,cy,ang,len,a:{x:cx-dx,y:cy-dy},b:{x:cx+dx,y:cy+dy},in:true,above:[],spin:r()<.5?-1:1}});
+ // a later stick that touches an earlier one lies on top of it (sticks have thickness)
+ for(let i=0;i<sticks.length;i++)for(let j=i+1;j<sticks.length;j++)
+  if(segDist(sticks[i].a,sticks[i].b,sticks[j].a,sticks[j].b)<T*.92)sticks[i].above.push(j);
+ return sticks}
+
+/* ---------- state ---------- */
+let G=null,COL={};
+function readColors(){['text','p1','p2','p3','p4','gold','bad','board','board2','shadow','accent2','line'].forEach(k=>COL[k]=FG.css(k))}
+const pile=()=>G.sticks.filter(s=>s.in);
+const covers=s=>s.above.filter(j=>G.sticks[j].in);
+const alive=g=>!!G&&G.g===g&&!g.over;
+const isFree=s=>s.in&&!covers(s).length;
+
+/* ---------- logo / rules ---------- */
+const LOGO=`<svg viewBox="0 0 100 100"><circle cx="50" cy="52" r="44" fill="var(--board2)"/><circle cx="50" cy="50" r="44" fill="var(--board)"/>
+<g stroke-linecap="round" stroke-width="5.5"><path d="M18 70L82 34" stroke="var(--p2)"/><path d="M24 30L76 78" stroke="var(--p1)"/><path d="M50 12L46 88" stroke="var(--p4)"/>
+<path d="M14 48L86 56" stroke="var(--p3)"/><path d="M30 84L70 18" stroke="var(--text)"/></g>
+<g fill="var(--gold)"><circle cx="34" cy="77" r="3.2"/><circle cx="66" cy="25" r="3.2"/></g></svg>`;
+const RULES=`<ul><li>A pile of thin sticks is dropped on the table.</li><li>Tap a stick to pick it, tap it again (or press <b>Lift</b>) to lift it.</li>
+<li>You can only lift a stick if <b>nothing lies on top of it</b>. Lift a covered stick and the pile moves: the sticks on top wobble red and your turn ends.</li>
+<li>Points: Master (gold bands) 25, Violet 10, Coral 5, Gold 3, Teal 2.</li>
+<li><b>Solo</b>: clear the pile with 3 lives. <b>Vs computer / Pass and play</b>: keep lifting until something moves; most points when the pile is gone wins.</li>
+<li>Sticks are thin: use <b>+</b>/<b>−</b>, pinch or the mouse wheel to zoom, drag to look around. Keys: arrows pick, Enter lifts, +/− zoom.</li></ul>`;
+
+/* ---------- canvas view ---------- */
+let cv,ctx,wrap,ro,raf=0,dpr=1,base=1;
+function fit(){if(!G)return;const r=wrap.getBoundingClientRect();let w=r.width,h=w*H/W;if(h>r.height){h=r.height;w=h*W/H}
+ dpr=Math.min(devicePixelRatio||1,3);const bd=cv.parentNode.style;cv.style.width=bd.width=w+'px';cv.style.height=bd.height=h+'px';bd.left=(r.width-w)/2+'px';bd.top=(r.height-h)/2+'px';
+ cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);base=w/W;clampPan();G.dirty=true}
+function clampPan(){const z=G.zoom;G.px=clamp(G.px,0,W-W/z);G.py=clamp(G.py,0,H-H/z)}
+function toWorld(cx,cy){const r=cv.getBoundingClientRect(),s=base*G.zoom;return{x:(cx-r.left)/s+G.px,y:(cy-r.top)/s+G.py}}
+function setZoom(z,ax,ay){ // keep world point (ax,ay) under the same screen spot
+ z=clamp(z,1,3);if(ax==null){ax=G.px+W/G.zoom/2;ay=G.py+H/G.zoom/2}
+ const fx=(ax-G.px)*G.zoom,fy=(ay-G.py)*G.zoom;G.zoom=z;G.px=ax-fx/z;G.py=ay-fy/z;clampPan();G.dirty=true;zoomBtns()}
+function zoomBtns(){const [m,p]=G.ui.zoom.children;m.disabled=G.zoom<=1.01;p.disabled=G.zoom>=2.99}
+function stepZoom(d){const i=ZOOMS.findIndex(z=>z>=G.zoom-.05);let n=d>0?ZOOMS.find(z=>z>G.zoom+.05):[...ZOOMS].reverse().find(z=>z<G.zoom-.05);
+ if(n==null)n=d>0?3:1;const s=G.sticks[G.sel];setZoom(n,s&&s.in?s.cx:null,s&&s.in?s.cy:null);FG.sfx('tap')}
+
+function stickPath(len){const h=len/2;ctx.beginPath();ctx.moveTo(-h,0);ctx.quadraticCurveTo(-h+TAPER*.55,-T/2,-h+TAPER,-T/2);ctx.lineTo(h-TAPER,-T/2);
+ ctx.quadraticCurveTo(h-TAPER*.55,-T/2,h,0);ctx.quadraticCurveTo(h-TAPER*.55,T/2,h-TAPER,T/2);ctx.lineTo(-h+TAPER,T/2);ctx.quadraticCurveTo(-h+TAPER*.55,T/2,-h,0);ctx.closePath()}
+function drawStick(s,now){
+ let dx=0,dy=0,rot=0,sc=1,al=1,sh=1,tint=false;
+ if(s.drop){const p=clamp((now-s.drop)/340,0,1),e=1-Math.pow(1-p,3);if(p<=0)return;sc=1+.35*(1-e);al=Math.min(1,p*2);rot=(1-e)*.5*s.spin;sh=1+(1-e)*5;dy=-(1-e)*18}
+ if(s.wob){const p=clamp((now-s.wob)/950,0,1);rot+=Math.sin(p*38)*.045*(1-p);dx+=Math.sin(p*31)*1.6*(1-p);tint=p<1}
+ if(s.lift){const p=clamp((now-s.lift)/480,0,1);if(p>=1)return;dy-=38*p;sc=1+.18*p;al=1-p;sh=1+p*6}
+ const sel=G.sel===s.i&&s.in;
+ ctx.globalAlpha=al*.9;ctx.save();ctx.translate(s.cx+dx+1.5*sh,s.cy+dy+2.4*sh);ctx.rotate(s.ang+rot);ctx.scale(sc,sc);stickPath(s.len);ctx.fillStyle=COL.shadow;ctx.fill();ctx.restore();
+ ctx.globalAlpha=al;ctx.save();ctx.translate(s.cx+dx,s.cy+dy);ctx.rotate(s.ang+rot);ctx.scale(sc,sc);stickPath(s.len);
+ if(sel||tint){ctx.lineWidth=sel?5:4;ctx.strokeStyle=tint?COL.bad:COL.gold;ctx.lineJoin='round';ctx.stroke()}
+ ctx.fillStyle=COL[TYPES[s.t].v];ctx.fill();ctx.lineWidth=.7;ctx.strokeStyle='rgba(0,0,0,.32)';ctx.stroke();
+ const h=s.len/2;
+ if(s.t===0){ctx.fillStyle=COL.gold;[-(h-TAPER-7),-2,h-TAPER-11].forEach(x=>ctx.fillRect(x,-T/2,4,T))}
+ ctx.beginPath();ctx.moveTo(-h+TAPER,-T*.2);ctx.lineTo(h-TAPER,-T*.2);ctx.lineWidth=1.1;ctx.strokeStyle='rgba(255,255,255,.38)';ctx.stroke();
+ ctx.restore();ctx.globalAlpha=1}
+function draw(now){
+ const s=base*G.zoom*dpr;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+ ctx.setTransform(s,0,0,s,-G.px*s,-G.py*s);
+ ctx.fillStyle=COL.board;ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle=COL.board2;ctx.lineWidth=1.2;ctx.globalAlpha=.55; // soft table grain
+ for(let y=14;y<H;y+=23){ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(W*.3,y+5*Math.sin(y),W*.7,y-5*Math.cos(y*.7),W,y+2);ctx.stroke()}
+ ctx.globalAlpha=1;
+ G.sticks.forEach(st=>{if(st.in)drawStick(st,now)});
+ G.sticks.forEach(st=>{if(!st.in&&st.lift)drawStick(st,now)});
+ const sel=G.sticks[G.sel];
+ if(sel&&sel.in){ctx.fillStyle=COL.gold;ctx.strokeStyle=COL.shadow;ctx.lineWidth=1;[sel.a,sel.b].forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,4.2,0,7);ctx.fill();ctx.stroke()})}
+}
+function loop(now){raf=requestAnimationFrame(loop);if(!G)return;
+ const busy=now<G.animUntil;if(G.dirty||busy){G.dirty=busy;draw(now)}}
+const anim=ms=>{G.animUntil=Math.max(G.animUntil,performance.now()+ms+30)};
+
+/* ---------- picking ---------- */
+function pick(wp){ // topmost stick near the tap; tolerance is about 16 screen pixels
+ const tol=Math.max(T/2+2,16/(base*G.zoom));let best=null,bd=1e9;
+ const cand=pile().map(s=>({s,d:ptSeg(wp,s.a,s.b)})).filter(c=>c.d<=tol);
+ if(!cand.length)return null;
+ const direct=cand.filter(c=>c.d<=T/2+1.5); // taps right on a stick: the one on top wins
+ if(direct.length)return direct.reduce((a,c)=>c.s.i>a.s.i?c:a).s;
+ cand.forEach(c=>{if(c.d<bd){bd=c.d;best=c.s}});return best}
+
+/* ---------- UI ---------- */
+const who=()=>G.names[G.turn];
+const humanTurn=()=>!(G.cpu&&G.turn===1);
+function chips(){const cols=FG.playerColors();G.ui.bar.innerHTML='';
+ if(G.mode==='solo'){const left=pile().length;
+  G.ui.bar.innerHTML=`<div class="pk-chip on"><small>Score</small>${G.score[0]}</div><div class="pk-chip"><span class="hearts">${'♥'.repeat(G.lives)}<s>${'♥'.repeat(3-G.lives)}</s></span></div><div class="pk-chip"><small>Left</small>${left}</div>`;return}
+ G.names.forEach((n,i)=>{const c=FG.el('div','pk-chip'+(i===G.turn?' on':''),`<i style="background:${cols[i]}"></i>${FG.esc(n)} <small>${G.score[i]}</small>`);G.ui.bar.append(c)});
+ G.ui.bar.append(FG.el('div','pk-chip',`<small>Left</small>${pile().length}`))}
+function status(){if(!G||G.g.over)return;const s=G.sticks[G.sel];
+ if(!humanTurn()){FG.status(`<b>Computer</b> is studying the pile…`);return}
+ const lead=G.mode==='solo'?'':`<b>${FG.esc(who())}</b> · `;
+ if(s&&s.in){const ty=TYPES[s.t];FG.status(`${lead}${ty.name}${G.g.settings.hints!=='off'?` · <b>${ty.pts} pts</b>`:''} · tap again or Lift`)}
+ else FG.status(`${lead}${G.mode==='solo'?'Tap a stick to pick it':'tap a stick'}`)}
+function refresh(){chips();status();G.ui.lift.disabled=!(G.sticks[G.sel]?.in)||!humanTurn()||G.busy;G.dirty=true}
+function select(i){G.sel=i;if(i>=0)FG.sfx('tap');refresh()}
+
+/* ---------- turns ---------- */
+async function attempt(i){
+ const s=G.sticks[i],g=G.g,cov=covers(s);G.busy=true;G.sel=-1;
+ if(!cov.length){
+  s.in=false;s.lift=performance.now();anim(500);G.score[G.turn]+=s.pts;G.lifted[G.turn]++;FG.sfx('pop');FG.buzz(15);refresh();
+  await sleep(380);if(!alive(g))return'gone';G.busy=false;
+  if(!pile().length){finish();return'end'}refresh();return'ok'}
+ const now=performance.now();[i,...cov].forEach(j=>G.sticks[j].wob=now);anim(950);
+ FG.sfx('error');FG.buzz(90);
+ if(G.mode==='solo'){G.lives--;FG.toast(G.lives?`It moved! ${G.lives} ${G.lives>1?'lives':'life'} left`:'It moved! No lives left')}
+ else FG.toast(`It moved! ${cov.length} stick${cov.length>1?'s':''} on top`);
+ refresh();await sleep(1000);if(!alive(g))return'gone';G.busy=false;
+ if(G.mode==='solo'){if(!G.lives){finish();return'end'}refresh();return'miss'}
+ G.turn=(G.turn+1)%G.names.length;refresh();if(!humanTurn())cpuTurn();return'miss'}
+async function humanLift(i){if(!G||G.busy||G.g.over||!humanTurn())return;const s=G.sticks[i];if(!s||!s.in)return;return attempt(i)}
+
+function cpuPick(){const all=pile(),free=all.filter(isFree),lv=G.g.level;
+ const pFree={easy:.35,medium:.72,hard:.96}[lv]??.72;
+ if(free.length&&Math.random()<pFree){
+  if(lv==='hard')return free.reduce((a,s)=>s.pts>a.pts||(s.pts===a.pts&&Math.random()<.5)?s:a);
+  if(lv==='medium'){const tot=free.reduce((a,s)=>a+s.pts,0);let r=Math.random()*tot;for(const s of free){r-=s.pts;if(r<=0)return s}}
+  return free[FG.rand(free.length)]}
+ // a guess: easy goes for shiny high-value sticks whether or not they are covered
+ const covered=all.filter(s=>!isFree(s)),pool=covered.length?covered:all;
+ return lv==='easy'&&Math.random()<.5?pool.reduce((a,s)=>s.pts>a.pts?s:a):pool[FG.rand(pool.length)]}
+async function cpuTurn(){const g=G.g;
+ while(G&&G.g===g&&!g.over&&!humanTurn()){
+  refresh();await FG.wait(650);if(!alive(g))return;
+  const s=cpuPick();G.sel=s.i;G.dirty=true;FG.sfx('tap');await FG.wait(600);if(!alive(g))return;
+  const r=await attempt(s.i);if(r!=='ok')return}}
+
+function finish(){const g=G.g;if(g.over)return;G.busy=true;const N=G.sticks.length;
+ if(G.mode==='solo'){const cleared=!pile().length;
+  FG.end({outcome:'done',score:G.score[0],title:cleared?'Pile cleared!':'Out of lives',text:`You lifted ${G.lifted[0]} of ${N} sticks.`,detail:N+' sticks'});return}
+ if(G.mode==='cpu'){const [a,b]=G.score,o=a>b?'win':a<b?'loss':'draw';
+  FG.end({outcome:o,score:a,text:`You ${a} · Computer ${b}`,detail:`${a}-${b}`});return}
+ const top=Math.max(...G.score),wins=G.names.filter((n,i)=>G.score[i]===top);
+ FG.end({outcome:'done',score:top,title:wins.length>1?"It's a tie!":wins[0]+' wins!',text:G.names.map((n,i)=>`${n} ${G.score[i]}`).join(' · '),detail:N+' sticks'})}
+
+/* ---------- input ---------- */
+function bindInput(){const pts=new Map();let gesture=null;
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===1)gesture={type:'tap',sx:e.clientX,sy:e.clientY,px:G.px,py:G.py};
+  else if(pts.size===2){const [p,q]=[...pts.values()];const m=toWorld((p.x+q.x)/2,(p.y+q.y)/2);gesture={type:'pinch',d0:Math.hypot(p.x-q.x,p.y-q.y)||1,z0:G.zoom,mw:m}}};
+ cv.onpointermove=e=>{if(!pts.has(e.pointerId)||!gesture)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(gesture.type==='pinch'&&pts.size>=2){const [p,q]=[...pts.values()];setZoom(gesture.z0*Math.hypot(p.x-q.x,p.y-q.y)/gesture.d0,gesture.mw.x,gesture.mw.y);return}
+  const dx=e.clientX-gesture.sx,dy=e.clientY-gesture.sy;
+  if(gesture.type==='tap'&&Math.hypot(dx,dy)>9&&G.zoom>1.01)gesture.type='pan';
+  if(gesture.type==='pan'){const s=base*G.zoom;G.px=gesture.px-dx/s;G.py=gesture.py-dy/s;clampPan();G.dirty=true}};
+ const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+  if(gesture&&gesture.type==='tap'&&pts.size===0&&e.type==='pointerup')tap(e.clientX,e.clientY);
+  if(pts.size===0)gesture=null;else if(gesture&&gesture.type==='pinch')gesture={type:'done'}};
+ cv.onpointerup=up;cv.onpointercancel=up;
+ cv.onwheel=e=>{e.preventDefault();const w=toWorld(e.clientX,e.clientY);setZoom(G.zoom*(e.deltaY<0?1.15:1/1.15),w.x,w.y)};
+ G.ui.zoom.children[0].onclick=()=>stepZoom(-1);G.ui.zoom.children[1].onclick=()=>stepZoom(1);
+ G.ui.lift.onclick=()=>{if(G.sel>=0)humanLift(G.sel)}}
+function tap(x,y){if(!G||G.busy||G.g.over||!humanTurn())return;const s=pick(toWorld(x,y));
+ if(!s){if(G.sel>=0)select(-1);return}
+ if(s.i===G.sel)humanLift(s.i);else select(s.i)}
+function onKey(e){if(!G||G.g.over||!document.querySelector('.fg-modal').hidden||!document.querySelector('.fg-sheet').hidden)return;
+ if(e.key==='+'||e.key==='='){stepZoom(1);return}if(e.key==='-'||e.key==='_'){stepZoom(-1);return}
+ if(G.busy||!humanTurn())return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();
+  const list=pile().sort((a,b)=>a.cx-b.cx||a.cy-b.cy);if(!list.length)return;let k=list.findIndex(s=>s.i===G.sel);
+  k=k<0?0:(k+(e.key==='ArrowRight'||e.key==='ArrowDown'?1:-1)+list.length)%list.length;select(list[k].i);return}
+ if((e.key==='Enter'||e.key===' ')&&e.target.tagName!=='BUTTON'&&G.sel>=0){e.preventDefault();humanLift(G.sel)}}
+
+/* ---------- game setup ---------- */
+FG.init({id:'pickupsticks',name:'Pick-Up Sticks',tagline:'Steady hands. Lift one without moving the rest.',logo:LOGO,rules:RULES,
+ modes:[{id:'solo',name:'Solo',desc:'Clear the pile · 3 lives'},
+  {id:'cpu',name:'Vs computer',desc:'Most points wins',cpu:true},
+  {id:'pvp',name:'Pass and play',desc:'2 to 4 players',players:[2,4]}],
+ settings:[{id:'sticks',label:'Sticks',options:[['20','20'],['30','30'],['41','41']],default:'30'}],
+ start(g){
+  const n=+g.settings.sticks||30,seed=g.seed??(Math.random()*2**31|0);readColors();
+  const names=g.mode==='solo'?['You']:g.mode==='cpu'?['You','Computer']:Array.from({length:g.players||2},(_,i)=>'Player '+(i+1));
+  const root=FG.el('div','pk',`<div class="pk-bar"></div><div class="pk-wrap"><div class="pk-board"><canvas aria-label="Pile of sticks"></canvas><div class="pk-zoom"><button aria-label="Zoom out">−</button><button aria-label="Zoom in">+</button></div></div></div>
+   <div class="pk-ctl"><div class="pk-legend">${TYPES.map((t,i)=>`<span><i class="${i?'':'m'}" style="${i?`background:var(--${t.v})`:''}"></i>${t.pts}</span>`).join('')}</div><button class="fg-btn hot pk-lift" disabled>Lift</button></div>`);
+  g.stage.append(root);wrap=root.querySelector('.pk-wrap');cv=root.querySelector('canvas');ctx=cv.getContext('2d');
+  G={g,mode:g.mode,cpu:g.cpu,seed,sticks:genPile(n,seed),names,score:names.map(()=>0),lifted:names.map(()=>0),turn:0,lives:3,sel:-1,busy:true,
+   zoom:1,px:0,py:0,dirty:true,animUntil:0,ui:{bar:root.querySelector('.pk-bar'),zoom:root.querySelector('.pk-zoom'),lift:root.querySelector('.pk-lift')}};
+  const t0=performance.now()+120,gap=reduced?0:Math.min(32,750/n);G.sticks.forEach((s,i)=>s.drop=t0+i*gap);anim(140+n*gap+360);
+  bindInput();zoomBtns();ro=new ResizeObserver(fit);ro.observe(wrap);fit();
+  FG.sfx('roll');FG.status('Dropping the sticks…');chips();if(!raf)raf=requestAnimationFrame(loop);
+  setTimeout(()=>{if(G&&G.g===g&&!g.over){G.busy=false;G.sticks.forEach(s=>s.drop=0);refresh()}},140+n*gap+380);
+  addEventListener('keydown',onKey)},
+ stop(g){if(G&&G.g===g){G.busy=true}g.over=true;cancelAnimationFrame(raf);raf=0;ro&&ro.disconnect();removeEventListener('keydown',onKey);G=null}});
+FG.onSettings(id=>{if(id==='theme'&&G){readColors();chips();G.dirty=true}if(id==='hints'&&G)status()});
+
+/* small hook for automated tests */
+window.__test={get G(){return G},free:()=>G?pile().filter(isFree).map(s=>s.i):[],covered:()=>G?pile().filter(s=>!isFree(s)).map(s=>s.i):[],
+ lift:i=>humanLift(i),
+ screenPoint(i){const s=G.sticks[i],r=cv.getBoundingClientRect(),k=base*G.zoom; // a spot on stick i that no other pile stick touches, if one exists
+  for(let f=.5,step=0;step<40;step++){f=.5+((step%2?1:-1)*Math.ceil(step/2)*.025);const p={x:s.a.x+(s.b.x-s.a.x)*f,y:s.a.y+(s.b.y-s.a.y)*f};
+   if(!pile().some(o=>o!==s&&ptSeg(p,o.a,o.b)<10/k))return{x:r.left+(p.x-G.px)*k,y:r.top+(p.y-G.py)*k}}return null}};
+})();
+</script></body></html>

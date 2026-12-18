@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04283a"><title>Checkers</title>
+<link rel="icon" href="../hub/icons/app-192.png">
+<link rel="stylesheet" href="../core/core.css">
+<style>
+.ck{--bs:min(94vw,560px,calc(100dvh - 290px));width:100%;display:flex;flex-direction:column;align-items:center;gap:8px}
+@media (min-height:700px){.ck{--bs:min(94vw,560px,calc(100dvh - 300px))}}
+.ck-bar{width:max(var(--bs),260px);display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--panel2);border-radius:14px;padding:6px 12px;font-weight:600;font-size:15px;transition:box-shadow .2s}
+.ck-bar.turn{box-shadow:inset 0 0 0 2px var(--accent)}
+.ck-who{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ck-dot{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.ck-caps{display:flex;align-items:center;gap:6px;color:var(--muted);white-space:nowrap}
+.ck-caps .ck-dot{width:14px;height:14px}
+.ck-board{position:relative;width:max(var(--bs),260px);aspect-ratio:1;border-radius:12px;overflow:hidden;touch-action:manipulation;outline:none;cursor:pointer;
+ box-shadow:0 0 0 6px var(--panel2),0 10px 26px var(--shadow)}
+.ck-sq{position:absolute;width:12.5%;height:12.5%}
+.ck-sq.l{background:var(--board)}.ck-sq.d{background:var(--board2)}
+.ck-sq.last{background:color-mix(in srgb,var(--gold) 28%,var(--board2))}
+.ck-sq.tgt::after,.ck-sq.path::after{content:'';position:absolute;inset:35%;border-radius:50%;background:var(--accent2);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent2) 35%,transparent);animation:ckPulse 1s ease-in-out infinite alternate}
+.ck-sq.path::after{inset:43%;opacity:.5;animation:none;box-shadow:none}
+.ck-sq.cur{box-shadow:inset 0 0 0 3px var(--gold)}
+.ck-pc{position:absolute;width:12.5%;height:12.5%;display:grid;place-items:center;pointer-events:none;transition:left .17s ease,top .17s ease,opacity .25s,transform .25s}
+.ck-pc i{width:78%;height:78%;border-radius:50%;background:var(--pc);display:grid;place-items:center;transition:transform .15s;
+ box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),inset 0 3px 0 rgba(255,255,255,.28),0 3px 0 rgba(0,0,0,.3)}
+.ck-pc i::before{content:'';width:56%;height:56%;border-radius:50%;border:2px solid rgba(0,0,0,.2)}
+.ck-pc.k i::before{display:none}
+.ck-pc svg{width:62%;height:62%}
+.ck-pc.can i{box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),inset 0 3px 0 rgba(255,255,255,.28),0 0 0 3px var(--gold)}
+.ck-pc.sel i{transform:translateY(-3px) scale(1.06);box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),inset 0 3px 0 rgba(255,255,255,.28),0 0 0 3px var(--gold),0 6px 8px rgba(0,0,0,.35)}
+.ck-pc.gone{opacity:0;transform:scale(.3)}
+.ck-pc.crown i{animation:ckCrown .7s ease-out}
+@keyframes ckCrown{0%{transform:scale(1)}35%{transform:scale(1.4) rotate(-10deg)}70%{transform:scale(.95) rotate(4deg)}100%{transform:scale(1)}}
+@keyframes ckPulse{to{transform:scale(1.18)}}
+.ck-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.ck-btns .fg-btn{padding:9px 18px;font-size:16px}
+.ck-pz{width:max(var(--bs),260px);display:flex;align-items:center;justify-content:space-between;gap:6px}
+.ck-pz b{font-size:17px}.ck-pz span{color:var(--muted);font-size:14px}
+.ck-pz .fg-ib{width:40px;height:40px}
+.ck-ok{color:var(--good)}
+@media (prefers-reduced-motion:reduce){.ck-pc{transition:none}.ck-sq.tgt::after{animation:none}.ck-pc.crown i{animation:none}}
+</style>
+</head><body>
+<script src="../core/core.js"></script>
+<script>
+/*ENGINE-START*/
+function ENGINE(){
+ // Board: 64 squares (index r*8+c), playable squares have (r+c) odd. 1/2 = bottom side man/king (moves up), -1/-2 = top side.
+ const on=(r,c)=>r>=0&&r<8&&c>=0&&c<8, ALL=[[1,1],[1,-1],[-1,1],[-1,-1]];
+ const lastRow=(r,side)=>side===1?r===0:r===7;
+ function gen(b,side,R){
+  const caps=[],quiet=[];
+  for(let i=0;i<64;i++){const p=b[i];if(!p||(p>0?1:-1)!==side)continue;
+   const king=p===2||p===-2,r=i>>3,c=i&7;
+   b[i]=0;capDFS(b,side,R,king,r,c,[],[],i,caps);b[i]=p;
+   const dirs=king?ALL:[[-side,1],[-side,-1]];
+   for(const[dr,dc]of dirs){let rr=r+dr,cc=c+dc;
+    while(on(rr,cc)&&!b[rr*8+cc]){quiet.push({f:i,p:[rr*8+cc],c:[],k:!king&&lastRow(rr,side)});if(!(king&&R.fly))break;rr+=dr;cc+=dc}}}
+  if(caps.length&&R.must)return caps;
+  return caps.concat(quiet);
+ }
+ function capDFS(b,side,R,king,r,c,path,capt,orig,out){
+  let found=false;const dirs=(king||R.fly)?ALL:[[-side,1],[-side,-1]];
+  for(const[dr,dc]of dirs){
+   if(king&&R.fly){let rr=r+dr,cc=c+dc;while(on(rr,cc)&&!b[rr*8+cc]){rr+=dr;cc+=dc}
+    if(!on(rr,cc))continue;const vi=rr*8+cc,v=b[vi];if(!v||(v>0?1:-1)===side||capt.includes(vi))continue;
+    let lr=rr+dr,lc=cc+dc;
+    while(on(lr,lc)&&!b[lr*8+lc]){found=true;path.push(lr*8+lc);capt.push(vi);capDFS(b,side,R,king,lr,lc,path,capt,orig,out);path.pop();capt.pop();lr+=dr;lc+=dc}
+   }else{const lr=r+2*dr,lc=c+2*dc;if(!on(lr,lc))continue;const vi=(r+dr)*8+c+dc,li=lr*8+lc,v=b[vi];
+    if(!v||(v>0?1:-1)===side||capt.includes(vi)||b[li])continue;
+    found=true;path.push(li);capt.push(vi);
+    if(!king&&!R.fly&&lastRow(lr,side))out.push({f:orig,p:path.slice(),c:capt.slice(),k:true}); // classic: crowning ends the move
+    else capDFS(b,side,R,king,lr,lc,path,capt,orig,out);
+    path.pop();capt.pop()}}
+  if(!found&&path.length)out.push({f:orig,p:path.slice(),c:capt.slice(),k:!king&&lastRow(path[path.length-1]>>3,side)});
+ }
+ function apply(b,m){const n=b.slice(),p=n[m.f];n[m.f]=0;for(const x of m.c)n[x]=0;n[m.p[m.p.length-1]]=m.k?(p>0?2:-2):p;return n}
+ function evalb(b,side,R){
+  let s=0,n1=0,n2=0,m1=0,m2=0;const KV=R.fly?250:155;
+  for(let i=0;i<64;i++){const p=b[i];if(!p)continue;const r=i>>3,c=i&7,sg=p>0?1:-1,ctr=c>=2&&c<=5&&r>=2&&r<=5;let v,mv;
+   if(p===1||p===-1){const adv=sg===1?7-r:r;mv=100;v=100+adv*5+(ctr?4:0)-(c===0||c===7?3:0)+((sg===1&&r===7)||(sg===-1&&r===0)?12:0)}
+   else{mv=KV;v=KV+(ctr?8:0)}
+   s+=sg*v;if(sg===1){n1++;m1+=mv}else{n2++;m2+=mv}}
+  const tot=n1+n2;
+  if(tot<=10&&m1!==m2){const st=m1>m2?1:-1;s+=st*(12-tot)*6;
+   for(let i=0;i<64;i++){const p=b[i];if(p!==2*st)continue;let d=9;
+    for(let j=0;j<64;j++){const q=b[j];if(q&&(q>0?1:-1)===-st)d=Math.min(d,Math.max(Math.abs((i>>3)-(j>>3)),Math.abs((i&7)-(j&7))))}
+    s-=st*d*3}}
+  return side*s;
+ }
+ let nodes=0,deadline=0,abort=false;
+ function neg(b,side,d,a,be,ply,R){
+  if((++nodes&1023)===0&&Date.now()>deadline)abort=true;
+  if(abort)return 0;
+  let ms=gen(b,side,R);
+  if(!ms.length)return -10000+ply;
+  if(d<=0){const hasCap=ms[0].c.length>0;
+   if(!hasCap||ply>40)return evalb(b,side,R);
+   if(!R.must){const sp=evalb(b,side,R);if(sp>=be)return sp;if(sp>a)a=sp;ms=ms.filter(m=>m.c.length)}}
+  if(ms.length>1)ms.sort((x,y)=>(y.c.length-x.c.length)||(y.k-x.k));
+  let best=-1e9;
+  for(const m of ms){const v=-neg(apply(b,m),-side,d-1,-be,-a,ply+1,R);if(v>best)best=v;if(v>a)a=v;if(a>=be)break}
+  return best;
+ }
+ function think(o){
+  const b=Int8Array.from(o.b),side=o.side,R=o.R,ms=gen(b,side,R),lv=o.level;
+  if(ms.length<=1)return 0;
+  nodes=0;abort=false;
+  if(lv==='easy'&&Math.random()<.25)return Math.floor(Math.random()*ms.length);
+  if(lv!=='hard'){deadline=Date.now()+4000;const d=lv==='easy'?2:4,noise=lv==='easy'?70:8;let best=-1e9,bi=0;
+   ms.forEach((m,i)=>{const v=-neg(apply(b,m),-side,d-1,-1e9,1e9,1,R)+(Math.random()-.5)*noise;if(v>best){best=v;bi=i}});return bi}
+  deadline=Date.now()+(o.ms||1300);let order=ms.map((_,i)=>i),bi=0;
+  for(let d=1;d<=(o.maxD||12);d++){let a=-1e9,cur=-1;
+   for(const i of order){const v=-neg(apply(b,ms[i]),-side,d-1,-1e9,-a,1,R);if(abort)break;if(v>a){a=v;cur=i}}
+   if(abort&&d>1)break;
+   if(cur>=0){bi=cur;order=[cur,...order.filter(x=>x!==cur)]}
+   if(Math.abs(a)>9000||Date.now()>deadline)break}
+  return bi;
+ }
+ return{gen,apply,evalb,think};
+}
+/*ENGINE-END*/
+
+const E=ENGINE();
+/* Computer thinks in a Web Worker so the board never freezes; falls back to the main thread. */
+let W=null,reqN=0;const pend={};
+try{W=new Worker(URL.createObjectURL(new Blob([`const E=(${ENGINE.toString()})();onmessage=e=>postMessage({id:e.data.id,i:E.think(e.data)})`],{type:'text/javascript'})));
+ W.onmessage=e=>{const p=pend[e.data.id];delete pend[e.data.id];p&&p.res(e.data.i)};
+ W.onerror=()=>{W=null;for(const k in pend){const p=pend[k];delete pend[k];p.res(E.think(p.data))}};}catch(e){W=null}
+function think(data){return new Promise(res=>{if(W){const id=++reqN;pend[id]={res,data};W.postMessage({...data,b:Array.from(data.b),id})}else setTimeout(()=>res(E.think(data)),20)})}
+
+/* Puzzles: you are the bottom side (moving up), computer defends. w/W = yours, b/B = computer. Classic rules, must capture. */
+const PUZZLES=[
+ {t:'Clean sweep',n:1,b:["........","........","...b.b..","....w.W.","...b....","b.......",".w.b....","........"]},
+ {t:'Long chain',n:1,b:["........","......w.",".b.b....","W.W.....","...B....","w.......",".B......","........"]},
+ {t:'Quiet first',n:2,b:[".....W..","........","...b....","........","...b...b","......w.","...w....","........"]},
+ {t:'Royal squeeze',n:2,b:["........","....w...",".....w..","....B.b.","........","....b.W.","........","........"]},
+ {t:'Crowd control',n:2,b:["........","b.......","........","w.......","........","......b.",".w.W.b.b","......B."]},
+ {t:'Patience',n:3,b:["........","....w...",".......b","..b.W...",".....w..","........","...b.b..","........"]},
+ {t:'Many roads',n:3,b:["........","....b.W.",".......b","........","...W.w..","......b.","........","........"]},
+ {t:'Even fight',n:3,b:["........","b.......",".....W..","w...B.b.",".w......","....b...","...W....","........"]}];
+
+const CROWN='<svg viewBox="0 0 24 24"><path d="M3 18l1.5-10 4.5 4 3-6 3 6 4.5-4L21 18z" fill="var(--gold)" stroke="rgba(0,0,0,.45)" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const col=s=>s===1?'var(--p1)':'var(--p2)';
+let G=null;
+
+function parsePuzzle(pz){const b=new Int8Array(64);pz.b.join('').split('').forEach((ch,i)=>{b[i]={w:1,W:2,b:-1,B:-2}[ch]||0});return b}
+function startBoard(){const b=new Int8Array(64);for(let i=0;i<64;i++){const r=i>>3,c=i&7;if((r+c)%2){if(r<3)b[i]=-1;else if(r>4)b[i]=1}}return b}
+function names(g){return g.mode==='pvp'?{1:'Player 1',[-1]:'Player 2'}:{1:'You',[-1]:'Computer'}}
+const human=g=>g.mode==='pvp'||g.turn===1;
+const legal=g=>E.gen(g.b,g.turn,g.R);
+
+function setup(g,keepPz){
+ g.token=(g.token||0)+1;g.busy=false;g.anim=false;g.sel=null;g.hist=[];g.quiet=0;g.cap={1:0,[-1]:0};g.last=[];g.turn=1;g.pzMoves=0;
+ if(g.mode==='puzzle'){g.R={fly:false,must:true};g.b=parsePuzzle(PUZZLES[g.pz])}
+ else{g.R={fly:g.settings.rules==='fly',must:g.settings.must!=='off'};g.b=startBoard()}
+ g.over=false;
+}
+
+function build(g){
+ const st=g.stage;st.innerHTML='';
+ const wrap=FG.el('div','ck');g.wrap=wrap;
+ if(g.mode==='puzzle'){const pz=FG.el('div','ck-pz');g.pzBar=pz;wrap.append(pz)}
+ const n=names(g);
+ const bar=s=>{const e=FG.el('div','ck-bar',`<span class="ck-who"><span class="ck-dot" style="background:${col(s)}"></span><span>${n[s]}</span><span class="ck-left"></span></span><span class="ck-caps"><span class="ck-dot" style="background:${col(-s)}"></span><span class="ck-cn">0</span></span>`);e.title='Pieces captured';return e};
+ g.barTop=bar(-1);g.barBot=bar(1);
+ const board=FG.el('div','ck-board');board.tabIndex=0;board.setAttribute('role','grid');board.setAttribute('aria-label','Checkers board');g.board=board;
+ g.sq=[];for(let i=0;i<64;i++){const r=i>>3,c=i&7,s=FG.el('div','ck-sq '+((r+c)%2?'d':'l'));s.style.left=c*12.5+'%';s.style.top=r*12.5+'%';board.append(s);g.sq.push(s)}
+ g.pcLayer=FG.el('div');board.append(g.pcLayer);
+ board.addEventListener('click',e=>{const rc=board.getBoundingClientRect(),c=Math.floor((e.clientX-rc.left)/rc.width*8),r=Math.floor((e.clientY-rc.top)/rc.height*8);if(on8(r,c))tap(g,r*8+c)});
+ g.cur=-1;
+ board.addEventListener('keydown',e=>{const k=e.key;let cur=g.cur<0?59:g.cur,r=cur>>3,c=cur&7;
+  if(k==='ArrowUp')r--;else if(k==='ArrowDown')r++;else if(k==='ArrowLeft')c--;else if(k==='ArrowRight')c++;
+  else if((k==='Enter'||k===' ')&&g.cur>=0){e.preventDefault();tap(g,g.cur);return}
+  else if(k==='u'||k==='U'){undo(g);return}else return;
+  e.preventDefault();if(on8(r,c)){g.cur=r*8+c;paintMarks(g)}});
+ const btns=FG.el('div','ck-btns');
+ if(g.mode==='puzzle'){const rs=FG.el('button','fg-btn','Restart');rs.onclick=()=>{FG.sfx('tap');setup(g);render(g);next(g)};btns.append(rs)}
+ else{const u=FG.el('button','fg-btn','Undo');u.onclick=()=>undo(g);g.undoBtn=u;btns.append(u)}
+ wrap.append(g.barTop,board,g.barBot,btns);st.append(wrap);
+}
+const on8=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
+
+function renderPzBar(g){if(!g.pzBar)return;const solved=FG.store.get('pz-solved',[]),pz=PUZZLES[g.pz];
+ g.pzBar.innerHTML='';const prev=FG.el('button','fg-ib','<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'),nx=FG.el('button','fg-ib','<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>');
+ prev.setAttribute('aria-label','Previous puzzle');nx.setAttribute('aria-label','Next puzzle');
+ const mid=FG.el('div',null,`<b>Puzzle ${g.pz+1} of ${PUZZLES.length}${solved.includes(g.pz)?' <span class="ck-ok">✓</span>':''}</b><br><span>${pz.t} · win in ${pz.n}</span>`);mid.style.textAlign='center';
+ const go=d=>{FG.sfx('tap');g.pz=(g.pz+d+PUZZLES.length)%PUZZLES.length;FG.store.set('pz',g.pz);setup(g);render(g);next(g)};
+ prev.onclick=()=>go(-1);nx.onclick=()=>go(1);g.pzBar.append(prev,mid,nx)}
+
+function render(g,crownAt=-1){
+ g.pcLayer.innerHTML='';g.pcs={};
+ for(let i=0;i<64;i++){const p=g.b[i];if(!p)continue;const e=FG.el('div','ck-pc'+(Math.abs(p)===2?' k':''),`<i>${Math.abs(p)===2?CROWN:''}</i>`);
+  e.style.setProperty('--pc',col(p>0?1:-1));place(e,i);if(i===crownAt)e.classList.add('crown');g.pcLayer.append(e);g.pcs[i]=e}
+ const cnt=s=>g.b.reduce((a,p)=>a+(p&&(p>0?1:-1)===s?1:0),0);
+ [[g.barTop,-1],[g.barBot,1]].forEach(([e,s])=>{e.querySelector('.ck-cn').textContent=g.cap[s];e.querySelector('.ck-left').textContent='· '+cnt(s)+' left';e.classList.toggle('turn',!g.over&&g.turn===s)});
+ if(g.undoBtn)g.undoBtn.disabled=!g.hist.length;
+ renderPzBar(g);paintMarks(g);
+}
+function place(e,i){e.style.left=(i&7)*12.5+'%';e.style.top=(i>>3)*12.5+'%'}
+
+function paintMarks(g){
+ g.sq.forEach((s,i)=>{s.classList.toggle('last',g.last.includes(i));s.classList.remove('tgt','path');s.classList.toggle('cur',i===g.cur)});
+ Object.values(g.pcs||{}).forEach(e=>e.classList.remove('sel','can'));
+ if(g.over||g.anim||!human(g)||g.busy)return;
+ const ms=legal(g);
+ if(g.sel){const k=g.sel.pre.length,here=k?g.sel.pre[k-1]:g.sel.f;g.pcs[g.sel.f]?.classList.add('sel');
+  g.sel.c.forEach(m=>{g.sq[m.p[k]].classList.add('tgt');if(g.settings.hints!=='off')m.p.slice(k+1).forEach(x=>g.sq[x].classList.add('path'))});
+  void here}
+ else if(ms[0]?.c.length&&(g.R.must||g.settings.hints!=='off'))new Set(ms.filter(m=>m.c.length).map(m=>m.f)).forEach(f=>g.pcs[f]?.classList.add('can')); // glow pieces that can capture
+}
+
+function status(g){
+ if(g.over)return;const n=names(g),ms=legal(g),must=g.R.must&&ms[0]?.c.length;
+ let s=g.mode==='pvp'?`<span class="ck-dot" style="display:inline-block;vertical-align:-3px;background:${col(g.turn)}"></span> <b>${n[g.turn]}</b>'s turn`:g.turn===1?'<b>Your turn</b>':'Computer is thinking…';
+ if(human(g)&&must)s+=' · must capture';
+ if(g.mode==='puzzle'&&g.turn===1)s+=` · move ${g.pzMoves+1} of ${PUZZLES[g.pz].n}`;
+ if(g.mode!=='puzzle'&&g.quiet>=50)s+=` · draw in ${Math.ceil((80-g.quiet)/2)}`;
+ FG.status(s);
+}
+
+function tap(g,i){
+ if(g.over||g.anim||g.busy||!human(g))return;
+ const ms=legal(g),p=g.b[i];
+ if(g.sel){const k=g.sel.pre.length,hit=g.sel.c.filter(m=>m.p[k]===i);if(hit.length){step(g,i,hit);return}}
+ if(p&&(p>0?1:-1)===g.turn){const mine=ms.filter(m=>m.f===i);
+  if(!mine.length){FG.sfx('error');FG.buzz(30);if(ms.length&&ms[0].c.length&&g.R.must)FG.toast('You must capture');else FG.toast('That piece cannot move');resetSel(g);return}
+  FG.sfx('tap');resetSel(g);g.sel={f:i,pre:[],c:mine};paintMarks(g);return}
+ if(g.sel){resetSel(g);paintMarks(g)}
+}
+function resetSel(g){if(g.sel&&g.sel.pre.length){render(g)}g.sel=null}
+
+async function step(g,i,hit){
+ const s=g.sel,k=s.pre.length;s.pre.push(i);s.c=hit;
+ if(hit.length===1){g.sel=null;await play(g,hit[0],k);return}
+ // several paths share this step: show the piece there and offer the next jumps
+ const e=g.pcs[s.f];place(e,i);const cap=hit[0].c[k];if(cap!=null&&g.pcs[cap])g.pcs[cap].classList.add('gone');
+ FG.sfx(cap!=null?'capture':'move');paintMarks(g);
+}
+
+async function play(g,m,from=0){
+ const tok=g.token;g.anim=true;paintMarks(g);
+ g.hist.push({b:g.b.slice(),turn:g.turn,quiet:g.quiet,cap:{...g.cap},last:g.last,pzMoves:g.pzMoves});
+ const e=g.pcs[m.f];e?.classList.add('sel');
+ for(let k=from;k<m.p.length;k++){if(k>0||from===0){await sleep(k===from&&from>0?0:20)}
+  place(e,m.p[k]);const cap=m.c[k];
+  if(cap!=null){FG.sfx('capture');FG.buzz(15);setTimeout(()=>g.pcs[cap]?.classList.add('gone'),90)}else FG.sfx('move');
+  await sleep(200);if(tok!==g.token)return}
+ g.anim=false;
+ const side=g.turn;g.b=E.apply(g.b,m);g.cap[side]+=m.c.length;g.quiet=(m.c.length||m.k)?0:g.quiet+1;g.last=[m.f,...m.p];
+ if(side===1&&g.mode==='puzzle')g.pzMoves++;
+ g.turn=-side;render(g,m.k?m.p[m.p.length-1]:-1);
+ if(m.k){FG.sfx('pop');FG.toast(g.mode==='pvp'?names(g)[side]+' crowned a king!':side===1?'Crowned!':'Computer crowned a king');await sleep(250)}
+ if(!checkEnd(g))next(g);
+}
+
+function checkEnd(g){
+ const n=names(g);
+ if(!legal(g).length){const w=-g.turn,noneLeft=!g.b.some(p=>p&&(p>0?1:-1)===g.turn),why=noneLeft?'No pieces left.':'No legal moves left.';
+  g.over=true;render(g);g.over=false;
+  if(g.mode==='pvp')FG.end({outcome:'done',title:n[w]+' wins!',text:why,detail:n[w]+' won'});
+  else if(g.mode==='puzzle'){const sol=FG.store.get('pz-solved',[]);if(!sol.includes(g.pz))sol.push(g.pz);FG.store.set('pz-solved',sol);
+   const nx=(g.pz+1)%PUZZLES.length;FG.store.set('pz',nx);FG.end({outcome:'done',title:'Solved!',text:`Puzzle ${g.pz+1} cracked in ${g.pzMoves} move${g.pzMoves>1?'s':''}. Solved so far:`,detail:'Puzzle '+(g.pz+1),score:sol.length})}
+  else FG.end({outcome:w===1?'win':'loss',text:why,detail:g.cap[1]+'–'+g.cap[-1]+' captures'});
+  return true}
+ if(g.mode==='puzzle'&&g.turn===-1&&g.pzMoves>=PUZZLES[g.pz].n){g.over=true;render(g);g.over=false;
+  FG.end({outcome:'loss',record:false,title:'Not quite',text:`This one needs a win in ${PUZZLES[g.pz].n}. Look for a sacrifice or a multi-jump and try again.`});return true}
+ if(g.mode!=='puzzle'&&g.quiet>=80){g.over=true;render(g);g.over=false;FG.end({outcome:g.mode==='pvp'?'draw':'draw',text:'40 moves each with no capture or crowning.',detail:'40-move rule'});return true}
+ return false;
+}
+
+async function next(g){
+ status(g);
+ if(g.over||human(g))return;
+ g.busy=true;paintMarks(g);const tok=g.token;
+ const level=g.mode==='puzzle'?'hard':g.level;
+ const [i]=await Promise.all([think({b:g.b,side:-1,R:g.R,level}),FG.wait(level==='hard'?250:450)]);
+ if(tok!==g.token||g.over)return;
+ g.busy=false;const m=legal(g)[i]||legal(g)[0];await play(g,m,0);
+}
+
+function undo(g){
+ if(g.over||g.anim||!g.hist.length){FG.sfx('error');return}
+ FG.sfx('tap');g.token++;g.busy=false;g.sel=null;
+ let s;do{s=g.hist.pop()}while(g.mode==='cpu'&&s.turn!==1&&g.hist.length);
+ Object.assign(g,{b:s.b,turn:s.turn,quiet:s.quiet,cap:s.cap,last:s.last,pzMoves:s.pzMoves});render(g);next(g);
+}
+
+FG.init({id:'checkers',name:'Checkers',tagline:'Jump, chain and crown your way across the board.',
+ logo:`<svg viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="14" fill="var(--board)"/>
+ <path d="M8 36h28V8h28v28h28v28H64v28H36V64H8z" fill="var(--board2)"/>
+ <circle cx="36" cy="40" r="17" fill="var(--p2)"/><circle cx="36" cy="40" r="9" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="3"/>
+ <circle cx="62" cy="64" r="19" fill="var(--p1)"/><path d="M50 70l3-14 6 6 3-9 3 9 6-6 3 14z" fill="var(--gold)" stroke="rgba(0,0,0,.4)" stroke-width="2" stroke-linejoin="round"/>
+ <path d="M44 50q8-14 18-4" fill="none" stroke="var(--accent2)" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 7"/></svg>`,
+ rules:`<ul><li>Pieces move one square diagonally forward onto dark squares.</li>
+ <li>Jump over an enemy piece to capture it. If another jump follows, keep going: tap each landing square in turn.</li>
+ <li>Reach the far row to crown a king. Kings move and capture backwards too.</li>
+ <li><b>Classic</b> rules: kings step one square, men capture forward only. <b>Flying kings</b>: kings glide any distance and capture from afar, and men may capture backwards.</li>
+ <li><b>Must capture</b> on: if any capture is possible you have to take one.</li>
+ <li>You win when the other side has no pieces or no moves. 40 moves each with no capture or crowning is a draw.</li></ul>`,
+ modes:[{id:'cpu',name:'Vs computer',desc:'Easy, Medium or Hard',cpu:true},{id:'pvp',name:'Pass and play',desc:'Two players, one device'},
+  {id:'puzzle',name:'Puzzles',desc:'Win in N moves',badge:'New'}],
+ settings:[{id:'rules',label:'Rules',options:[['classic','Classic'],['fly','Flying kings']],default:'classic'},
+  {id:'must',label:'Must capture',options:[['on','On'],['off','Off']],default:'on'}],
+ start(g){G=g;g.pz=Math.min(FG.store.get('pz',0),PUZZLES.length-1);setup(g);build(g);render(g);next(g);setTimeout(()=>{if(matchMedia('(pointer:fine)').matches)g.board.focus({preventScroll:true})},50)},
+ stop(g){g.token++;g.over=true}});
+
+window.__test={get g(){return G},E,legal:()=>legal(G),play:i=>play(G,legal(G)[i]),PUZZLES,think,render:()=>render(G)};
+</script></body></html>

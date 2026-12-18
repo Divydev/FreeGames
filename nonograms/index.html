@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04283a"><title>Nonograms</title>
+<link rel="icon" href="../hub/icons/app-192.png">
+<link rel="stylesheet" href="../core/core.css">
+<style>
+/* ---------- Nonograms: board ---------- */
+.ng-play{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:0;flex:1}
+.ng-wrap{max-width:100%;overflow:auto;border-radius:14px;flex:none;overscroll-behavior:contain;position:relative}
+.ng-board{display:grid;grid-template-columns:auto auto;width:max-content;--cs:30px;--gap:1px;--fs:14px}
+.ng-corner{position:sticky;top:0;left:0;z-index:3;background:var(--panel2)}
+.ng-cols{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(var(--n),var(--cs));gap:var(--gap);padding:0 1px;background:var(--panel2)}
+.ng-rows{position:sticky;left:0;z-index:2;display:grid;grid-template-rows:repeat(var(--n),var(--cs));gap:var(--gap);padding:1px 0;background:var(--panel2)}
+.ng-cc{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:4px 0 3px;font-size:var(--fs);line-height:1.1;font-weight:700;border-radius:8px 8px 0 0}
+.ng-rc{display:flex;justify-content:flex-end;align-items:center;gap:calc(var(--fs)*.42);padding:0 6px 0 8px;font-size:var(--fs);font-weight:700;border-radius:8px 0 0 8px}
+.ng-cc.cur,.ng-rc.cur{background:var(--panel)}
+.ng-cc.done,.ng-rc.done{color:var(--muted);opacity:.45}
+.ng-cells{display:grid;grid-template-columns:repeat(var(--n),var(--cs));grid-auto-rows:var(--cs);gap:var(--gap);padding:1px;background:var(--line);
+ touch-action:none;cursor:crosshair;transition:background .6s}
+.ng-cells i{display:block;background:var(--board);position:relative;border-radius:2px;transition:background-color .12s,border-radius .4s,transform .4s}
+.ng-cells i.b{background:var(--board2)}
+.ng-cells i.f{background:var(--text);box-shadow:inset 0 -2px 0 var(--shadow)}
+.ng-cells i.x::before,.ng-cells i.x::after{content:'';position:absolute;left:22%;right:22%;top:50%;height:2px;margin-top:-1px;background:var(--muted);border-radius:2px;transform:rotate(45deg)}
+.ng-cells i.x::after{transform:rotate(-45deg)}
+.ng-cells i.bad{animation:ngShake .35s}
+.ng-cells i.bad.x::before,.ng-cells i.bad.x::after{background:var(--bad)}
+.ng-cells i.bad.f{background:var(--bad)}
+.ng-cells i.kc{outline:3px solid var(--gold);outline-offset:-2px;z-index:1}
+@keyframes ngShake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+/* solved: show the picture in colour, cell by cell */
+.ng-board.won .ng-cells{background:transparent;cursor:default}
+.ng-board.won .ng-cells i{background:transparent;box-shadow:none;border-radius:0}
+.ng-board.won .ng-cells i::before,.ng-board.won .ng-cells i::after{display:none}
+.ng-board.won .ng-cells i.p{background:var(--pc);transform:scale(1.08);transition-delay:var(--d)}
+.ng-board.won .ng-cc,.ng-board.won .ng-rc{opacity:.2}
+.ng-name{font-size:28px;font-weight:700;text-align:center;min-height:40px;margin-top:12px;color:var(--gold);text-shadow:0 3px 0 var(--shadow)}
+.ng-name:not(:empty){animation:fgPop .5s ease-out}
+/* toolbar */
+.ng-tools{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.ng-tools .fg-seg button{display:flex;align-items:center;gap:6px;padding:9px 14px}
+.ng-tools svg{width:18px;height:18px}
+.ng-tool{display:flex;align-items:center;gap:6px;padding:10px 14px;border-radius:14px;font-weight:700;background:var(--panel);box-shadow:0 3px 0 var(--panel2)}
+.ng-tool:active{transform:translateY(2px);box-shadow:0 1px 0 var(--panel2)}
+.ng-tool:disabled{opacity:.4}
+@media (max-width:430px){.ng-tool span{display:none}.ng-tool{padding:10px 12px}}
+.ng-tool[aria-pressed=true]{background:var(--accent2);color:var(--bg2)}
+.ng-hearts{color:var(--bad);letter-spacing:2px}
+.ng-hearts s{color:var(--muted);opacity:.4;text-decoration:none}
+/* picker (Picture book) and size chooser */
+.ng-pick{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;align-self:stretch;flex:1}
+.ng-pick .fg-seg{align-self:center}
+.ng-prog{color:var(--muted);font-weight:600}
+.ng-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;width:100%}
+.ng-thumb{background:var(--panel);border-radius:16px;padding:10px 8px 8px;box-shadow:0 4px 0 var(--panel2);display:flex;flex-direction:column;align-items:center;gap:6px}
+.ng-thumb:active{transform:translateY(3px);box-shadow:0 1px 0 var(--panel2)}
+.ng-thumb svg{width:64px;height:64px;border-radius:8px;background:var(--board)}
+.ng-thumb b{font-size:14px;line-height:1.1}
+.ng-thumb small{color:var(--muted);font-size:12px}
+.ng-thumb.solved small{color:var(--good)}
+.ng-pop svg{width:96px;height:96px;display:block;margin:0 auto 8px;image-rendering:pixelated}
+.ng-sizes{display:flex;flex-direction:column;gap:10px;width:100%;max-width:420px;margin-top:10px}
+.ng-sizes .fg-mode{margin:0}
+</style>
+</head><body>
+<script src="../core/core.js"></script>
+<script>
+/*DATA-START*/
+// Picture book: original pixel art. '.' = empty, letters = colour keys of that picture.
+const PICS=[
+ {id:'heart',name:'Heart',c:{r:'#ef476f',w:'#ffd6e0'},g:['.r.r.','rwrrr','rrrrr','.rrr.','..r..']},
+ {id:'star',name:'Star',c:{y:'#ffd166'},g:['..y..','.yyy.','yyyyy','.yyy.','.y.y.']},
+ {id:'house',name:'House',c:{r:'#e4572e',w:'#f6e7c1',d:'#8a5a44'},g:['..r..','.rrr.','rrrrr','.wdw.','.wdw.']},
+ {id:'mushroom',name:'Mushroom',c:{r:'#e63946',s:'#fff3e6',t:'#f1dcc0'},g:['.rrr.','rsrrs','rrrrr','..t..','.ttt.']},
+ {id:'pine',name:'Pine tree',c:{g:'#3bb273',t:'#8a5a44'},g:['..g..','.ggg.','ggggg','..t..','..t..']},
+ {id:'ghost',name:'Ghost',c:{w:'#eef2ff',k:'#2d2a4a'},g:['.www.','wkwkw','wwwww','wwwww','w.w.w']},
+ {id:'fish',name:'Fish',c:{o:'#ff8c42',w:'#fff4e0',k:'#1d1d2c',f:'#3fc1c9'},g:[
+  '...fff....','..ffff...f','.oooooo.ff','okoowoooff','oooowooof.','oooowooof.','oooowoooff','.oooooo.ff','..ff.....f','..........']},
+ {id:'cat',name:'Cat',c:{c:'#f4a259',p:'#ff8fab',w:'#fff1e0'},g:[
+  '.c......c.','.cc....cc.','.cccccccc.','cccccccccc','cc.cccc.cc','cc.cccc.cc','ccccppcccc','cwccppccwc','.cccccccc.','..cccccc..']},
+ {id:'rocket',name:'Rocket',c:{r:'#ef476f',w:'#e8edf5',b:'#4cc9f0',y:'#ffd166'},g:[
+  '....rr....','...rrrr...','...wwww...','...wbbw...','...wbbw...','...wwww...','..rwwwwr..','.rrwwwwrr.','.r.yyyy.r.','....yy....']},
+ {id:'boat',name:'Sailboat',c:{k:'#6b4f3a',w:'#f8f9fa',r:'#ef476f',h:'#b5651d',b:'#4cc9f0'},g:[
+  '....k.....','....kr....','...wkrr...','..wwkww...','.wwwkwww..','....k.....','hhhhhhhhhh','.hhhhhhhh.','..hhhhhh..','bb..bb..bb']},
+ {id:'apple',name:'Apple',c:{t:'#7a4e2d',g:'#57cc99',r:'#e63946',w:'#ffd6d6'},g:[
+  '....t.gg..','....tgg...','.rrr.rrrr.','rrrrrrrrrr','rrwrrrrrrr','rwrrrrrrrr','rrrrrrrrrr','rrrrrrrrrr','.rrrrrrrr.','..rrrrrr..']},
+ {id:'umbrella',name:'Umbrella',c:{p:'#b388eb',y:'#ffd166',k:'#5c4d7d'},g:[
+  '.....k....','...pppp...','.ppyyyypp.','ppyyyyyypp','pp...k..pp','.....k....','.....k....','.....k....','..k..k....','...kk.....']},
+ {id:'crab',name:'Crab',c:{r:'#f25c54',k:'#1d1d2c'},g:[
+  '.r......r.','rr.k..k.rr','r..k..k..r','rr.rrrr.rr','.rrrrrrrr.','..rrrrrr..','.rrrrrrrr.','r.r....r.r','.r.r..r.r.','..........']},
+ {id:'icecream',name:'Ice cream',c:{r:'#e63946',p:'#ffafcc',m:'#95e6c4',c:'#d4a373'},g:[
+  '.....r....','...pppp...','..pppppp..','..pppppp..','..mmmmmm..','.mmmmmmmm.','..cccccc..','...cccc...','...cccc...','....cc....']},
+ {id:'turtle',name:'Turtle',c:{s:'#a7e08a',k:'#1d1d2c',g:'#2a9d8f',d:'#1f6f66'},g:[
+  '......sss......','.....sksks.....','......sss......','..ss..ggg..ss..','.ssssgggggssss.','.sssgdgdgdgsss.','..ggdddgdddgg..','..gdgggdgggdg..','..ggdddgdddgg..','...gggdgdggg...','.ssssgdgdgssss.','.sss..ggg..sss.','..s....s....s..','.......s.......','...............']},
+ {id:'butterfly',name:'Butterfly',c:{p:'#b388eb',y:'#ffd166',k:'#3d2c5c'},g:[
+  '....k.....k....','.ppp.k...k.ppp.','ppppp.k.k.ppppp','ppyypp.k.ppyypp','pyyyypkkkpyyyyp','ppyyppkkkppyypp','.pppppkkkppppp.','..ppppkkkpppp..','..pppp.k.pppp..','.ppyyp.k.pyypp.','ppyyyp.k.pyyypp','ppyypp.k.ppyypp','.pppp..k..pppp.','..pp.......pp..','...............']},
+ {id:'castle',name:'Castle',c:{r:'#ef476f',k:'#6b4f3a',g:'#adb5bd',n:'#57cc99'},g:[
+  '.r.....r.....r.','.rr....rr....rr','.k.....k.....k.','g.g...g.g...g.g','ggg...ggg...ggg','g.g...g.g...g.g','ggggggggggggggg','ggggggggggggggg','gg.gg.ggg.gg.gg','ggggggggggggggg','ggggggg.ggggggg','gggggg...gggggg','gggggg...gggggg','gggggg...gggggg','nnnnnnnnnnnnnnn']},
+ {id:'whale',name:'Whale',c:{c:'#9be7ff',b:'#3a86ff',w:'#cfe8ff',k:'#1d1d2c',a:'#4cc9f0'},g:[
+  '..c.c..........','...c...........','..ccc..........','...c...........','..bbbbbb.......','.bbbbbbbbb.....','bbbkbbbbbbb...b','bbbbbbbbbbbb.bb','bwwbbbbbbbbbbb.','.wwwwwbbbbbbb..','..wwwwwbbb.....','....bbbbb......','...............','.aa...aa...aa..','aaaaaaaaaaaaaaa']},
+ {id:'owl',name:'Owl',c:{o:'#a06a42',w:'#fffaf0',k:'#1d1d2c',y:'#ffb703',l:'#e9c9a3',t:'#6b4f3a'},g:[
+  '..o.........o..','..oo.......oo..','..ooooooooooo..','.ooowwwowwwooo.','.oowwkwowkwwoo.','.ooowwwowwwooo.','.ooooooyoooooo.','.oollllllllloo.','.olllllllllllo.','.olllllllllllo.','.oollllllllloo.','..ooooooooooo..','....ooooooo....','....yy...yy....','ttttttttttttttt']},
+ {id:'flower',name:'Flower pot',c:{p:'#ff70a6',y:'#ffd166',g:'#3bb273',l:'#70e000',t:'#e76f51'},g:[
+  '.....ppppp.....','...pppp.pppp...','..ppp.yyy.ppp..','..pp.yyyyy.pp..','..ppp.yyy.ppp..','...pppp.pppp...','.....ppgpp.....','.......g.......','..lll..g..lll..','...llllgllll...','.......g.......','..ttttttttttt..','...ttttttttt...','...ttttttttt...','....ttttttt....']}
+];
+// Line solver: for each row/column, keep only cell values that appear in SOME arrangement of the clue
+// that fits what is already known. Repeat until nothing changes. If every cell ends up known, the
+// puzzle has exactly one solution (each deduction is forced).
+function lineSolve(clue,line){
+ const n=line.length,k=clue.length,z=new Int32Array(n+1),o=new Int32Array(n+1);
+ for(let i=0;i<n;i++){z[i+1]=z[i]+(line[i]===0);o[i+1]=o[i]+(line[i]===1)}
+ const f=[];for(let i=0;i<=n+1;i++)f.push(new Uint8Array(k+1));
+ for(let i=n;i>=0;i--)for(let j=k;j>=0;j--){
+  if(j===k){f[i][j]=o[n]-o[i]===0?1:0;continue}
+  let ok=i<n&&line[i]!==1&&f[i+1][j];
+  const e=i+clue[j];
+  if(!ok&&e<=n&&z[e]-z[i]===0){ok=e===n?(j+1===k):(line[e]!==1&&f[e+1][j+1])}
+  f[i][j]=ok?1:0}
+ if(!f[0][0])return null;
+ const g=[];for(let i=0;i<=n+1;i++)g.push(new Uint8Array(k+1));g[0][0]=1;
+ const cf=new Uint8Array(n),ce=new Uint8Array(n);
+ for(let i=0;i<=n;i++)for(let j=0;j<=k;j++){
+  if(!g[i][j]||!f[i][j])continue;
+  if(j===k){for(let t=i;t<n;t++)ce[t]=1;continue}
+  if(i<n&&line[i]!==1&&f[i+1][j]){ce[i]=1;g[i+1][j]=1}
+  const e=i+clue[j];
+  if(e<=n&&z[e]-z[i]===0&&(e===n?j+1===k:(line[e]!==1&&f[e+1][j+1]))){for(let t=i;t<e;t++)cf[t]=1;if(e<n){ce[e]=1;g[e+1][j+1]=1}}}
+ const r=new Array(n);for(let i=0;i<n;i++)r[i]=cf[i]&&ce[i]?-1:cf[i]?1:0;return r}
+function runs(a){const r=[];let c=0;for(const v of a){if(v===1)c++;else if(c){r.push(c);c=0}}if(c)r.push(c);return r}
+function clues(sol,R,C){const rows=[],cols=[];for(let r=0;r<R;r++)rows.push(runs(sol.slice(r*C,r*C+C)));
+ for(let c=0;c<C;c++){const a=[];for(let r=0;r<R;r++)a.push(sol[r*C+c]);cols.push(runs(a))}return{rows,cols}}
+// returns the grid (-1 unknown, 0, 1) after line-solving, and whether it is fully solved
+function gridSolve(rowC,colC){
+ const R=rowC.length,C=colC.length,gr=new Array(R*C).fill(-1);let dirty=true,ok=true;
+ const rq=new Uint8Array(R).fill(1),cq=new Uint8Array(C).fill(1);
+ while(dirty&&ok){dirty=false;
+  for(let r=0;r<R&&ok;r++){if(!rq[r])continue;rq[r]=0;const line=gr.slice(r*C,r*C+C),s=lineSolve(rowC[r],line);if(!s){ok=false;break}
+   for(let c=0;c<C;c++)if(line[c]===-1&&s[c]!==-1){gr[r*C+c]=s[c];cq[c]=1;dirty=true}}
+  for(let c=0;c<C&&ok;c++){if(!cq[c])continue;cq[c]=0;const line=[];for(let r=0;r<R;r++)line.push(gr[r*C+c]);const s=lineSolve(colC[c],line);if(!s){ok=false;break}
+   for(let r=0;r<R;r++)if(line[r]===-1&&s[r]!==-1){gr[r*C+c]=s[r];rq[r]=1;dirty=true}}}
+ return{ok,solved:ok&&gr.every(v=>v!==-1),grid:gr}}
+function picToPuzzle(p){const R=p.g.length,C=p.g[0].length,sol=[],col=[];
+ p.g.forEach(row=>{for(const ch of row){sol.push(ch==='.'?0:1);col.push(ch==='.'?null:p.c[ch])}});
+ return{id:p.id,name:p.name,R,C,sol,col,...clues(sol,R,C)}}
+/*DATA-END*/
+
+/* ---------- puzzles made on the fly (Random, Daily) ---------- */
+function mulberry(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+const ADJ=['Sleepy','Wobbly','Cosmic','Tiny','Jolly','Fuzzy','Secret','Lucky','Brave','Dizzy','Sunny','Mossy','Sparkly','Quiet','Bouncy'];
+const NOUN=['Moth','Robot','Totem','Comet','Glyph','Beetle','Mask','Crystal','Sprite','Rune','Lantern','Critter','Kite','Emblem','Jelly'];
+// Make a random mirror-symmetric blob picture (reads like a creature or emblem), then nudge cells until the
+// line solver proves it has one solution. Deterministic for a given rng, so Daily is the same for everyone.
+function makeRandom(N,rng){
+ for(let attempt=0;attempt<40;attempt++){
+  let g=new Array(N*N).fill(0);const half=Math.ceil(N/2),dens=.42+rng()*.14;
+  for(let r=0;r<N;r++)for(let c=0;c<half;c++){const v=rng()<dens?1:0;g[r*N+c]=v;g[r*N+N-1-c]=v}
+  if(N>5){const h=g.slice();for(let r=0;r<N;r++)for(let c=0;c<N;c++){let s=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&cc>=0&&rr<N&&cc<N)s+=h[rr*N+cc]}g[r*N+c]=s>=7?1:s<=2?0:h[r*N+c]}}
+  for(let fix=0;fix<N*3;fix++){
+   const {rows,cols}=clues(g,N,N),res=gridSolve(rows,cols);
+   if(res.solved){const fill=g.reduce((a,b)=>a+b,0),parts=rows.concat(cols).reduce((a,l)=>a+l.length,0)/(2*N);
+    if(fill<N*N*.35||fill>N*N*.75||parts<(N<=5?1.1:N<=10?1.6:1.9))break;return dress(g,N,rng)}
+   const open=[];res.grid.forEach((v,i)=>{if(v===-1)open.push(i)});
+   const i=open[Math.floor(rng()*open.length)];g[i]=1-g[i]}}
+ return null}
+function dress(sol,N,rng){const h1=Math.floor(rng()*360),h2=(h1+60+Math.floor(rng()*120))%360,col=[];
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=r/(N-1||1),edge=c===0||r===0||c===N-1||r===N-1||!sol[(r-1)*N+c]||!sol[(r+1)*N+c]||!sol[r*N+c-1]||!sol[r*N+c+1];
+  const h=Math.round(h1+(h2-h1)*t);col.push(sol[r*N+c]?`hsl(${h} 75% ${edge?50:64}%)`:null)}
+ const name=ADJ[Math.floor(rng()*ADJ.length)]+' '+NOUN[Math.floor(rng()*NOUN.length)];
+ return{id:'rnd',name,R:N,C:N,sol,col,...clues(sol,N,N)}}
+
+/* ---------- game ---------- */
+const SIZES=[['easy','Easy',5],['medium','Medium',10],['hard','Hard',15]];
+const ICO={fill:'<svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3" fill="currentColor"/></svg>',
+ mark:'<svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+ undo:'<svg viewBox="0 0 20 20"><path d="M7 5L3 9l4 4M3.5 9H12a5 5 0 010 10H9" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ zoom:'<svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="M13 13l5 5M6 8.5h5M8.5 6v5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'};
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let G=null; // the running game object (FG's g plus our state)
+
+function thumbSVG(P,show){const N=P.R;let s=`<svg viewBox="0 0 ${N} ${N}" aria-hidden="true">`;
+ if(show){P.sol.forEach((v,i)=>{if(v)s+=`<rect x="${i%N}" y="${Math.floor(i/N)}" width="1.02" height="1.02" fill="${P.col[i]}"/>`})}
+ else s+=`<text x="${N/2}" y="${N*.72}" font-size="${N*.62}" text-anchor="middle" fill="var(--muted)" font-weight="700">?</text>`;
+ return s+'</svg>'}
+
+function showBook(g){FG.guardLeave(false);FG.status('Pick a picture to paint');
+ const solved=FG.store.get('solved',{}),box=FG.el('div','ng-pick'),all=PICS.map(picToPuzzle);
+ const done=all.filter(p=>solved[p.id]!=null).length;
+ const size=FG.store.get('bookSize',5);
+ box.innerHTML=`<div class="ng-prog">${done} of ${all.length} pictures solved</div>`;
+ const seg=FG.el('div','fg-seg');[[5,'5×5'],[10,'10×10'],[15,'15×15']].forEach(([n,l])=>{const b=FG.el('button',null,l);b.setAttribute('aria-pressed',n===size);
+  b.onclick=()=>{FG.sfx('tap');FG.store.set('bookSize',n);showBook(g)};seg.append(b)});box.append(seg);
+ const grid=FG.el('div','ng-thumbs');all.filter(p=>p.R===size).forEach((p,i)=>{const ok=solved[p.id]!=null;
+  const b=FG.el('button','ng-thumb'+(ok?' solved':''),thumbSVG(p,ok)+`<b>${ok?FG.esc(p.name):'Puzzle '+(i+1)}</b><small>${ok?'Best '+fmt(solved[p.id]):p.R+'×'+p.C}</small>`);
+  b.onclick=()=>{g.detail=p.R+'×'+p.C+' '+p.name;play(g,p)};grid.append(b)});
+ box.append(grid);g.stage.innerHTML='';g.stage.append(box);g.stage.style.justifyContent='flex-start'}
+
+function showSizes(g){FG.guardLeave(false);FG.status('Choose a size');const last=FG.store.get('rndSize','medium'),box=FG.el('div','ng-sizes');
+ SIZES.forEach(([id,name,n])=>{const b=FG.el('button','fg-mode'+(id===last?' hot':''),`<b>${name}</b><small>${n}×${n} random picture</small>`);
+  b.onclick=()=>{FG.store.set('rndSize',id);FG.status('Drawing a fresh picture…');
+   setTimeout(()=>{let P=null;for(let t=0;t<50&&!P;t++)P=makeRandom(n,Math.random);g.detail=name+' '+n+'×'+n;play(g,P)},30)};box.append(b)});
+ g.stage.innerHTML='';g.stage.append(box)}
+
+function play(g,P){
+ FG.guardLeave(true);g.stage.style.justifyContent='';
+ const N=P.R,M=P.C,cnt=N*M;
+ Object.assign(g,{P,st:new Int8Array(cnt),locked:new Uint8Array(cnt),undo:[],tool:'fill',lives:3,check:FG.settings.check!=='off',
+  zoom:false,t0:Date.now(),secs:0,done:false,cur:-1,drag:null});
+ g.stage.innerHTML='';const wrapP=FG.el('div','ng-play'),wrap=FG.el('div','ng-wrap'),board=FG.el('div','ng-board');
+ board.style.setProperty('--n',M);
+ const corner=FG.el('div','ng-corner'),colsEl=FG.el('div','ng-cols'),rowsEl=FG.el('div','ng-rows'),cells=FG.el('div','ng-cells');
+ rowsEl.style.gridTemplateRows=`repeat(${N},var(--cs))`;
+ g.cc=P.cols.map(cl=>{const d=FG.el('div','ng-cc',(cl.length?cl:[0]).map(v=>`<span>${v}</span>`).join(''));colsEl.append(d);return d});
+ g.rc=P.rows.map(cl=>{const d=FG.el('div','ng-rc',(cl.length?cl:[0]).map(v=>`<span>${v}</span>`).join(''));rowsEl.append(d);return d});
+ g.cells=[];for(let i=0;i<cnt;i++){const r=Math.floor(i/M),c=i%M,d=document.createElement('i');if((Math.floor(r/5)+Math.floor(c/5))%2)d.className='b';d.dataset.b=d.className;cells.append(d);g.cells.push(d)}
+ board.append(corner,colsEl,rowsEl,cells);wrap.append(board);
+ const name=FG.el('div','ng-name');
+ const tools=FG.el('div','ng-tools'),seg=FG.el('div','fg-seg');seg.setAttribute('aria-label','Tool');
+ [['fill','Fill'],['mark','Mark']].forEach(([id,l])=>{const b=FG.el('button',null,ICO[id]+l);b.setAttribute('aria-pressed',id==='fill');b.onclick=()=>setTool(g,id);b.dataset.tool=id;seg.append(b)});
+ const undoB=FG.el('button','ng-tool',ICO.undo+'<span>Undo</span>');undoB.setAttribute('aria-label','Undo');undoB.onclick=()=>doUndo(g);undoB.disabled=true;
+ const zoomB=FG.el('button','ng-tool',ICO.zoom+'<span>Zoom</span>');zoomB.setAttribute('aria-label','Zoom');zoomB.setAttribute('aria-pressed','false');zoomB.onclick=()=>{g.zoom=!g.zoom;zoomB.setAttribute('aria-pressed',g.zoom);FG.sfx('tap');layout(g);if(g.zoom&&!g.zoomTip){g.zoomTip=1;FG.toast('Drag the clue numbers to scroll',2200)}};
+ tools.append(seg,undoB);if(N>5)tools.append(zoomB);
+ wrapP.append(wrap,tools);g.stage.append(wrapP);
+ Object.assign(g,{board,wrap,cellsEl:cells,nameEl:name,seg,undoB,zoomB,tools});
+ // pointer: press decides the action (fill, mark or clear), dragging paints a straight line
+ cells.addEventListener('pointerdown',e=>down(g,e));cells.addEventListener('pointermove',e=>move(g,e));
+ cells.addEventListener('pointerup',e=>up(g,e));cells.addEventListener('pointercancel',e=>up(g,e));
+ cells.addEventListener('contextmenu',e=>e.preventDefault());
+ g.onResize=()=>layout(g);addEventListener('resize',g.onResize);
+ g.onKey=e=>key(g,e);addEventListener('keydown',g.onKey);
+ if(FG.settings.autox!=='off')autoCross(g);layout(g);render(g);status(g);
+ g.timer=setInterval(()=>{if(!g.done&&!g.over){g.secs=Math.floor((Date.now()-g.t0)/1000);status(g)}},1000)}
+
+function layout(g){const P=g.P,N=P.R,M=P.C,b=g.board;
+ const maxR=Math.max(...P.rows.map(r=>Math.max(1,r.length))),maxC=Math.max(...P.cols.map(c=>Math.max(1,c.length)));
+ const availW=Math.min(innerWidth-24,700),availH=innerHeight-56-44-24-72;
+ let cs=24,fs=14;
+ for(let k=0;k<6;k++){fs=Math.max(11,Math.min(17,Math.round(cs*.52)));
+  const rw=maxR*fs*1.05+14,ch=maxC*fs*1.12+8;cs=Math.floor(Math.min((availW-rw)/M,(availH-ch)/N))-2}
+ cs=Math.max(16,Math.min(48,cs));if(g.zoom)cs=Math.max(36,Math.round(cs*1.6));
+ fs=Math.max(11,Math.min(17,Math.round(cs*.52)));
+ b.style.setProperty('--cs',cs+'px');b.style.setProperty('--fs',fs+'px');b.style.setProperty('--gap',N>10&&cs<24?'1px':'2px');
+ g.wrap.style.maxHeight=Math.max(240,innerHeight-56-44-24-72)+'px'}
+
+function setTool(g,t){g.tool=t;FG.sfx('tap');[...g.seg.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t))}
+function cellAt(g,e){const r=g.cellsEl.getBoundingClientRect(),M=g.P.C,N=g.P.R,step=r.width/M;
+ const c=Math.max(0,Math.min(M-1,Math.floor((e.clientX-r.left)/step))),rr=Math.max(0,Math.min(N-1,Math.floor((e.clientY-r.top)/(r.height/N))));return[rr,c]}
+function down(g,e){if(g.done||g.over)return;e.preventDefault();g.cellsEl.setPointerCapture(e.pointerId);
+ const[r,c]=cellAt(g,e),i=r*g.P.C+c,tool=e.button===2?'mark':g.tool,tv=tool==='fill'?1:2,cur=g.st[i];
+ // action: what cells we touch (from) and what they become (to)
+ const act=cur===tv?{from:[tv],to:0}:cur===0?{from:[0],to:tv}:{from:[0,3-tv],to:tv};
+ g.drag={r0:r,c0:c,r,c,act,snap:g.st.slice(),before:g.st.slice(),axis:null};g.cur=i;
+ paint(g);FG.sfx(act.to===1?'place':'tap')}
+function move(g,e){const d=g.drag;if(!d){if(e.pointerType==='mouse'&&!g.done){const[r,c]=cellAt(g,e);const i=r*g.P.C+c;if(i!==g.cur){g.cur=i;render(g)}}return}
+ const[r,c]=cellAt(g,e);if(r===d.r&&c===d.c)return;
+ if(!d.axis&&(r!==d.r0||c!==d.c0))d.axis=Math.abs(r-d.r0)>=Math.abs(c-d.c0)?'v':'h';
+ d.r=r;d.c=c;paint(g)}
+function lineCells(g){const d=g.drag,M=g.P.C,out=[];
+ if(!d.axis)return[d.r0*M+d.c0];
+ if(d.axis==='v'){const s=Math.sign(d.r-d.r0)||1;for(let r=d.r0;r!==d.r+s;r+=s)out.push(r*M+d.c0)}
+ else{const s=Math.sign(d.c-d.c0)||1;for(let c=d.c0;c!==d.c+s;c+=s)out.push(d.r0*M+c)}
+ g.cur=out[out.length-1];return out}
+function paint(g){const d=g.drag,P=g.P;g.st=d.snap.slice();
+ for(const i of lineCells(g)){if(g.locked[i]||!d.act.from.includes(g.st[i]))continue;
+  if(g.check&&d.act.to!==0&&((d.act.to===1)!==(P.sol[i]===1))){mistake(g,i);return}
+  g.st[i]=d.act.to}
+ render(g)}
+function mistake(g,i){const d=g.drag;g.st[i]=g.P.sol[i]?1:2;g.locked[i]=1;d.snap=g.st.slice();g.lives--;
+ g.cells[i].classList.add('bad');FG.sfx('error');FG.buzz(90);
+ finish(g);if(g.lives<=0)lose(g);else FG.toast(g.lives===1?'Wrong cell. Last heart!':'Wrong cell. -1 heart')}
+function up(g,e){if(!g.drag)return;finish(g)}
+function finish(g){const d=g.drag;g.drag=null;if(!d)return;
+ const prevDone=doneLines(g);if(FG.settings.autox!=='off')autoCross(g);
+ if(g.st.some((v,i)=>v!==d.before[i])){g.undo.push(d.before);if(g.undo.length>200)g.undo.shift()}
+ const nowDone=doneLines(g);if(nowDone.n>prevDone.n)FG.sfx('pop');
+ render(g);status(g);checkWin(g)}
+function lineRuns(g,isRow,k){const P=g.P,a=[];if(isRow)for(let c=0;c<P.C;c++)a.push(g.st[k*P.C+c]);else for(let r=0;r<P.R;r++)a.push(g.st[r*P.C+k]);return runs(a)}
+const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+function doneLines(g){const P=g.P,rows=P.rows.map((cl,k)=>same(lineRuns(g,1,k),cl)),cols=P.cols.map((cl,k)=>same(lineRuns(g,0,k),cl));
+ return{rows,cols,n:rows.filter(Boolean).length+cols.filter(Boolean).length}}
+function autoCross(g){const P=g.P,dl=doneLines(g);
+ dl.rows.forEach((ok,r)=>{if(ok)for(let c=0;c<P.C;c++)if(g.st[r*P.C+c]===0)g.st[r*P.C+c]=2});
+ dl.cols.forEach((ok,c)=>{if(ok)for(let r=0;r<P.R;r++)if(g.st[r*P.C+c]===0)g.st[r*P.C+c]=2})}
+function doUndo(g){if(g.done||!g.undo.length)return;FG.sfx('move');const prev=g.undo.pop();
+ g.st=prev.map((v,i)=>g.locked[i]?g.st[i]:v);render(g);status(g)}
+function render(g){if(!g.cells)return;const P=g.P,M=P.C,cr=g.cur>=0?Math.floor(g.cur/M):-1,cc=g.cur>=0?g.cur%M:-1;
+ g.cells.forEach((d,i)=>{const v=g.st[i];d.className=d.dataset.b+(v===1?' f':v===2?' x':'')+(g.locked[i]?' bad':'')+(i===g.cur&&g.kb?' kc':'')});
+ const dl=doneLines(g);
+ g.rc.forEach((e,r)=>{e.classList.toggle('done',dl.rows[r]);e.classList.toggle('cur',r===cr&&!g.done)});
+ g.cc.forEach((e,c)=>{e.classList.toggle('done',dl.cols[c]);e.classList.toggle('cur',c===cc&&!g.done)});
+ if(g.undoB)g.undoB.disabled=!g.undo.length}
+function status(g){if(!g.P)return;const P=g.P;
+ const hearts=g.check?` · <span class="ng-hearts" aria-label="${g.lives} hearts">${'♥'.repeat(Math.max(0,g.lives))}<s>${'♥'.repeat(3-Math.max(0,g.lives))}</s></span>`:'';
+ const what=g.mode==='daily'?'Daily '+today():g.mode==='random'?g.detail:P.R+'×'+P.C+' puzzle';
+ FG.status(`${FG.esc(what)} · <b>${fmt(g.secs)}</b>${hearts}`)}
+function isSolved(g){const s=g.P.sol;for(let i=0;i<s.length;i++)if((g.st[i]===1)!==(s[i]===1))return false;return true}
+function reveal(g){const P=g.P,M=P.C;g.done=true;clearInterval(g.timer);g.cur=-1;g.kb=false;
+ g.cells.forEach((d,i)=>{d.className=d.dataset.b+(P.sol[i]?' p':'');if(P.sol[i]){d.style.setProperty('--pc',P.col[i]);d.style.setProperty('--d',((Math.floor(i/M)+i%M)*28)+'ms')}});
+ g.board.classList.add('won');if(g.zoom){g.zoom=false;layout(g)}g.wrap.scrollTo(0,0);g.tools.replaceWith(g.nameEl)}
+function checkWin(g){if(g.done||!isSolved(g))return;g.secs=Math.floor((Date.now()-g.t0)/1000);reveal(g);const P=g.P;
+ setTimeout(()=>{g.nameEl.textContent=P.name},300);status(g);
+ if(g.mode==='book'){const s=FG.store.get('solved',{});s[P.id]=s[P.id]==null?g.secs:Math.min(s[P.id],g.secs);FG.store.set('solved',s)}
+ if(g.mode==='daily'){const s=FG.store.get('daily',{});if(s[today()]==null)s[today()]=g.secs;FG.store.set('daily',s)}
+ const ms=g.mistakes=3-g.lives;
+ FG.end({outcome:'done',score:g.secs,title:P.name+'!',text:`Painted in ${fmt(g.secs)}`+(g.check?` with ${ms} mistake${ms===1?'':'s'}.`:'.'),detail:g.detail,delay:1900});popupPic(g,1950)}
+// core popup text is plain; slip the coloured picture into it so the reveal stays visible
+function popupPic(g,ms){const P=g.P;g.picT=setTimeout(()=>{const d=document.querySelector('.fg-modal:not([hidden])>div');if(!d||d.querySelector('.ng-pop'))return;
+ const w=FG.el('div','ng-pop',thumbSVG(P,true));d.insertBefore(w,d.firstChild)},ms)}
+function lose(g){g.drag=null;const P=g.P;reveal(g);setTimeout(()=>{g.nameEl.textContent=P.name},300);
+ FG.end({outcome:'loss',title:'Out of hearts',text:`It was a ${P.name}. Turn off "Check mistakes" in Settings for free play.`,detail:g.detail,delay:1900});popupPic(g,1950)}
+function key(g,e){if(g.done||g.over||!g.cells||document.querySelector('.fg-modal:not([hidden]),.fg-sheet:not([hidden])'))return;
+ const P=g.P,M=P.C,N=P.R,k=e.key;let i=g.cur<0?0:g.cur,r=Math.floor(i/M),c=i%M;
+ const mv={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[k];
+ if(mv){e.preventDefault();r=(r+mv[0]+N)%N;c=(c+mv[1]+M)%M;g.cur=r*M+c;g.kb=true;render(g);
+  if(e.shiftKey&&g.kdrag!=null){apply(g,g.cur,g.kdrag)}return}
+ if(k===' '||k==='Enter'||k==='f'||k==='x'||k==='m'){e.preventDefault();g.kb=true;if(g.cur<0)g.cur=0;
+  const tv=(k==='x'||k==='m')?2:k==='f'?1:(g.tool==='fill'?1:2);g.kdrag=g.st[g.cur]===tv?0:tv;apply(g,g.cur,g.kdrag);return}
+ if(k==='z'||k==='Backspace'){e.preventDefault();doUndo(g)}}
+function apply(g,i,to){const tv=to||1,fake={r0:Math.floor(i/g.P.C),c0:i%g.P.C,act:{from:to===0?[g.st[i]]:[0,3-tv],to},snap:g.st.slice(),before:g.st.slice(),axis:null};
+ if(g.locked[i])return;g.drag=fake;paint(g);if(g.drag){FG.sfx(to===1?'place':'tap');finish(g)}g.cur=i;render(g)}
+
+FG.init({id:'nonograms',name:'Nonograms',tagline:'Pixel Peek: crack the number clues, reveal a hidden picture.',scoreLow:true,hints:false,
+ logo:`<svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="20" fill="var(--panel)"/>
+  <g font-size="10" font-weight="700" fill="var(--muted)" text-anchor="middle"><text x="40" y="26">1</text><text x="51" y="26">3</text><text x="62" y="26">3</text><text x="73" y="26">3</text><text x="84" y="26">1</text>
+  <text x="21" y="40">1 1</text><text x="21" y="51">5</text><text x="21" y="62">3</text><text x="21" y="73">1</text><text x="21" y="84">0</text></g>
+  <rect x="34" y="31" width="56" height="56" rx="4" fill="var(--board)"/>
+  <g fill="#ef476f">${[[0,1],[0,3],[1,0],[1,1],[1,2],[1,3],[1,4],[2,1],[2,2],[2,3],[3,2]].map(([r,c])=>`<rect x="${35+c*11}" y="${32+r*11}" width="10" height="10" rx="2"/>`).join('')}</g>
+  <g stroke="var(--muted)" stroke-width="1.8" stroke-linecap="round">${[0,1,2,3,4].map(c=>`<path d="M${37+c*11} 78l6 6M${43+c*11} 78l-6 6"/>`).join('')}</g></svg>`,
+ rules:`<ul><li>Numbers beside each row and above each column tell you the runs of filled cells in that line, in order. "3 1" means a run of 3, a gap, then a run of 1.</li>
+  <li>Use <b>Fill</b> to paint cells and <b>Mark</b> to put an X where a cell must stay empty. Drag to paint a straight line. Right-click marks on a computer.</li>
+  <li>Clues fade when their line is complete. Solve every line to reveal the picture in colour.</li>
+  <li><b>Check mistakes</b> (Settings) shows wrong cells at once and costs a heart; three hearts and the puzzle is over. Turn it off for free play.</li>
+  <li>Keyboard: arrows move, Space or Enter uses the tool, F fills, X marks, Shift+arrows paints along, Z undoes.</li>
+  <li>Every puzzle has exactly one answer, checked by a line solver, so you never need to guess.</li></ul>`,
+ modes:[{id:'book',name:'Picture book',desc:'20 hand-drawn pictures'},
+  {id:'random',name:'Random',desc:'Fresh picture, 3 sizes'},
+  {id:'daily',name:'Daily',desc:'Same 10×10 for everyone today'}],
+ settings:[{id:'check',label:'Check mistakes',options:[['on','On'],['off','Off']],default:'on'},
+  {id:'autox',label:'Auto-cross done lines',options:[['on','On'],['off','Off']],default:'on'}],
+ start(g){G=g;g.stage.style.justifyContent='';
+  if(g.mode==='book')showBook(g);
+  else if(g.mode==='random')showSizes(g);
+  else{const d=today(),rng=mulberry(hashStr('nonograms-'+d));let P=null;for(let t=0;t<50&&!P;t++)P=makeRandom(10,rng);g.detail='Daily '+d;
+   const best=FG.store.get('daily',{})[d];if(best!=null)FG.toast('Already solved today in '+fmt(best));play(g,P)}},
+ stop(g){clearInterval(g.timer);clearTimeout(g.picT);g.done=true;if(g.onResize)removeEventListener('resize',g.onResize);if(g.onKey)removeEventListener('keydown',g.onKey);g.stage.style.justifyContent=''}});
+
+// Test hooks (used by the automated test; not part of play)
+window.__test={
+ verifyAll(){return PICS.map(p=>{const z=picToPuzzle(p);return{id:p.id,size:z.R,unique:gridSolve(z.rows,z.cols).solved}})},
+ randomOK(n,count=5){let ok=0;for(let i=0;i<count;i++){const P=makeRandom(n,Math.random);if(P&&gridSolve(P.rows,P.cols).solved)ok++}return ok},
+ solve(){const g=G;if(!g||!g.P||g.done)return false;g.st=Int8Array.from(g.P.sol,v=>v?1:2);g.undo.push(g.st.slice());render(g);checkWin(g);return true},
+ get g(){return G}};
+</script></body></html>

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04283a"><title>Ludo</title>
+<link rel="icon" href="../hub/icons/app-192.png">
+<link rel="stylesheet" href="../core/core.css">
+<style>
+.ld-wrap{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.ld-chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.ld-chip{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--panel);font-weight:700;font-size:14px;opacity:.65;box-shadow:0 3px 0 var(--panel2);transition:opacity .2s,transform .2s}
+.ld-chip i{width:14px;height:14px;border-radius:50%;display:inline-block;border:2px solid var(--bg2)}
+.ld-chip small{color:var(--muted);font-weight:600}
+.ld-chip.on{opacity:1;transform:translateY(-2px);outline:2px solid var(--text)}
+.ld-board{width:min(100%,calc(100vh - 270px),calc(100dvh - 270px),560px);min-width:260px;aspect-ratio:1;display:block;border-radius:16px;box-shadow:0 6px 0 var(--shadow);touch-action:manipulation}
+.ld-board .tk{transition:transform .13s ease-out;cursor:default}
+.ld-board .tk.can{cursor:pointer}
+.ld-board .tk .ring{display:none;fill:none;stroke:var(--text);stroke-width:.09;animation:ldPulse .8s ease-in-out infinite alternate}
+.ld-board .tk.can .ring{display:block}
+.ld-board .tk.hop .body{animation:ldHop .13s ease-out}
+@keyframes ldPulse{from{opacity:.35}to{opacity:1}}
+@keyframes ldHop{50%{transform:scale(1.25)}}
+.ld-bar{display:flex;align-items:center;justify-content:center;gap:14px}
+.ld-die{width:64px;height:64px;border-radius:16px;background:var(--panel);border:4px solid var(--accent);box-shadow:0 5px 0 var(--panel2);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:8px;gap:2px}
+.ld-die i{border-radius:50%;background:var(--text);visibility:hidden;margin:2px}
+.ld-die i.on{visibility:visible}
+.ld-die.spin{animation:ldSpin .45s ease-out}
+.ld-die.ready{cursor:pointer;animation:ldNudge 1s ease-in-out infinite}
+@keyframes ldSpin{from{transform:rotate(-200deg) scale(.7)}}
+@keyframes ldNudge{50%{transform:translateY(-4px)}}
+.ld-roll{min-width:120px}
+@media (prefers-reduced-motion:reduce){.ld-board .tk{transition:none}.ld-die.spin,.ld-die.ready,.ld-board .tk.hop .body{animation:none}}
+</style>
+</head><body>
+<script src="../core/core.js"></script>
+<script>
+(()=>{
+/* ---------- board geometry (15x15 grid, drawn rotated so seat 0 sits bottom-left) ---------- */
+const TRACK=[];{const P=(c,r)=>TRACK.push([c,r]);
+ for(let c=1;c<=5;c++)P(c,6);for(let r=5;r>=0;r--)P(6,r);P(7,0);for(let r=0;r<=5;r++)P(8,r);
+ for(let c=9;c<=14;c++)P(c,6);P(14,7);for(let c=14;c>=9;c--)P(c,8);for(let r=9;r<=14;r++)P(8,r);P(7,14);
+ for(let r=14;r>=9;r--)P(6,r);for(let c=5;c>=0;c--)P(c,8);P(0,7);P(0,6)}
+const SAFE=new Set([0,8,13,21,26,34,39,47]);
+const BASE=[[0,0],[9,0],[9,9],[0,9]];
+const SPOTS=[[2,2],[4,2],[2,4],[4,4]];
+const FIN=[[6.55,7.5],[7.5,6.55],[8.45,7.5],[7.5,8.45]];
+const NAMES=['Coral','Teal','Gold','Violet'];
+const END=56; // progress: -1 base, 0..50 track, 51..55 home lane, 56 home
+const absIdx=(seat,p)=>(p+13*seat)%52;
+function lane(seat,k){return[[k,7],[7,k],[14-k,7],[7,14-k]][seat]}
+function spot(seat,p,i){
+ if(p<0){const[bx,by]=BASE[seat],[sx,sy]=SPOTS[i];return[bx+sx,by+sy]}
+ if(p<=50){const[c,r]=TRACK[absIdx(seat,p)];return[c+.5,r+.5]}
+ if(p<END){const[c,r]=lane(seat,p-50);return[c+.5,r+.5]}
+ return FIN[seat]}
+
+/* ---------- helpers ---------- */
+const NS='http://www.w3.org/2000/svg';
+const sv=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.append(e);return e};
+const col=s=>`var(--p${s+1})`;
+let fast=false; // test hook speeds everything up
+const sleep=ms=>new Promise(r=>setTimeout(r,fast?ms*.05:ms));
+const think=ms=>fast?sleep(ms):FG.wait(ms);
+const dead=g=>g.over||g.stopped||FG.current!==g;
+const star=(cx,cy,r)=>{let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;d+=(i?'L':'M')+(cx+rr*Math.cos(a)).toFixed(3)+' '+(cy+rr*Math.sin(a)).toFixed(3)}return d+'Z'};
+
+function drawBoard(svg,seats){
+ const root=sv('g',{transform:'rotate(-90 7.5 7.5)'},svg);
+ sv('rect',{x:0,y:0,width:15,height:15,rx:.5,fill:'var(--board)'},root);
+ const cell=(c,r,fill)=>sv('rect',{x:c+.04,y:r+.04,width:.92,height:.92,rx:.12,fill,stroke:'var(--line)','stroke-width':.04},root);
+ TRACK.forEach(([c,r],i)=>{const owner=i%13===0?i/13:-1;cell(c,r,owner>=0?col(owner):'var(--board2)');
+  if(SAFE.has(i))sv('path',{d:star(c+.5,r+.5,.34),fill:owner>=0?'var(--bg2)':'var(--gold)',opacity:owner>=0?.55:.9},root)});
+ for(let s=0;s<4;s++){for(let k=1;k<=5;k++){const[c,r]=lane(s,k);cell(c,r,col(s))}
+  const[bx,by]=BASE[s],on=seats.includes(s);
+  sv('rect',{x:bx+.1,y:by+.1,width:5.8,height:5.8,rx:.6,fill:col(s),opacity:on?1:.35},root);
+  sv('rect',{x:bx+.8,y:by+.8,width:4.4,height:4.4,rx:.5,fill:'var(--board)'},root);
+  SPOTS.forEach(([x,y])=>sv('circle',{cx:bx+x,cy:by+y,r:.62,fill:'none',stroke:col(s),'stroke-width':.14,opacity:on?.9:.4},root))}
+ [[6,6,6,9],[6,6,9,6],[9,6,9,9],[6,9,9,9]].forEach(([a,b,c,d],s)=>sv('path',{d:`M${a} ${b}L${c} ${d}L7.5 7.5Z`,fill:col(s),stroke:'var(--board)','stroke-width':.05},root));
+ return root}
+
+function makeToken(root,t){
+ const g=sv('g',{class:'tk'},root);
+ const b=sv('g',{class:'body'},g);
+ sv('circle',{r:.62,fill:'transparent'},g); // bigger tap target
+ sv('circle',{class:'ring',r:.56},g);
+ sv('circle',{r:.4,fill:col(t.seat),stroke:'var(--bg2)','stroke-width':.08,cy:.04},b);
+ sv('circle',{r:.2,fill:'#fff',opacity:.35,cy:-.02},b);
+ return g}
+
+/* ---------- rules ---------- */
+function legal(g,pl,d){const six=g.settings.six!=='off';
+ return pl.tokens.filter(t=>t.p<0?(d===6||(!six&&d===1)):t.p+d<=END)}
+function landAbs(t,d){const np=t.p<0?0:t.p+d;return np<=50?absIdx(t.seat,np):-1}
+function rivalsAt(g,seat,a){return g.all.filter(o=>o.seat!==seat&&o.p>=0&&o.p<=50&&absIdx(o.seat,o.p)===a)}
+function threat(g,seat,a){ // how many rival tokens could reach track square a next roll
+ if(a<0||SAFE.has(a))return 0;let n=0;
+ g.all.forEach(o=>{if(o.seat===seat)return;
+  if(o.p>=0&&o.p<=50){const dist=(a-absIdx(o.seat,o.p)+52)%52;if(dist>=1&&dist<=6&&o.p+dist<=50)n++}
+  else if(o.p<0&&a===absIdx(o.seat,0))n+=.5});return n}
+function score(g,t,d){const np=t.p<0?0:t.p+d,a=landAbs(t,d);let s=np/4;
+ if(np===END)s+=60;
+ if(t.p<0)s+=35;
+ if(a>=0&&!SAFE.has(a)){const v=rivalsAt(g,t.seat,a);if(v.length)s+=50+v.reduce((x,o)=>x+o.p,0)/2}
+ if(a>=0&&SAFE.has(a))s+=15;
+ if(np>50&&t.p<=50)s+=25;
+ const before=t.p>=0&&t.p<=50?threat(g,t.seat,absIdx(t.seat,t.p)):0,after=threat(g,t.seat,a);
+ s+=before*18-after*(14+np/3);
+ return s}
+function choose(g,moves,d){const lvl=g.level||'medium';
+ if(lvl==='easy')return moves[FG.rand(moves.length)];
+ if(lvl==='medium'){const cap=moves.find(t=>{const a=landAbs(t,d);return a>=0&&!SAFE.has(a)&&rivalsAt(g,t.seat,a).length});if(cap)return cap;
+  const fin=moves.find(t=>t.p+d===END);if(fin)return fin;
+  const out=moves.find(t=>t.p<0);if(out)return out;
+  const safe=moves.find(t=>SAFE.has(landAbs(t,d))||t.p+d>50);if(safe)return safe;
+  return moves[FG.rand(moves.length)]}
+ return moves.map(t=>[score(g,t,d),t]).sort((x,y)=>y[0]-x[0])[0][1]}
+
+/* ---------- drawing state ---------- */
+function layout(g){const groups={};
+ g.all.forEach(t=>{const[x,y]=spot(t.seat,t.p,t.i),k=t.p<0?'b'+t.seat+t.i:x+','+y;(groups[k]=groups[k]||{x,y,l:[]}).l.push(t)});
+ Object.values(groups).forEach(({x,y,l})=>{const n=l.length;
+  l.forEach((t,j)=>{let dx=0,dy=0,sc=1;if(n>1){const a=j/n*Math.PI*2+Math.PI/4;dx=Math.cos(a)*.24;dy=Math.sin(a)*.24;sc=.72}
+   t.el.setAttribute('transform',`translate(${x+dx} ${y+dy}) scale(${sc})`)})})}
+function showDie(g,v){g.die.querySelectorAll('i').forEach((p,i)=>p.classList.toggle('on',PIPS[v].includes(i)))}
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function renderChips(g){g.chips.innerHTML='';g.pl.forEach((pl,i)=>{const home=pl.tokens.filter(t=>t.p===END).length;
+ const c=FG.el('div','ld-chip'+(i===g.turn?' on':''),`<i style="background:${col(pl.seat)}"></i>${FG.esc(pl.name)} <small>${home}/${pl.tokens.length}</small>`);g.chips.append(c)})}
+const who=pl=>`<b style="color:${col(pl.seat)}">${FG.esc(pl.name)}</b>`;
+
+/* ---------- turn flow ---------- */
+function waitRoll(g){return new Promise(res=>{if(window.__test?.auto){res();return}
+ g.rollBtn.disabled=false;g.die.classList.add('ready');g.onRoll=()=>{g.onRoll=null;g.rollBtn.disabled=true;g.die.classList.remove('ready');res()}})}
+async function roll(g){g.die.classList.remove('spin');void g.die.offsetWidth;g.die.classList.add('spin');FG.sfx('roll');
+ for(let i=0;i<6;i++){showDie(g,1+FG.rand(6));await sleep(65)}
+ const q=window.__test?.dice;const v=q&&q.length?q.shift():1+FG.rand(6);showDie(g,v);return v}
+function pick(g,moves){
+ moves.forEach(t=>t.el.classList.add('can'));
+ return new Promise(res=>{g.onPick=t=>{if(!moves.includes(t)){FG.sfx('error');return}
+  g.onPick=null;moves.forEach(x=>x.el.classList.remove('can'));res(t)}})}
+async function move(g,t,d){const r={capture:false,home:false};
+ if(t.p<0){t.p=0;FG.sfx('place')}
+ else for(let k=0;k<d;k++){t.p++;layout(g);t.el.classList.remove('hop');t.el.getBoundingClientRect();t.el.classList.add('hop');FG.sfx('move');await sleep(150);if(dead(g))return r}
+ layout(g);
+ if(t.p<=50){const a=absIdx(t.seat,t.p);if(!SAFE.has(a)){const v=rivalsAt(g,t.seat,a);
+  if(v.length){r.capture=true;FG.sfx('capture');FG.buzz(40);await sleep(180);v.forEach(o=>o.p=-1);layout(g)}}}
+ if(t.p===END){r.home=true;FG.sfx('pop')}
+ renderChips(g);await sleep(120);return r}
+
+async function loop(g){
+ while(!dead(g)){
+  const pl=g.pl[g.turn];renderChips(g);g.die.style.borderColor=col(pl.seat);
+  if(pl.human){FG.status(g.cpu?'Your turn: tap <b>Roll</b>':`${who(pl)}: tap <b>Roll</b>`);await waitRoll(g)}
+  else{FG.status(`${who(pl)} is rolling...`);await think(500)}
+  if(dead(g))return;
+  const d=await roll(g);if(dead(g))return;
+  if(d===6)g.sixes++;
+  if(g.sixes>=3){FG.status(`${who(pl)} rolled three 6s: turn lost`);FG.sfx('error');await sleep(900);next(g);continue}
+  const moves=legal(g,pl,d);
+  if(!moves.length){FG.status(`${who(pl)} rolled <b>${d}</b>: no move`);await sleep(d===6?600:850);if(dead(g))return;if(d!==6)next(g);continue}
+  let t;
+  const same=moves.every(m=>m.p===moves[0].p);
+  if(pl.human&&!window.__test?.auto){
+   if(moves.length===1||same){FG.status(`${who(pl)} rolled <b>${d}</b>`);moves[0].el.classList.add('can');await sleep(450);moves[0].el.classList.remove('can');t=moves[0]}
+   else{FG.status(`${who(pl)} rolled <b>${d}</b>: tap a token`+(g.settings.hints!=='off'&&!g.hinted?' <small>(or keys 1-4)</small>':''));g.hinted=true;t=await pick(g,moves)}}
+  else{FG.status(`${who(pl)} rolled <b>${d}</b>`);await think(pl.human?50:450);t=pl.human?choose({...g,level:'easy'},moves,d):choose(g,moves,d)}
+  if(dead(g))return;
+  const r=await move(g,t,d);if(dead(g))return;
+  const done=g.quick?pl.tokens.some(x=>x.p===END):pl.tokens.every(x=>x.p===END);
+  if(done){finish(g,pl);return}
+  if(d===6||r.capture||r.home){FG.status(`${who(pl)} ${r.capture?'captured!':r.home?'got a token home!':'rolled a 6!'} Roll again`);await sleep(700)}
+  else next(g)}}
+function next(g){g.sixes=0;g.turn=(g.turn+1)%g.pl.length}
+function finish(g,pl){renderChips(g);g.rollBtn.disabled=true;
+ const homes=pl.tokens.filter(t=>t.p===END).length,turns=g.turns;
+ if(g.cpu){const won=pl.human;FG.status(won?'<b>You win!</b>':`${who(pl)} wins`);
+  FG.end({outcome:won?'win':'loss',text:won?(g.quick?'Your token raced home first.':'All your tokens are home.'):`${pl.name} got home first.`})}
+ else{FG.status(`${who(pl)} wins!`);FG.end({outcome:'done',title:pl.name+' wins!',text:`${homes} token${homes>1?'s':''} home.`})}}
+
+/* ---------- init ---------- */
+const LOGO=`<svg viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="18" fill="var(--board)"/>
+<rect x="12" y="12" width="32" height="32" rx="8" fill="var(--p1)"/><rect x="56" y="12" width="32" height="32" rx="8" fill="var(--p2)"/>
+<rect x="56" y="56" width="32" height="32" rx="8" fill="var(--p3)"/><rect x="12" y="56" width="32" height="32" rx="8" fill="var(--p4)"/>
+<path d="M44 44L56 44L50 50Z" fill="var(--p2)"/><path d="M56 44L56 56L50 50Z" fill="var(--p3)"/><path d="M44 56L56 56L50 50Z" fill="var(--p4)"/><path d="M44 44L44 56L50 50Z" fill="var(--p1)"/>
+<circle cx="28" cy="28" r="8" fill="var(--board)"/><circle cx="72" cy="72" r="8" fill="var(--board)"/>
+<g transform="rotate(-12 64 32)"><rect x="50" y="18" width="30" height="30" rx="7" fill="#fff" stroke="var(--bg2)" stroke-width="3"/>
+<circle cx="58" cy="26" r="3" fill="#222"/><circle cx="65" cy="33" r="3" fill="#222"/><circle cx="72" cy="40" r="3" fill="#222"/></g></svg>`;
+
+FG.init({id:'ludo',name:'Ludo',tagline:'Roll, race and knock rivals home.',logo:LOGO,
+ rules:`<ul><li>Roll the die and move one of your tokens that many squares around the board, then up your coloured lane to the centre.</li>
+<li>A <b>6</b> brings a token out of your base (setting "Six to start" off: a 1 works too).</li>
+<li>A 6, a capture or a token reaching home gives another roll. Three 6s in a row lose the turn.</li>
+<li>Land on a rival to send it back to base, unless it sits on a <b>star</b> square (stars and start squares are safe).</li>
+<li>You need the exact roll to reach home. First to get all tokens home wins.</li>
+<li><b>Quick Ludo</b>: 2 tokens each, the first token home wins.</li>
+<li>Keys: Space or Enter rolls, 1-4 pick a token.</li></ul>`,
+ modes:[{id:'cpu',name:'Vs computer',desc:'You vs 1-3 computers',cpu:true,players:[2,4]},
+  {id:'pvp',name:'Pass and play',desc:'2-4 players, one device',players:[2,4]},
+  {id:'quick',name:'Quick Ludo',desc:'2 tokens, first home wins',cpu:true,players:[2,4],badge:'Fast'}],
+ settings:[{id:'six',label:'Six to start',options:[['on','On'],['off','Off (1 or 6)']],default:'on'}],
+ start(g){
+  FG.guardLeave(true);
+  g.quick=g.mode==='quick';g.cpu=g.mode!=='pvp';
+  const n=g.players||2,seats=n===2?[0,2]:n===3?[0,1,2]:[0,1,2,3],tk=g.quick?2:4;
+  let c=0;
+  g.pl=seats.map((s,i)=>({seat:s,human:!g.cpu||i===0,name:g.cpu?(i===0?'You':(n===2?'Computer':'CPU '+(++c))):NAMES[s],
+   tokens:Array.from({length:tk},(_,j)=>({seat:s,i:j,p:-1}))}));
+  g.all=g.pl.flatMap(p=>p.tokens);g.turn=0;g.sixes=0;g.turns=0;
+  const wrap=FG.el('div','ld-wrap');g.chips=FG.el('div','ld-chips');
+  const svg=sv('svg',{viewBox:'0 0 15 15',class:'ld-board',role:'img','aria-label':'Ludo board'});
+  const root=drawBoard(svg,seats);
+  g.all.forEach(t=>{t.el=makeToken(root,t);t.el.addEventListener('click',()=>g.onPick&&g.onPick(t))});
+  layout(g);
+  const bar=FG.el('div','ld-bar');g.die=FG.el('div','ld-die','<i></i>'.repeat(9));g.die.setAttribute('aria-label','Die');
+  g.rollBtn=FG.el('button','fg-btn hot ld-roll','Roll');g.rollBtn.disabled=true;
+  const doRoll=()=>{if(g.onRoll){FG.sfx('tap');g.onRoll()}};g.rollBtn.onclick=doRoll;g.die.onclick=doRoll;
+  bar.append(g.die,g.rollBtn);wrap.append(g.chips,svg,bar);g.stage.append(wrap);showDie(g,6);
+  g.key=e=>{if(dead(g)||e.target.closest?.('.fg-sheet,.fg-modal'))return;
+   if((e.key===' '||e.key==='Enter')&&g.onRoll){e.preventDefault();doRoll()}
+   else if(/^[1-4]$/.test(e.key)&&g.onPick){const t=g.pl[g.turn].tokens[+e.key-1];if(t)g.onPick(t)}};
+  addEventListener('keydown',g.key);
+  loop(g).catch(e=>console.error(e))},
+ stop(g){g.stopped=true;removeEventListener('keydown',g.key)}});
+
+window.__test={auto:false,dice:[],fast(on){fast=on},state:()=>FG.current};
+})();
+</script></body></html>

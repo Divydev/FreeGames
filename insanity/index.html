@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04283a"><title>Insanity</title>
+<link rel="icon" href="../hub/icons/app-192.png">
+<link rel="stylesheet" href="../core/core.css">
+<style>
+.ins{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.ins-chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.ins-chip{min-width:46px;padding:6px 10px;border-radius:12px;background:var(--panel);box-shadow:0 3px 0 var(--panel2);font-weight:700;font-size:15px;line-height:1.1}
+.ins-chip small{display:block;font-size:10px;color:var(--gold);letter-spacing:-1px;min-height:11px}
+.ins-chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:0 3px 0 var(--accent-d)}
+.ins-chip[aria-pressed=true] small{color:var(--on-accent)}
+.ins-chip:disabled{opacity:.4;cursor:default}
+.ins-board{width:100%;max-width:620px;display:block;touch-action:manipulation;cursor:pointer;overflow:visible}
+.ins-board.sq{max-width:min(100%,480px,calc(100dvh - 300px));min-width:min(100%,300px)}
+.ins-info{display:flex;gap:14px;align-items:center;justify-content:center;color:var(--muted);font-weight:600;font-size:16px}
+.ins-info b{color:var(--text);font-size:20px}
+.ins-stars{color:var(--gold);letter-spacing:2px;font-size:18px}
+.ins-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.ins-btns .fg-btn{padding:10px 16px;font-size:16px}
+.ins-btns .pulse{animation:insPulse 1s ease-in-out infinite}
+@keyframes insPulse{50%{transform:scale(1.08);background:var(--accent);color:var(--on-accent)}}
+.plank{fill:var(--board);stroke:var(--board2);stroke-width:3}
+.hole{fill:var(--board2)}
+.hole-rim{fill:none;stroke:var(--shadow);stroke-width:3}
+.goalA{fill:var(--p1);opacity:.55}.goalB{fill:var(--p2);opacity:.55}
+.centre-ring{fill:none;stroke:var(--gold);stroke-width:3;stroke-dasharray:5 4}
+.cursor{fill:none;stroke:var(--gold);stroke-width:3;stroke-dasharray:6 5;rx:10}
+.sel-ring{fill:none;stroke:var(--gold);stroke-width:4}
+.target{fill:var(--gold);opacity:.55}
+.hint-ring{fill:none;stroke:var(--gold);stroke-width:4;animation:insHint 0.9s ease-in-out infinite}
+.hint-arrow{fill:none;stroke:var(--gold);stroke-width:4;stroke-linecap:round;stroke-dasharray:2 8}
+@keyframes insHint{50%{opacity:.25}}
+.peg .bod{transform-box:fill-box;transform-origin:50% 60%}
+.peg.can .bod{animation:insBob 1.4s ease-in-out infinite}
+@keyframes insBob{50%{transform:translateY(-4px)}}
+.cA{fill:var(--p1)}.cB{fill:var(--p2)}.cP{fill:var(--p3)}
+.c-line{stroke:var(--shadow);stroke-width:2.5}
+.c-belly{fill:var(--panel);opacity:.35}
+.c-eye{fill:#fff}.c-pupil{fill:#1d1730}
+.c-mouth{fill:none;stroke:#1d1730;stroke-width:2.2;stroke-linecap:round}
+.c-cheek{fill:var(--accent);opacity:.45}
+.c-shadow{fill:var(--shadow)}
+@media (prefers-reduced-motion:reduce){.peg.can .bod,.hint-ring,.ins-btns .pulse{animation:none}}
+</style>
+</head><body>
+<script src="../core/core.js"></script>
+<script>
+(()=>{
+const S=64, PAD=14;                       // cell size and padding in SVG units
+const LEVELS=[{n:2},{n:3},{n:4},{n:5},{n:6},{grid:1}];
+const NS='http://www.w3.org/2000/svg';
+const T=(x,y)=>`translate(${x}px,${y}px)`;
+const ROUTE_MSG='Stuck: undo';
+
+/* ---------- critter art (drawn around 0,0) ---------- */
+function critter(team,lx,ly){
+ const R=S*.36, px=lx*2.6, py=ly*2.6, cls='c'+team;
+ let extra='';
+ if(team==='A')extra=`<circle class="${cls} c-line" cx="-13" cy="-19" r="8"/><circle class="${cls} c-line" cx="13" cy="-19" r="8"/>`;
+ else if(team==='B')extra=`<path class="c-line" d="M0 -20 Q2 -32 9 -34" fill="none"/><circle class="${cls} c-line" cx="9" cy="-34" r="4.5"/><path class="c-line" d="M-4 -20 Q-9 -30 -15 -31" fill="none"/><circle class="${cls} c-line" cx="-15" cy="-31" r="3.5"/>`;
+ else extra=`<path class="${cls} c-line" d="M-6 -21 Q0 -32 6 -21Z"/>`;
+ const body=team==='B'?`<ellipse class="${cls} c-line" cx="0" cy="0" rx="${R+2}" ry="${R-2}"/>`:`<circle class="${cls} c-line" cx="0" cy="0" r="${R}"/>`;
+ return `<ellipse class="c-shadow" cx="0" cy="${R-1}" rx="${R*.8}" ry="5"/><g class="bod">${extra}${body}
+ <ellipse class="c-belly" cx="0" cy="8" rx="${R*.6}" ry="${R*.42}"/>
+ <circle class="c-eye" cx="-8" cy="-4" r="6.5"/><circle class="c-eye" cx="8" cy="-4" r="6.5"/>
+ <circle class="c-pupil" cx="${-8+px}" cy="${-4+py}" r="3.2"/><circle class="c-pupil" cx="${8+px}" cy="${-4+py}" r="3.2"/>
+ <circle class="c-cheek" cx="-14" cy="6" r="3.2"/><circle class="c-cheek" cx="14" cy="6" r="3.2"/>
+ <path class="c-mouth" d="${team==='B'?'M-4 9 Q0 12 4 9':'M-4 8 Q0 13 4 8'}"/></g>`}
+
+/* ---------- puzzle model ---------- */
+function makePuzzle(def){
+ const P={kind:def.grid?'grid':def.sol?'sol':'line',n:def.n||0,hist:[],moves:0,dead:new Set(),known:new Map()};
+ if(P.kind==='line'){P.W=2*P.n+1;P.H=1;P.b=[...'A'.repeat(P.n)+'.'+'B'.repeat(P.n)];P.goal='B'.repeat(P.n)+'.'+'A'.repeat(P.n);P.par=P.n*(P.n+2)}
+ else if(P.kind==='grid'){P.W=P.H=5;P.b=[...'A'.repeat(12)+'.'+'B'.repeat(12)];P.goal='B'.repeat(12)+'.'+'A'.repeat(12);P.par=48}
+ else{P.W=P.H=7;P.b=[];for(let r=0;r<7;r++)for(let c=0;c<7;c++)P.b.push((r>=2&&r<=4)||(c>=2&&c<=4)?(r===3&&c===3?'.':'P'):'x');P.centre=24;P.par=31}
+ P.ids=P.b.map((v,i)=>v==='A'||v==='B'||v==='P'?i:-1);P.start=P.b.slice();
+ if(P.kind==='grid')learnRoute(P,gridRoute());
+ return P}
+function dirs(P,t){if(P.kind==='sol')return[[0,1],[1,0],[0,-1],[-1,0]];const s=t==='A'?1:-1;return P.kind==='line'?[[0,s]]:[[0,s],[s,0]]}
+function legal(P,b){const out=[],W=P.W,H=P.H;
+ for(let i=0;i<b.length;i++){const t=b[i];if(t!=='A'&&t!=='B'&&t!=='P')continue;const r=Math.floor(i/W),c=i%W;
+  for(const[dr,dc]of dirs(P,t)){const r1=r+dr,c1=c+dc,r2=r+2*dr,c2=c+2*dc;if(r1<0||r1>=H||c1<0||c1>=W)continue;const n1=r1*W+c1,n2=r2*W+c2,in2=r2>=0&&r2<H&&c2>=0&&c2<W;
+   if(t==='P'){if(b[n1]==='P'&&in2&&b[n2]==='.')out.push({f:i,o:n1,t:n2})}
+   else if(b[n1]==='.')out.push({f:i,o:-1,t:n1});
+   else if(b[n1]===(t==='A'?'B':'A')&&in2&&b[n2]==='.')out.push({f:i,o:n1,t:n2})}}
+ return out}
+function applied(P,b,m){const a=b.slice();a[m.t]=a[m.f];a[m.f]='.';if(P.kind==='sol')a[m.o]='.';return a}
+const pegs=b=>b.reduce((n,v)=>n+(v==='P'),0);
+function solved(P,b){return P.kind==='sol'?pegs(b)===1&&b[P.centre]==='P':b.join('')===P.goal}
+// Depth-first search with a memory of dead positions. Returns the move list, null (proved dead) or undefined (gave up).
+function solve(P,b0,budget){let nodes=0;const path=[];
+ const dfs=b=>{if(++nodes>budget)throw 'budget';const k=b.join('');if(solved(P,b))return true;if(P.dead.has(k))return false;
+  if(P.known.has(k)){const m=P.known.get(k);path.push(m);return dfs(applied(P,b,m))}
+  for(const m of legal(P,b)){path.push(m);if(dfs(applied(P,b,m)))return true;path.pop()}P.dead.add(k);return false};
+ try{if(dfs(b0)){learnRoute(P,path,b0);return path}return null}catch(e){if(e==='budget')return undefined;throw e}}
+function learnRoute(P,path,b0){let b=(b0||P.b).slice();for(const m of path){P.known.set(b.join(''),m);b=applied(P,b,m)}}
+// Known route for the 5x5 board: run the middle row as a 2-per-side puzzle and swap each column the first time the gap reaches it.
+function gridRoute(){const L=[[1,2],[3,1],[4,3],[2,4],[0,2],[1,0],[3,1],[2,3]],gap=[1,3,4,2,0,1,3,2],done=new Set(),out=[];
+ const col=c=>{done.add(c);L.forEach(([f,t])=>out.push({f:f*5+c,t:t*5+c,o:Math.abs(f-t)===2?((f+t)/2)*5+c:-1}))};
+ col(2);L.forEach(([f,t],k)=>{out.push({f:10+f,t:10+t,o:Math.abs(f-t)===2?10+(f+t)/2:-1});if(!done.has(gap[k]))col(gap[k])});return out}
+
+/* ---------- game ---------- */
+let G=null;
+function levelState(){return{cur:FG.store.get('lvl',0),open:FG.store.get('open',0),stars:FG.store.get('stars',{})}}
+function starsFor(P){if(P.kind==='sol'){const n=pegs(P.b);return n===1&&P.b[P.centre]==='P'?3:n===1||n===2?2:1}
+ return P.moves<=P.par?3:P.moves<=P.par+Math.max(4,P.n*2)?2:1}
+
+function start(g){G=g;g.sel=-1;g.cursor=-1;g.hint=null;
+ g.root=FG.el('div','ins');g.stage.append(g.root);
+ if(g.mode==='levels'){g.chips=FG.el('div','ins-chips');g.root.append(g.chips)}
+ g.svg=document.createElementNS(NS,'svg');g.svg.setAttribute('class','ins-board');g.svg.setAttribute('role','img');g.root.append(g.svg);
+ g.info=FG.el('div','ins-info');g.root.append(g.info);
+ g.btns=FG.el('div','ins-btns');g.root.append(g.btns);
+ const btn=(label,fn,cls)=>{const b=FG.el('button','fg-btn'+(cls?' '+cls:''),label);b.onclick=()=>{FG.sfx('tap');fn()};g.btns.append(b);return b};
+ g.undoB=btn('Undo',undo);g.restartB=btn('Restart',()=>load(g,g.def));
+ g.hintB=btn('Hint',hint,'hot');
+ g.svg.addEventListener('click',e=>{const p=g.svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(g.svg.getScreenCTM().inverse());
+  const c=Math.floor((q.x-PAD)/S),r=Math.floor((q.y-g.top)/S);if(c>=0&&c<g.P.W&&r>=0&&r<g.P.H){g.cursor=-1;tap(r*g.P.W+c)}});
+ g.key=e=>{if(!FG.current||FG.current!==g||g.over||document.querySelector('.fg-modal:not([hidden]),.fg-sheet:not([hidden])'))return;const P=g.P,k=e.key;
+  const mv={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[k];
+  if(mv){e.preventDefault();let i=g.cursor<0?P.b.indexOf('.'):g.cursor,r=Math.floor(i/P.W)+mv[0],c=i%P.W+mv[1];
+   while(r>=0&&r<P.H&&c>=0&&c<P.W&&P.b[r*P.W+c]==='x'){r+=mv[0];c+=mv[1]}if(r>=0&&r<P.H&&c>=0&&c<P.W)g.cursor=r*P.W+c;draw(g,false);return}
+  if((k==='Enter'||k===' ')&&g.cursor>=0){e.preventDefault();tap(g.cursor);return}
+  if(k==='u'||k==='z'||k==='Backspace'){e.preventDefault();undo()}else if(k==='h'&&FG.settings.hints!=='off')hint();else if(k==='r')load(g,g.def)};
+ addEventListener('keydown',g.key);
+ let def;if(g.mode==='levels'){const ls=levelState();def=LEVELS[Math.min(ls.cur,ls.open)]}else if(g.mode==='classic')def={n:+FG.settings.pegs||3};else def={sol:1};
+ load(g,def)}
+
+function load(g,def){g.def=def;g.P=makePuzzle(def);g.sel=-1;g.hint=null;g.idx=g.mode==='levels'?LEVELS.indexOf(def):-1;
+ const P=g.P;g.top=P.kind==='line'?PAD+S*.9:PAD;
+ const w=P.W*S+2*PAD,h=P.H*S+g.top+PAD;g.svg.setAttribute('viewBox',`0 0 ${w} ${h}`);g.svg.classList.toggle('sq',P.kind!=='line');
+ g.svg.setAttribute('aria-label',P.kind==='sol'?'Peg solitaire board':'Insanity board');
+ // static board
+ const cx=i=>PAD+(i%P.W+.5)*S,cy=i=>g.top+(Math.floor(i/P.W)+.5)*S;g.cx=cx;g.cy=cy;
+ let s='';
+ if(P.kind==='line')s+=`<rect class="plank" x="${PAD/2}" y="${g.top+4}" width="${w-PAD}" height="${S-8}" rx="${S/2-4}"/>`;
+ else if(P.kind==='grid')s+=`<rect class="plank" x="${PAD/2}" y="${PAD/2}" width="${w-PAD}" height="${h-PAD}" rx="22"/>`;
+ else s+=`<rect class="plank" x="${PAD/2+2*S}" y="${PAD/2}" width="${3*S+PAD}" height="${h-PAD}" rx="20"/><rect class="plank" x="${PAD/2}" y="${PAD/2+2*S}" width="${w-PAD}" height="${3*S+PAD}" rx="20"/><rect fill="var(--board)" x="${PAD+2*S}" y="${PAD+2*S}" width="${3*S}" height="${3*S}"/>`;
+ const G2=P.kind==='sol'?null:P.goal;
+ P.b.forEach((v,i)=>{if(v==='x')return;s+=`<circle class="hole" cx="${cx(i)}" cy="${cy(i)}" r="${S*.27}"/><circle class="hole-rim" cx="${cx(i)}" cy="${cy(i)+1.5}" r="${S*.27}"/>`;
+  if(G2&&G2[i]!=='.'&&P.kind==='line')s+=`<path class="goal${G2[i]}" d="M${cx(i)-6} ${g.top+S+6} l6 7 l6 -7z"/>`});
+ if(P.kind==='sol')s+=`<circle class="centre-ring" cx="${cx(P.centre)}" cy="${cy(P.centre)}" r="${S*.42}"/>`;
+ g.svg.innerHTML=s+'<g class="fx"></g><g class="pegs"></g><g class="fx2"></g>';
+ g.pegG=g.svg.querySelector('.pegs');g.fx=g.svg.querySelector('.fx');g.fx2=g.svg.querySelector('.fx2');g.els={};
+ P.b.forEach((v,i)=>{if(P.ids[i]<0)return;const look=v==='A'?(P.kind==='grid'?[.7,.7]:[1,0]):v==='B'?(P.kind==='grid'?[-.7,-.7]:[-1,0]):[0,.3];
+  const e=document.createElementNS(NS,'g');e.setAttribute('class','peg');e.innerHTML=critter(v,...look);e.style.transform=T(cx(i),cy(i));g.pegG.append(e);g.els[P.ids[i]]=e});
+ if(g.chips)drawChips(g);
+ draw(g,false)}
+
+function drawChips(g){const ls=levelState();g.chips.innerHTML='';
+ LEVELS.forEach((L,k)=>{const b=FG.el('button','ins-chip',`${L.grid?'5×5':L.n+'+'+L.n}<small>${'★'.repeat(ls.stars[k]||0)}</small>`);
+  b.setAttribute('aria-pressed',String(k===g.idx));b.setAttribute('aria-label',`Level ${k+1}${k>ls.open?' (locked)':''}`);b.disabled=k>ls.open;
+  b.onclick=()=>{FG.sfx('tap');FG.store.set('lvl',k);load(g,LEVELS[k])};g.chips.append(b)})}
+
+function draw(g,checkEnd=true){const P=g.P,moves=legal(P,P.b),canSet=new Set(moves.map(m=>m.f));
+ const hintsOn=FG.settings.hints!=='off';g.hintB.hidden=!hintsOn;
+ P.b.forEach((v,i)=>{const id=P.ids[i];if(id>=0)g.els[id].classList.toggle('can',hintsOn&&P.kind!=='sol'&&canSet.has(i))});
+ let fx='';const{cx,cy}=g;
+ if(g.sel>=0){fx+=`<circle class="sel-ring" cx="${cx(g.sel)}" cy="${cy(g.sel)}" r="${S*.44}"/>`;moves.filter(m=>m.f===g.sel).forEach(m=>fx+=`<circle class="target" cx="${cx(m.t)}" cy="${cy(m.t)}" r="${S*.16}"/>`)}
+ if(g.cursor>=0)fx+=`<rect class="cursor" x="${cx(g.cursor)-S/2+3}" y="${cy(g.cursor)-S/2+3}" width="${S-6}" height="${S-6}"/>`;
+ g.fx.innerHTML='';g.fx2.innerHTML=fx;
+ if(g.hint){const m=g.hint,x0=cx(m.f),y0=cy(m.f),x1=cx(m.t),y1=cy(m.t),lift=m.o>=0?S*.8:S*.35;
+  g.fx2.innerHTML+=`<circle class="hint-ring" cx="${x0}" cy="${y0}" r="${S*.45}"/><path class="hint-arrow" d="M${x0} ${y0-S*.3} Q${(x0+x1)/2} ${Math.min(y0,y1)-lift} ${x1} ${y1-S*.2}"/><circle class="target" cx="${x1}" cy="${y1}" r="${S*.16}"/>`}
+ // info line
+ const left=P.kind==='sol'?pegs(P.b):0;
+ g.info.innerHTML=P.kind==='sol'?`<span>Pegs <b>${left}</b></span><span>Moves <b>${P.moves}</b></span>`:`<span>Moves <b>${P.moves}</b></span><span>Par <b>${P.par}</b></span><span class="ins-stars" title="Stars if you finish now">${'★'.repeat(starsFor(P))}${'☆'.repeat(3-starsFor(P))}</span>`;
+ g.undoB.disabled=!P.hist.length;g.undoB.classList.toggle('pulse',false);
+ const name=P.kind==='sol'?'Peg solitaire':P.kind==='grid'?'5×5 field':`${P.n} per side`;
+ const lv=g.idx>=0?`Level <b>${g.idx+1}</b> · `:'';
+ if(solved(P,P.b)&&P.kind!=='sol'){FG.status(`${lv}<b>Swapped!</b>`);if(checkEnd)finish(g);return}
+ if(!moves.length){
+  if(P.kind==='sol'){FG.status(left===1?'<b>One peg left!</b>':`No jumps left · <b>${left}</b> pegs`);if(checkEnd)finish(g);return}
+  FG.status(`${lv}<b>Stuck!</b> Nobody can move. Undo or restart.`);g.undoB.classList.add('pulse');if(checkEnd){FG.sfx('error');FG.buzz(80)}return}
+ FG.status(P.kind==='sol'?'Jump a critter over a neighbour to remove it. Finish in the <b>centre</b>.':`${lv}${name}: swap the two teams`)}
+
+function tap(i){const g=G,P=g.P;if(g.over)return;const moves=legal(P,P.b),v=P.b[i];
+ if(v==='x')return;
+ if(P.kind!=='sol'){
+  if(v==='.'){const ms=moves.filter(m=>m.t===i);if(ms.length===1)return doMove(ms[0]);if(ms.length)FG.toast('Tap the critter you want to move');return}
+  const m=moves.find(m=>m.f===i);if(m)return doMove(m);FG.sfx('error');wiggle(P.ids[i]);return}
+ // peg solitaire: select, then pick a hole
+ if(v==='P'){const ms=moves.filter(m=>m.f===i);if(!ms.length){FG.sfx('error');wiggle(P.ids[i]);g.sel=-1;draw(g,false);return}
+  if(ms.length===1&&g.sel===i)return doMove(ms[0]);g.sel=i;FG.sfx('tap');draw(g,false);return}
+ if(v==='.'){const ms=moves.filter(m=>m.t===i&&(g.sel<0||m.f===g.sel));if(ms.length===1)return doMove(ms[0]);
+  if(ms.length>1)FG.toast('Pick a critter first');else if(g.sel>=0){FG.sfx('error');g.sel=-1;draw(g,false)}}}
+
+function wiggle(id){const e=g_el(id);if(!e)return;e.querySelector('.bod').animate([{transform:'rotate(0)'},{transform:'rotate(-12deg)'},{transform:'rotate(12deg)'},{transform:'rotate(0)'}],{duration:260})}
+const g_el=id=>G&&G.els[id];
+
+function animate(id,from,to,jump,back){const e=g_el(id),g=G;if(!e)return;const x0=g.cx(from),y0=g.cy(from),x1=g.cx(to),y1=g.cy(to);
+ e.style.transform=T(x1,y1);if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const d=jump?380:220,kf=jump?[{transform:T(x0,y0)},{transform:T((x0+x1)/2,(y0+y1)/2-S*.85),offset:.5},{transform:T(x1,y1)}]:[{transform:T(x0,y0)},{transform:T(x1,y1)}];
+ e.animate(kf,{duration:d,easing:'ease-in-out'});
+ e.querySelector('.bod').animate([{transform:'scale(1)'},{transform:'scale(1.18,.82)'},{transform:'scale(1)'}],{duration:180,delay:d-30})}
+
+function doMove(m){const g=G,P=g.P,id=P.ids[m.f],rem=P.kind==='sol'?P.ids[m.o]:-1;
+ P.hist.push({m,rem});P.b=applied(P,P.b,m);P.ids[m.t]=id;P.ids[m.f]=-1;if(rem>=0)P.ids[m.o]=-1;P.moves++;g.sel=-1;g.hint=null;
+ animate(id,m.f,m.t,m.o>=0);
+ if(rem>=0){const e=g_el(rem);e.querySelector('.bod').animate([{transform:'scale(1)',opacity:1},{transform:'scale(1.3)',opacity:.8,offset:.4},{transform:'scale(0)',opacity:0}],{duration:300,delay:150,fill:'forwards'}).onfinish=a=>{if(P.ids.indexOf(rem)<0)e.style.display='none'};FG.sfx('capture')}
+ else FG.sfx(m.o>=0?'pop':'move');FG.buzz(12);
+ draw(g)}
+
+function undo(){const g=G,P=g.P;if(g.over)return;const h=P.hist.pop();if(!h){FG.sfx('error');return}const{m,rem}=h,id=P.ids[m.t];
+ P.b[m.f]=P.b[m.t];P.b[m.t]='.';P.ids[m.f]=id;P.ids[m.t]=-1;
+ if(rem>=0){P.b[m.o]='P';P.ids[m.o]=rem;const e=g_el(rem);e.style.display='';e.querySelector('.bod').getAnimations().forEach(a=>a.cancel())}
+ animate(id,m.t,m.f,m.o>=0);g.sel=-1;g.hint=null;FG.sfx('move');draw(g,false)}
+
+function hint(){const g=G,P=g.P;if(g.over)return;FG.sfx('tap');
+ if(!legal(P,P.b).length){FG.toast(ROUTE_MSG);return}
+ const r=solve(P,P.b,P.kind==='line'?5e6:250000);
+ if(r&&r.length){g.hint=r[0];draw(g,false);return}
+ if(r===null){FG.toast(P.kind==='sol'?'No way to end in the centre from here: undo':'Dead end ahead: undo',2200);g.undoB.classList.add('pulse');return}
+ // gave up: find how far back a known route starts
+ let b=P.b.slice(),k=0;for(let j=P.hist.length-1;j>=0;j--){const{m,rem}=P.hist[j];b[m.f]=b[m.t];b[m.t]='.';if(rem>=0)b[m.o]='P';k++;if(P.known.has(b.join('')))break}
+ FG.toast(k&&k<=P.hist.length?`No route I can see. Undo ${k} move${k>1?'s':''} to get back on one`:'No route I can see from here',2600)}
+
+function finish(g){const P=g.P,st=starsFor(P),ls=levelState();
+ if(P.kind==='sol'){const n=pegs(P.b);FG.end({outcome:'done',score:n,title:n===1&&P.b[P.centre]==='P'?'Perfect!':n===1?'One peg left!':'No jumps left',
+  text:`${'★'.repeat(st)}${'☆'.repeat(3-st)}  ${n} peg${n>1?'s':''} left in ${P.moves} moves.`,detail:`${n} left`,delay:700});return}
+ let text=`${'★'.repeat(st)}${'☆'.repeat(3-st)}  ${P.moves} moves (par ${P.par}).`,title='Swapped!';
+ if(g.idx>=0){const s=ls.stars;s[g.idx]=Math.max(s[g.idx]||0,st);FG.store.set('stars',s);const nx=Math.min(g.idx+1,LEVELS.length-1);
+  FG.store.set('open',Math.max(ls.open,nx));FG.store.set('lvl',nx);title=`Level ${g.idx+1} solved!`;
+  text+=g.idx===LEVELS.length-1?' You beat every level!':' Next level unlocked.'}
+ FG.end({outcome:'done',score:P.moves,title,text,detail:(g.idx>=0?`Level ${g.idx+1}`:`${P.n} per side`)+` · ${st}★`,delay:700})}
+
+FG.init({id:'insanity',name:'Insanity',tagline:'Swap the two critter teams. Sounds easy…',scoreLow:true,
+ logo:`<svg viewBox="0 0 100 100"><rect x="4" y="52" width="92" height="30" rx="15" fill="var(--board)" stroke="var(--board2)" stroke-width="3"/>
+  <circle cx="50" cy="67" r="8" fill="var(--board2)"/>
+  <g transform="translate(26 58) scale(.62)">${critter('A',1,0)}</g><g transform="translate(74 58) scale(.62)">${critter('B',-1,0)}</g>
+  <path d="M30 24 Q50 4 70 24" fill="none" stroke="var(--gold)" stroke-width="4" stroke-linecap="round"/><path d="M64 16 l7 9 l-11 2" fill="none" stroke="var(--gold)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+ rules:`<ul><li>Two teams of critters sit on a log with one empty hole between them. Swap their sides.</li>
+  <li>Left team (warm colour) only moves <b>right</b>; right team only moves <b>left</b>. On the 5×5 field: one team goes right/down, the other left/up.</li>
+  <li>A critter can slide into the empty hole next to it, or <b>hop over one critter of the other team</b> into it.</li>
+  <li>No going back. If nobody can move you are stuck: use Undo or Restart.</li>
+  <li>Par is the fewest moves (N×(N+2) for N per side). Finish on par with no undos for 3 stars.</li>
+  <li><b>Peg solitaire</b>: tap a critter, then a hole two steps away. It jumps and the one it jumped over leaves. Aim to finish with one critter in the centre.</li>
+  <li>Keys: arrows + Enter to pick, U undo, H hint, R restart.</li></ul>`,
+ modes:[{id:'levels',name:'Levels',desc:'2 to 6 per side, then 5×5'},
+  {id:'classic',name:'Classic',desc:'Pegs per side in Settings'},
+  {id:'sol',name:'Peg solitaire',desc:'Jump to one critter',badge:'Bonus'}],
+ settings:[{id:'pegs',label:'Pegs per side (Classic)',options:[['3','3'],['4','4'],['5','5']],default:'3'}],
+ start,
+ stop(g){removeEventListener('keydown',g.key);if(G===g)G=null}});
+FG.onSettings(id=>{const g=G;if(!g||g.over)return;if(id==='pegs'&&g.mode==='classic'&&!g.P.hist.length)load(g,{n:+FG.settings.pegs});else if(id==='hints')draw(g,false)});
+window.__test={get g(){return G},legal:()=>legal(G.P,G.P.b),tap,undo,hint,solve:(b)=>solve(G.P,b||G.P.b,5e6),route:gridRoute};
+})();
+</script></body></html>

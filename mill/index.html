@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04283a"><title>Mill</title>
+<link rel="icon" href="../hub/icons/app-192.png">
+<link rel="stylesheet" href="../core/core.css">
+<style>
+.ml-wrap{width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.ml-bar{width:100%;display:flex;align-items:center;gap:10px;background:var(--panel2);border-radius:16px;padding:7px 12px;border:2px solid transparent;transition:border-color .2s,background .2s}
+.ml-bar.on{border-color:var(--accent);background:var(--panel)}
+.ml-bar .nm{font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ml-bar .nm i{width:16px;height:16px;border-radius:50%;display:inline-block;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.ml-hand{flex:1;display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-end;align-items:center;min-height:16px}
+.ml-hand i{width:12px;height:12px;border-radius:50%;display:block;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.ml-hand span{color:var(--muted);font-size:14px;font-weight:600}
+.ml-board{width:min(94vw,calc(100dvh - 300px),540px);min-width:240px;aspect-ratio:1;touch-action:manipulation;outline:none}
+.ml-board svg{width:100%;height:100%;display:block;overflow:visible}
+.ml-bg{fill:var(--board);stroke:var(--board2);stroke-width:1.4}
+.ml-line{stroke:var(--muted);stroke-width:.9;stroke-linecap:round;opacity:.75;fill:none}
+.ml-pt{fill:var(--board2);stroke:var(--muted);stroke-width:.5}
+.ml-hit{fill:transparent;cursor:pointer}
+.ml-tgt{fill:var(--accent2);opacity:.85;animation:mlPulse 1.1s ease-in-out infinite;pointer-events:none}
+.ml-pc{transition:transform .28s cubic-bezier(.3,1.3,.5,1),opacity .3s;pointer-events:none}
+.ml-pc .b{stroke:rgba(0,0,0,.3);stroke-width:.6}
+.ml-pc .s{fill:rgba(0,0,0,.22)}
+.ml-pc .h{fill:rgba(255,255,255,.35)}
+.ml-pc .r{fill:none;stroke-width:.9;opacity:0}
+.ml-pc.can .r{stroke:var(--accent2);opacity:.9}
+.ml-pc.sel .r{stroke:var(--gold);opacity:1;stroke-width:1.3}
+.ml-pc.rem .r{stroke:var(--bad);opacity:1;stroke-width:1.2;stroke-dasharray:2 1.2;animation:mlSpin 3s linear infinite}
+.ml-pc.last .r{stroke:var(--text);opacity:.55;stroke-width:.6}
+.ml-pc.gone{opacity:0}
+.ml-mill{stroke:var(--gold);stroke-width:4.2;stroke-linecap:round;opacity:0;pointer-events:none;animation:mlMill 1.8s ease-out}
+.ml-cur{fill:none;stroke:var(--gold);stroke-width:.8;stroke-dasharray:1.5 1;pointer-events:none}
+.ml-info{color:var(--muted);font-size:14px;min-height:18px;text-align:center}
+@keyframes mlPulse{50%{opacity:.35}}
+@keyframes mlSpin{to{stroke-dashoffset:-13}}
+@keyframes mlMill{0%{opacity:0}15%{opacity:1}70%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ml-pc{transition:none}.ml-tgt,.ml-pc.rem .r{animation:none}}
+</style>
+</head><body>
+<script src="../core/core.js"></script>
+<script>
+(()=>{
+/* ---------- board geometry: rings of 8 points (corners + midpoints) ---------- */
+const VARIANTS={nine:{R:3,pieces:9,diag:false,name:"Nine Men's"},six:{R:2,pieces:6,diag:false,name:"Six Men's"},twelve:{R:3,pieces:12,diag:true,name:"Twelve Men's"}};
+function geometry(v){
+ const {R,diag}=VARIANTS[v],n=R*8,pos=[],adj=[...Array(n)].map(()=>[]),mills=[];
+ for(let r=0;r<R;r++){const o=r,f=2*R-r,c=R;
+  [[o,o],[c,o],[f,o],[f,c],[f,f],[c,f],[o,f],[o,c]].forEach(p=>pos.push(p));
+  for(let k=0;k<8;k++){const a=r*8+k,b=r*8+(k+1)%8;adj[a].push(b);adj[b].push(a)}
+  for(let k=0;k<8;k+=2)mills.push([r*8+k,r*8+k+1,r*8+(k+2)%8])}
+ for(let r=0;r+1<R;r++)for(let k=0;k<8;k++)if(k%2||diag){const a=r*8+k,b=(r+1)*8+k;adj[a].push(b);adj[b].push(a)}
+ if(R===3)for(let k=0;k<8;k++)if(k%2||diag)mills.push([k,8+k,16+k]);
+ const millsAt=[...Array(n)].map(()=>[]);mills.forEach(m=>m.forEach(i=>millsAt[i].push(m)));
+ return {v,R,n,pos,adj,mills,millsAt,pieces:VARIANTS[v].pieces,diag}}
+
+/* ---------- rules engine (shared by play and the computer) ---------- */
+let G=null,FLY=true;
+const newState=()=>({b:new Int8Array(G.n),hand:[0,G.pieces,G.pieces],cnt:[0,0,0],turn:1});
+const inMill=(b,i)=>{const p=b[i];return G.millsAt[i].some(m=>b[m[0]]===p&&b[m[1]]===p&&b[m[2]]===p)};
+const millsThrough=(b,i)=>{const p=b[i];return G.millsAt[i].filter(m=>b[m[0]]===p&&b[m[1]]===p&&b[m[2]]===p)};
+function removable(b,o){const own=[],free=[];for(let i=0;i<G.n;i++)if(b[i]===o){own.push(i);if(!inMill(b,i))free.push(i)}return free.length?free:own}
+const flying=(S,p)=>FLY&&S.hand[p]===0&&S.cnt[p]===3;
+function steps(S,p){ // [from,to] pairs, from=-1 for placing
+ const b=S.b,out=[];
+ if(S.hand[p]>0){for(let i=0;i<G.n;i++)if(!b[i])out.push([-1,i]);return out}
+ const fl=flying(S,p);
+ for(let i=0;i<G.n;i++)if(b[i]===p){
+  if(fl){for(let j=0;j<G.n;j++)if(!b[j])out.push([i,j])}
+  else for(const j of G.adj[i])if(!b[j])out.push([i,j])}
+ return out}
+function moves(S,p){
+ const b=S.b,o=3-p,out=[];
+ for(const [f,t] of steps(S,p)){
+  if(f>=0)b[f]=0;b[t]=p;const mill=inMill(b,t);
+  if(mill){const rs=removable(b,o);if(rs.length)for(const r of rs)out.push({f,t,r});else out.push({f,t,r:-1,m:1})}
+  else out.push({f,t,r:-1});
+  b[t]=0;if(f>=0)b[f]=p}
+ return out}
+function apply(S,m){const p=S.turn,o=3-p;if(m.f>=0)S.b[m.f]=0;else{S.hand[p]--;S.cnt[p]++}S.b[m.t]=p;if(m.r>=0){S.b[m.r]=0;S.cnt[o]--}S.turn=o}
+function undo(S,m){const o=S.turn,p=3-o;S.turn=p;if(m.r>=0){S.b[m.r]=o;S.cnt[o]++}S.b[m.t]=0;if(m.f>=0)S.b[m.f]=p;else{S.hand[p]++;S.cnt[p]--}}
+const empties=S=>{let e=0;for(let i=0;i<G.n;i++)if(!S.b[i])e++;return e};
+// result for the side to move: null (game goes on), 'lose' or 'draw'
+function terminal(S){const p=S.turn;if(S.hand[p]+S.cnt[p]<3)return 'lose';if(!empties(S))return 'draw';if(!steps(S,p).length)return 'lose';return null}
+
+/* ---------- computer: negamax + alpha-beta, iterative deepening on Hard ---------- */
+const WIN=1e6;let nodes=0,deadline=0;const ABORT={};
+function evaluate(S,p){
+ const o=3-p,b=S.b;let s=(S.cnt[p]+S.hand[p]-S.cnt[o]-S.hand[o])*120;
+ for(const m of G.mills){let a=0,c=0,e=0;for(const i of m){if(b[i]===p)a++;else if(b[i]===o)c++;else e++}
+  if(a===3)s+=28;else if(c===3)s-=28;else if(a===2&&e===1)s+=14;else if(c===2&&e===1)s-=12}
+ const moving=S.hand[p]===0&&S.hand[o]===0;
+ let mob=[0,0,0],blk=[0,0,0],dbl=[0,0,0];
+ for(let i=0;i<G.n;i++){const q=b[i];if(!q)continue;let free=0;
+  for(const j of G.adj[i])if(!b[j]){free++;
+   if(moving&&inMill(b,i)){b[i]=0;b[j]=q;if(inMill(b,j))dbl[q]++;b[j]=0;b[i]=q}}
+  mob[q]+=free;if(!free)blk[q]++}
+ s+=(blk[o]-blk[p])*9+(dbl[p]-dbl[o])*45;
+ if(moving){if(!flying(S,p)&&!flying(S,o))s+=(mob[p]-mob[o])*5;if(!flying(S,o)&&mob[o]===0)s+=400}
+ return s}
+function negamax(S,d,al,be,ply){
+ if((++nodes&1023)===0&&deadline&&performance.now()>deadline)throw ABORT;
+ const p=S.turn;if(S.hand[p]+S.cnt[p]<3)return -WIN+ply;
+ const ms=moves(S,p);if(!ms.length)return empties(S)?-WIN+ply:0;
+ if(d<=0)return evaluate(S,p);
+ ms.sort((a,b)=>(b.r>=0)-(a.r>=0));let best=-Infinity;
+ for(const m of ms){apply(S,m);let v;try{v=-negamax(S,d-1,-be,-al,ply+1)}finally{undo(S,m)}
+  if(v>best)best=v;if(v>al)al=v;if(al>=be)break}
+ return best}
+function rootSearch(S,d,ms,noise){
+ let best=null,bv=-Infinity,al=-Infinity;
+ for(const m of ms){apply(S,m);let v;try{v=-negamax(S,d-1,-Infinity,-al,1)}finally{undo(S,m)}
+  if(noise)v+=(Math.random()-.5)*noise;m.v=v;if(v>bv){bv=v;best=m}if(v>al)al=v}
+ return best}
+function think(S,level){
+ const ms=moves(S,S.turn);if(ms.length===1)return ms[0];FG.shuffle(ms);deadline=0;
+ if(level==='easy'){if(Math.random()<.3)return ms[FG.rand(ms.length)];return rootSearch(S,1,ms,90)}
+ if(level==='medium')return rootSearch(S,3,ms,6);
+ let best=rootSearch(S,2,ms,0);const t0=performance.now();deadline=t0+900;
+ for(let d=3;d<=9;d++){try{ms.sort((a,b)=>b.v-a.v);const m=rootSearch(S,d,ms,0);best=m;if(Math.abs(m.v)>WIN/2)break}catch(e){if(e!==ABORT)throw e;break}}
+ deadline=0;return best}
+
+/* ---------- play ---------- */
+let g=null,S,ui,svg,pcs,hist,quiet,busy,gen=0,lastMove=null,cursor=-1;
+const NS='http://www.w3.org/2000/svg',mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const M=9;let step=0;const xy=i=>[M+G.pos[i][0]*step,M+G.pos[i][1]*step];
+const human=p=>!g.cpu||p===1;
+const pname=p=>g.cpu?(p===1?'You':'Computer'):'Player '+p;
+
+function build(){
+ const w=FG.el('div','ml-wrap');
+ const bar=p=>{const e=FG.el('div','ml-bar',`<span class="nm"><i style="background:var(--p${p})"></i>${pname(p)}</span><div class="ml-hand"></div>`);return e};
+ ui={top:bar(2),bot:bar(1),board:FG.el('div','ml-board'),info:FG.el('div','ml-info')};
+ ui.board.tabIndex=0;ui.board.setAttribute('aria-label','Mill board. Arrow keys move, Enter selects.');
+ w.append(ui.top,ui.board,ui.bot,ui.info);g.stage.append(w);
+ step=(100-2*M)/(2*G.R);
+ svg=mk('svg',{viewBox:'0 0 100 100'});
+ svg.append(mk('rect',{class:'ml-bg',x:1,y:1,width:98,height:98,rx:6}));
+ const L=mk('g',{class:'ml-lines'});
+ for(let r=0;r<G.R;r++){const [a]=[xy(r*8)],[c]=[xy(r*8+4)];L.append(mk('rect',{class:'ml-line',x:a[0],y:a[1],width:c[0]-a[0],height:c[1]-a[1]}))}
+ for(let r=0;r+1<G.R;r++)for(let k=0;k<8;k++)if(k%2||G.diag){const a=xy(r*8+k),b=xy((r+1)*8+k);L.append(mk('line',{class:'ml-line',x1:a[0],y1:a[1],x2:b[0],y2:b[1]}))}
+ svg.append(L);
+ ui.mills=mk('g',{});ui.tg=mk('g',{});ui.pg=mk('g',{});ui.cur=mk('circle',{class:'ml-cur',r:5.2,visibility:'hidden'});
+ const P=mk('g',{}),H=mk('g',{});
+ for(let i=0;i<G.n;i++){const [x,y]=xy(i);P.append(mk('circle',{class:'ml-pt',cx:x,cy:y,r:1.5}));
+  const h=mk('circle',{class:'ml-hit',cx:x,cy:y,r:Math.min(step*.48,8)});h.addEventListener('pointerdown',e=>{e.preventDefault();cursor=-1;ui.cur.setAttribute('visibility','hidden');tap(i)});H.append(h)}
+ svg.append(P,ui.mills,ui.tg,ui.pg,ui.cur,H);ui.board.append(svg);
+ ui.board.addEventListener('keydown',key);
+}
+function pieceEl(p){const e=mk('g',{class:'ml-pc'});const r=Math.min(step*.36,5.6);
+ e.append(mk('circle',{class:'s',cx:0,cy:.7,r}),mk('circle',{class:'b',r,fill:`var(--p${p})`}),mk('circle',{class:'h',cx:-r*.3,cy:-r*.35,r:r*.32}),mk('circle',{class:'r',r:r+1.4}));
+ return e}
+function placeEl(i,p){const e=pieceEl(p);const [x,y]=xy(i);e.style.transform=`translate(${x}px,${y}px) scale(.2)`;ui.pg.append(e);pcs[i]=e;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>e.style.transform=`translate(${x}px,${y}px)`))}
+function moveEl(f,t){const e=pcs[f];pcs[f]=null;pcs[t]=e;const [x,y]=xy(t);e.style.transform=`translate(${x}px,${y}px)`}
+function removeEl(i){const e=pcs[i];pcs[i]=null;if(!e)return;e.classList.add('gone');const [x,y]=xy(i);e.style.transform=`translate(${x}px,${y}px) scale(1.5)`;setTimeout(()=>e.remove(),320)}
+function showMills(i){for(const m of millsThrough(S.b,i)){const a=xy(m[0]),b=xy(m[2]);const l=mk('line',{class:'ml-mill',x1:a[0],y1:a[1],x2:b[0],y2:b[1]});ui.mills.append(l);setTimeout(()=>l.remove(),1900)}}
+
+// UI state: sel = selected piece, pend = {f,t} waiting for a removal
+let sel=-1,pend=null;
+function render(){
+ const p=S.turn,hp=!g.over&&!busy&&human(p);
+ for(const q of [1,2]){const bar=q===1?ui.bot:ui.top,h=bar.querySelector('.ml-hand');bar.classList.toggle('on',!g.over&&p===q);
+  const lost=G.pieces-S.hand[q]-S.cnt[q];
+  h.innerHTML=S.hand[q]?Array.from({length:S.hand[q]},()=>`<i style="background:var(--p${q})"></i>`).join(''):`<span>${S.cnt[q]} on board${lost?' · '+lost+' lost':''}${flying(S,q)?' · flying':''}</span>`}
+ ui.tg.innerHTML='';
+ const tgts=new Set(),can=new Set(),rem=new Set();
+ if(hp){
+  if(pend)removable(S.b,3-p).forEach(i=>rem.add(i));
+  else if(S.hand[p])steps(S,p).forEach(([,t])=>tgts.add(t));
+  else{const st=steps(S,p);st.forEach(([f,t])=>{can.add(f);if(f===sel)tgts.add(t)})}}
+ if(g.settings.hints!=='off'||pend)tgts.forEach(t=>{const [x,y]=xy(t);ui.tg.append(mk('circle',{class:'ml-tgt',cx:x,cy:y,r:S.hand[p]?1.6:2.2}))});
+ pcs.forEach((e,i)=>{if(!e)return;e.classList.toggle('sel',i===sel);e.classList.toggle('can',hp&&!pend&&sel<0&&can.has(i)&&g.settings.hints!=='off');
+  e.classList.toggle('rem',rem.has(i));e.classList.toggle('last',!!lastMove&&i===lastMove.t&&i!==sel&&!rem.has(i))});
+ // status line
+ if(g.over)return;
+ const who=g.cpu?'':`<b>${pname(p)}</b>: `;
+ if(!human(p))FG.status('Computer is thinking…');
+ else if(pend)FG.status(`${who}<b>Mill!</b> Remove a piece`);
+ else if(S.hand[p])FG.status(`${who}${g.cpu?'Your turn: place':'place'} a piece (<b>${S.hand[p]}</b> left)`);
+ else if(flying(S,p))FG.status(`${who}${sel<0?'<b>Flying!</b> Pick a piece':'Fly it to any empty point'}`);
+ else FG.status(`${who}${sel<0?'Pick a piece to move':'Move to a glowing point'}`);
+ ui.info.textContent=(S.hand[1]||S.hand[2])?`Placing phase · ${VARIANTS[G.v].name}`:quiet>=20?`No mill for ${quiet} moves (draw at 50)`:`Moving phase${FLY?' · fly at 3 pieces':''}`}
+
+function tap(i){
+ if(!g||g.over||busy||!human(S.turn))return;const p=S.turn,b=S.b;
+ if(pend){if(removable(b,3-p).includes(i)){finishHuman({f:pend.f,t:pend.t,r:i})}else{FG.sfx('error');FG.toast(inMill(b,i)&&b[i]===3-p?'That piece is protected by a mill':'Tap a marked piece to remove')}return}
+ if(S.hand[p]){if(!b[i])humanStep(-1,i);else FG.sfx('error');return}
+ if(b[i]===p){if(steps(S,p).some(([f])=>f===i)){sel=sel===i?-1:i;FG.sfx('tap')}else{FG.sfx('error');FG.toast('That piece is stuck')}render();return}
+ if(sel>=0&&!b[i]&&steps(S,p).some(([f,t])=>f===sel&&t===i)){humanStep(sel,i);return}
+ FG.sfx('error')}
+function humanStep(f,t){
+ const p=S.turn,b=S.b;sel=-1;
+ if(f>=0){b[f]=0;moveEl(f,t);FG.sfx('move')}else{S.hand[p]--;S.cnt[p]++;placeEl(t,p);FG.sfx('place')}
+ b[t]=p;
+ if(inMill(b,t)){showMills(t);FG.sfx('pop');FG.buzz(30);
+  if(removable(b,3-p).length){pend={f,t};render();return}}
+ // undo the partial step so finish() applies the whole move through the engine
+ finishHuman({f,t,r:-1},true)}
+function finishHuman(m,partial){
+ const p=S.turn;// roll back the partial step, then apply properly
+ if(m.f>=0){S.b[m.t]=0;S.b[m.f]=p}else{S.hand[p]++;S.cnt[p]--;S.b[m.t]=0}
+ pend=null;commit(m,!partial)}
+function commit(m,removeVisual){
+ apply(S,m);lastMove=m;
+ if(m.r>=0){if(removeVisual!==false)removeEl(m.r);FG.sfx('capture');quiet=0;hist={}}
+ else if(!S.hand[1]&&!S.hand[2])quiet++;
+ const k=S.b.join('')+S.turn+S.hand[1]+S.hand[2];hist[k]=(hist[k]||0)+1;
+ afterMove(k)}
+function afterMove(k){
+ const t=terminal(S),p=S.turn;
+ if(t==='lose')return finish(3-p,S.hand[p]+S.cnt[p]<3?`${pname(p)} ${g.cpu&&p===1?'are':'is'} down to two pieces.`:`${pname(p)} ${g.cpu&&p===1?'have':'has'} no legal move.`);
+ if(t==='draw')return finish(0,'The board is full.');
+ if(quiet>=50)return finish(0,'50 moves without a mill.');
+ if(hist[k]>=3)return finish(0,'The same position came up three times.');
+ render();if(!human(p))cpuTurn()}
+function finish(w,why){
+ const detail=VARIANTS[G.v].name; // FG.end sets g.over itself
+ if(!w)FG.end({outcome:'draw',text:why,detail,delay:900});
+ else if(g.cpu)FG.end({outcome:w===1?'win':'loss',text:why,detail,delay:900});
+ else FG.end({outcome:'done',title:`Player ${w} wins!`,text:why,detail,delay:900});
+ g.over=true;render();FG.status(w?`<b>${pname(w)}</b> ${g.cpu&&w===1?'win':'wins'}!`:'Draw')}
+async function cpuTurn(){
+ const my=gen;busy=true;render();await FG.wait(450);if(my!==gen||g.over)return;
+ const t0=performance.now();const m=think(S,g.level);const spent=performance.now()-t0;
+ if(spent<250)await FG.wait(250-spent);if(my!==gen)return;
+ const p=S.turn;
+ if(m.f>=0){moveEl(m.f,m.t);FG.sfx('move')}else{placeEl(m.t,p);FG.sfx('place')}
+ if(m.r>=0||m.m){S.b[m.t]=p;if(m.f>=0)S.b[m.f]=0;showMills(m.t);S.b[m.t]=0;if(m.f>=0)S.b[m.f]=p;FG.sfx('pop');
+  await FG.wait(650);if(my!==gen)return;if(m.r>=0)removeEl(m.r)}
+ busy=false;commit(m,false)}
+
+function key(e){
+ const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+ if(dirs[e.key]){e.preventDefault();const [dx,dy]=dirs[e.key];
+  if(cursor<0){cursor=G.n-8;}else{const [cx,cy]=G.pos[cursor];let best=-1,bs=1e9;
+   for(let i=0;i<G.n;i++){const ex=G.pos[i][0]-cx,ey=G.pos[i][1]-cy,along=ex*dx+ey*dy,side=Math.abs(ex*dy)+Math.abs(ey*dx);
+    if(along<=0)continue;const sc=along+side*2.5;if(sc<bs){bs=sc;best=i}}if(best>=0)cursor=best}
+  const [x,y]=xy(cursor);ui.cur.setAttribute('cx',x);ui.cur.setAttribute('cy',y);ui.cur.setAttribute('visibility','visible');FG.sfx('tick')}
+ else if((e.key==='Enter'||e.key===' ')&&cursor>=0){e.preventDefault();tap(cursor)}}
+
+/* ---------- logo ---------- */
+const LOGO=`<svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="16" fill="var(--board)" stroke="var(--board2)" stroke-width="3"/>
+<g fill="none" stroke="var(--muted)" stroke-width="2.4" opacity=".8"><rect x="14" y="14" width="72" height="72"/><rect x="28" y="28" width="44" height="44"/><rect x="42" y="42" width="16" height="16"/><path d="M50 14v28M50 58v28M14 50h28M58 50h28"/></g>
+<path d="M14 14H86" stroke="var(--gold)" stroke-width="6" stroke-linecap="round"/>
+<g stroke="rgba(0,0,0,.3)" stroke-width="1.5"><circle cx="14" cy="14" r="8" fill="var(--p1)"/><circle cx="50" cy="14" r="8" fill="var(--p1)"/><circle cx="86" cy="14" r="8" fill="var(--p1)"/>
+<circle cx="28" cy="72" r="8" fill="var(--p2)"/><circle cx="72" cy="50" r="8" fill="var(--p2)"/><circle cx="50" cy="86" r="8" fill="var(--p2)"/></g></svg>`;
+
+FG.init({id:'mill',name:'Mill',tagline:'Line up three, take a piece.',logo:LOGO,
+ rules:`<ul><li><b>Place</b>: take turns putting your pieces on the empty points.</li>
+ <li><b>Move</b>: when all are placed, slide a piece along a line to a free neighbour.</li>
+ <li>Three in a row on one line is a <b>mill</b>: remove one of the other side's pieces. Pieces in a mill are safe unless every piece is in one.</li>
+ <li><b>Flying</b> (setting): with only 3 pieces left you may jump to any empty point.</li>
+ <li>You lose when you are down to 2 pieces or cannot move. 50 moves without a mill, the same position three times, or a full board is a draw.</li>
+ <li>Variants: Nine Men's (classic), Six Men's (smaller, quick), Twelve Men's (diagonal lines too).</li></ul>`,
+ modes:[{id:'cpu',name:'Vs computer',desc:'You move first',cpu:true},{id:'pvp',name:'Pass and play',desc:'Two players, one device'}],
+ settings:[{id:'variant',label:'Variant',options:[['nine',"Nine Men's"],['six',"Six Men's"],['twelve',"Twelve Men's"]],default:'nine'},
+  {id:'flying',label:'Flying',options:[['on','On'],['off','Off']],default:'on'}],
+ start(game){
+  g=game;gen++;busy=false;sel=-1;pend=null;lastMove=null;quiet=0;hist={};cursor=-1;
+  G=geometry(g.settings.variant||'nine');FLY=g.settings.flying!=='off';S=newState();pcs=Array(G.n).fill(null);
+  build();render();
+  window.__test={get S(){return S},get G(){return G},get g(){return g},moves:()=>moves(S,S.turn),think:l=>think(S,l||'medium'),tap,
+   play(m){if(m.f>=0)moveEl(m.f,m.t);else placeEl(m.t,S.turn);commit(m,true)}};
+ },
+ stop(){gen++;busy=false;deadline=0}});
+})();
+</script></body></html>

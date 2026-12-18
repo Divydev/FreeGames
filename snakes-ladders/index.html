@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04283a"><title>Snakes and Ladders</title>
+<link rel="icon" href="../hub/icons/app-192.png">
+<link rel="stylesheet" href="../core/core.css">
+<style>
+.sl-wrap{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+.sl-board{width:min(100%,calc(100dvh - 300px));min-width:260px;aspect-ratio:1;border-radius:18px;overflow:hidden;box-shadow:0 6px 0 var(--panel2),0 10px 24px var(--shadow);background:var(--board)}
+.sl-board svg{display:block;width:100%;height:100%}
+.c0{fill:var(--board)}.c1{fill:var(--board2)}
+.cnum{fill:var(--muted);font:700 22px Fredoka,system-ui,sans-serif;opacity:.85}
+.cfin{fill:var(--gold);opacity:.35}
+.cstart{fill:var(--accent2);opacity:.25}
+.clabel{fill:var(--text);font:700 17px Fredoka,system-ui,sans-serif;opacity:.7}
+.lad-under{stroke:rgba(0,0,0,.35);fill:none;stroke-linecap:round}
+.lad-rail{stroke:var(--gold);stroke-width:10;fill:none;stroke-linecap:round}
+.lad-rung{stroke:var(--gold);stroke-width:8;stroke-linecap:round;opacity:.9}
+.sn-under{fill:none;stroke:rgba(0,0,0,.3);stroke-width:32;stroke-linecap:round;stroke-linejoin:round}
+.sn-body{fill:none;stroke-width:24;stroke-linecap:round;stroke-linejoin:round}
+.sn-spots{fill:none;stroke:rgba(255,255,255,.38);stroke-width:10;stroke-dasharray:4 26;stroke-linecap:round}
+.sn-belly{fill:none;stroke:rgba(0,0,0,.18);stroke-width:6;stroke-linecap:round;transform:translate(0,7px)}
+.eye{fill:#fff}.pup{fill:#1d1424}.tongue{fill:none;stroke:var(--bad);stroke-width:4;stroke-linecap:round}
+.tok-shadow{fill:rgba(0,0,0,.28)}
+.tok-line{stroke:rgba(0,0,0,.45);stroke-width:3}
+.tok-ring{fill:none;stroke:var(--text);stroke-width:5;stroke-dasharray:10 8;opacity:0}
+.tok.now .tok-ring{opacity:.9;animation:slSpin 3s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes slSpin{to{transform:rotate(360deg)}}
+.sl-bar{width:min(100%,560px);display:flex;gap:12px;align-items:stretch}
+.sl-players{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
+.sl-chip{display:flex;align-items:center;gap:4px;background:var(--panel);border-radius:14px;padding:5px 8px;font-size:14px;font-weight:700;box-shadow:0 3px 0 var(--panel2);border:2px solid transparent;min-width:0}
+.sl-chip svg{width:26px;height:26px;flex:none}
+.sl-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.sl-chip em{font-style:normal;color:var(--muted);font-size:13px}
+.sl-chip.now{border-color:var(--text);transform:translateY(-2px)}
+.sl-roll{display:flex;flex-direction:column;align-items:center;gap:8px;flex:none;width:116px}
+.sl-die{width:72px;height:72px;border-radius:18px;background:#fffdf7;box-shadow:0 5px 0 #c9bfae,0 8px 14px var(--shadow);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:11px;cursor:pointer}
+.sl-die i{width:14px;height:14px;border-radius:50%;background:#2a1f2d;place-self:center;visibility:hidden}
+.sl-die i.on{visibility:visible}
+.sl-die.rolling{animation:slShake .5s ease-in-out}
+.sl-die[aria-disabled=true]{cursor:default;opacity:.85}
+@keyframes slShake{0%{transform:rotate(0)}20%{transform:rotate(-24deg) translateY(-8px)}45%{transform:rotate(18deg) translateY(-14px)}70%{transform:rotate(-10deg) translateY(-4px)}100%{transform:rotate(0)}}
+.sl-roll .fg-btn{width:100%;padding:12px 8px;font-size:19px}
+@media (max-width:380px){.sl-roll{width:100px}.sl-die{width:66px;height:66px;padding:9px}.sl-die i{width:12px;height:12px}}
+@media (min-width:900px) and (min-height:600px){.sl-wrap{flex-direction:row;justify-content:center;align-items:center}.sl-board{width:min(560px,calc(100dvh - 130px))}
+ .sl-bar{width:260px;flex-direction:column-reverse}.sl-players{grid-template-columns:1fr}.sl-roll{width:100%}}
+@media (prefers-reduced-motion:reduce){.sl-die.rolling,.tok.now .tok-ring{animation:none}}
+</style>
+</head><body>
+<script src="../core/core.js"></script>
+<script>
+(()=>{
+const NS='http://www.w3.org/2000/svg';
+const CRITTERS=['Frog','Chick','Bunny','Beetle'];
+const SNAKE_COLS=['var(--good)','#e0679b','#a6c63c','#8f9cff','#f08a3c'];
+const CLASSIC={ladders:{3:21,8:30,28:84,36:44,51:67,71:91,80:99},snakes:{17:7,47:26,49:11,62:19,87:24,93:68,98:78}};
+let T={scale:1,dice:[]}; // test hooks: animation scale, forced dice
+window.__test=T;
+
+const cellXY=n=>{n=Math.max(1,n);const r=Math.floor((n-1)/10),c=r%2?9-(n-1)%10:(n-1)%10;return[c*100+50,(9-r)*100+50]};
+const rowOf=n=>Math.floor((n-1)/10);
+const svg=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.append(e);return e};
+
+/* ---------- random board: no endpoint on 1 or 100, no cell used twice (so no chains or loops) ---------- */
+function randomBoard(){
+ for(let tries=0;tries<200;tries++){
+  const used=new Set([1,100]),ladders={},snakes={};let ok=true;
+  const pick=(lo,hi)=>lo+FG.rand(hi-lo+1);
+  const place=(isLadder)=>{for(let k=0;k<80;k++){
+    let a,b;if(isLadder){a=pick(2,85);b=a+pick(9,45);if(b>99)continue}else{a=pick(14,99);b=a-pick(9,50);if(b<2)continue}
+    const ra=rowOf(a),rb=rowOf(b),ca=Math.round((cellXY(a)[0]-50)/100),cb=Math.round((cellXY(b)[0]-50)/100);
+    if(used.has(a)||used.has(b)||ra===rb||Math.abs(ra-rb)>5||Math.abs(ca-cb)>3)continue;
+    if([...used].some(u=>u!==1&&u!==100&&Math.abs(cellXY(u)[0]-cellXY(a)[0])+Math.abs(cellXY(u)[1]-cellXY(a)[1])<110))continue;
+    used.add(a);used.add(b);(isLadder?ladders:snakes)[a]=b;return true}return false};
+  for(let i=0;i<6&&ok;i++)ok=place(true)&&place(false);
+  if(ok)return{ladders,snakes}}
+ return CLASSIC}
+
+/* ---------- drawing ---------- */
+function wavyPath(x1,y1,x2,y2,amp){
+ const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len,k=Math.max(3,Math.round(len/85)),p=[];
+ for(let i=0;i<=k;i++){const f=i/k,a=(i===0||i===k)?0:amp*(i%2?1:-1);p.push([x1+dx*f+nx*a,y1+dy*f+ny*a])}
+ let d=`M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+ for(let i=1;i<p.length-1;i++){const m=[(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2];d+=` Q${p[i][0].toFixed(1)} ${p[i][1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`}
+ const L=p[p.length-1];return d+` L${L[0].toFixed(1)} ${L[1].toFixed(1)}`}
+
+function drawBoard(root,board){
+ const cells=svg('g',{},root);
+ for(let n=1;n<=100;n++){const[x,y]=cellXY(n),r=rowOf(n),c=Math.round((x-50)/100);
+  svg('rect',{x:x-50,y:y-50,width:100,height:100,class:(r+c)%2?'c1':'c0'},cells);
+  if(n===100)svg('rect',{x:x-50,y:y-50,width:100,height:100,class:'cfin'},cells);
+  if(n===1)svg('rect',{x:x-50,y:y-50,width:100,height:100,class:'cstart'},cells);
+  svg('text',{x:x-42,y:y-24,class:'cnum'},cells).textContent=n}
+ const [fx,fy]=cellXY(100);svg('text',{x:fx,y:fy+36,'text-anchor':'middle',class:'clabel'},cells).textContent='HOME';
+ const [sx,sy]=cellXY(1);svg('text',{x:sx,y:sy+36,'text-anchor':'middle',class:'clabel'},cells).textContent='START';
+ // ladders
+ const lg=svg('g',{},root);
+ for(const a in board.ladders){const b=board.ladders[a],[x1,y1]=cellXY(+a),[x2,y2]=cellXY(b),dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),nx=-dy/len*22,ny=dx/len*22;
+  const g=svg('g',{},lg),rails=`M${x1+nx} ${y1+ny}L${x2+nx} ${y2+ny}M${x1-nx} ${y1-ny}L${x2-nx} ${y2-ny}`;
+  let rungs='';const steps=Math.max(2,Math.floor(len/55));for(let i=1;i<steps;i++){const f=i/steps,cx=x1+dx*f,cy=y1+dy*f;rungs+=`M${cx+nx} ${cy+ny}L${cx-nx} ${cy-ny}`}
+  svg('path',{d:rails+rungs,class:'lad-under','stroke-width':16},g);svg('path',{d:rungs,class:'lad-rung'},g);svg('path',{d:rails,class:'lad-rail'},g)}
+ // snakes (path runs head -> tail, used later to slide tokens down)
+ const sg=svg('g',{},root),paths={};let i=0;
+ for(const h in board.snakes){const t=board.snakes[h],[x1,y1]=cellXY(+h),[x2,y2]=cellXY(t),col=SNAKE_COLS[i++%SNAKE_COLS.length];
+  const d=wavyPath(x1,y1,x2,y2,26+(+h%3)*6),g=svg('g',{},sg);
+  svg('path',{d,class:'sn-under'},g);const body=svg('path',{d,class:'sn-body',style:`stroke:${col}`},g);svg('path',{d,class:'sn-belly'},g);svg('path',{d,class:'sn-spots'},g);
+  // tapering tail tip
+  const L=body.getTotalLength(),p1=body.getPointAtLength(L-14),p2=body.getPointAtLength(L);
+  const ex=p2.x+(p2.x-p1.x)*1.6,ey=p2.y+(p2.y-p1.y)*1.6;svg('path',{d:`M${p2.x} ${p2.y}L${ex} ${ey}`,style:`stroke:${col};stroke-width:10;stroke-linecap:round`},g);
+  // head
+  const q=body.getPointAtLength(18),ang=Math.atan2(y1-q.y,x1-q.x)*180/Math.PI,hd=svg('g',{transform:`translate(${x1} ${y1}) rotate(${ang})`},g);
+  svg('path',{d:'M26 0 l16 -6 M26 0 l16 6',class:'tongue'},hd);
+  svg('ellipse',{cx:4,cy:0,rx:30,ry:23,style:'fill:rgba(0,0,0,.3)'},hd);svg('ellipse',{cx:2,cy:0,rx:28,ry:21,style:`fill:${col}`},hd);
+  for(const s of[-1,1]){svg('circle',{cx:8,cy:s*10,r:8,class:'eye'},hd);svg('circle',{cx:11,cy:s*10,r:4,class:'pup'},hd)}
+  svg('circle',{cx:24,cy:-4,r:1.8,class:'pup'},hd);svg('circle',{cx:24,cy:4,r:1.8,class:'pup'},hd);
+  paths[h]=body}
+ return paths}
+
+function critter(idx,parent){ // token drawn around (0,0), radius ~30
+ const col=`var(--p${idx+1})`,g=svg('g',{},parent),fill=`fill:${col}`;
+ if(idx===2)for(const s of[-1,1])svg('ellipse',{cx:s*12,cy:-38,rx:8,ry:20,style:fill,class:'tok-line',transform:`rotate(${s*10} ${s*12} -38)`},g);
+ if(idx===3)for(const s of[-1,1]){svg('path',{d:`M${s*8} -24 Q${s*14} -46 ${s*24} -44`,style:'fill:none;stroke:#2a1f2d;stroke-width:4;stroke-linecap:round'},g);svg('circle',{cx:s*24,cy:-44,r:5,style:fill,class:'tok-line'},g)}
+ if(idx===1)svg('path',{d:'M-4 -28 q4 -14 8 0 q6 -10 8 2',style:`${fill};stroke:rgba(0,0,0,.45);stroke-width:3`},g);
+ svg('circle',{r:30,style:fill,class:'tok-line'},g);
+ if(idx===3)svg('path',{d:'M0 -28 L0 28',style:'stroke:rgba(0,0,0,.35);stroke-width:3'},g);
+ const eyeY=idx===0?-24:-6;
+ if(idx===0)for(const s of[-1,1])svg('circle',{cx:s*13,cy:-24,r:12,style:fill,class:'tok-line'},g);
+ for(const s of[-1,1]){svg('circle',{cx:s*11,cy:eyeY,r:7.5,class:'eye'},g);svg('circle',{cx:s*11+1,cy:eyeY+1,r:3.8,class:'pup'},g)}
+ if(idx===0)svg('path',{d:'M-12 6 Q0 16 12 6',style:'fill:none;stroke:#2a1f2d;stroke-width:3.5;stroke-linecap:round'},g);
+ if(idx===1)svg('path',{d:'M-8 6 L0 16 L8 6 Z',style:'fill:var(--gold);stroke:rgba(0,0,0,.45);stroke-width:2'},g);
+ if(idx===2){svg('ellipse',{cx:0,cy:6,rx:4,ry:3,style:'fill:var(--bad)'},g);svg('path',{d:'M-6 12 Q0 16 6 12',style:'fill:none;stroke:#2a1f2d;stroke-width:3'},g)}
+ if(idx===3)svg('path',{d:'M-8 9 Q0 14 8 9',style:'fill:none;stroke:#2a1f2d;stroke-width:3'},g);
+ return g}
+function critterIcon(idx){const s=svg('svg',{viewBox:'-46 -66 92 100'});critter(idx,s);return s}
+
+/* ---------- die ---------- */
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function showFace(die,v){[...die.children].forEach((p,i)=>p.classList.toggle('on',PIPS[v].includes(i)))}
+
+/* ---------- animation ---------- */
+function tween(g,tok,to,ms,arc=0){
+ const from=[tok.x,tok.y];ms*=T.scale;
+ return new Promise(res=>{if(ms<=1||g.dead){tok.x=to[0];tok.y=to[1];place(tok);return res()}
+  const t0=performance.now();const step=now=>{if(g.dead)return res();const f=Math.min(1,(now-t0)/ms),e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2;
+   tok.x=from[0]+(to[0]-from[0])*e;tok.y=from[1]+(to[1]-from[1])*e-Math.sin(f*Math.PI)*arc;place(tok);
+   if(f<1)g.raf=requestAnimationFrame(step);else res()};g.raf=requestAnimationFrame(step)})}
+function place(tok){tok.el.setAttribute('transform',`translate(${tok.x.toFixed(1)} ${tok.y.toFixed(1)})`)}
+function slide(g,tok,path,ms){ms*=T.scale;const L=path.getTotalLength();
+ return new Promise(res=>{const t0=performance.now();const step=now=>{if(g.dead)return res();const f=Math.min(1,ms<=1?1:(now-t0)/ms),e=f*f*(3-2*f),p=path.getPointAtLength(L*e);
+  tok.x=p.x;tok.y=p.y;place(tok);if(f<1)g.raf=requestAnimationFrame(step);else res()};g.raf=requestAnimationFrame(step)})}
+const OFFS={1:[[0,0]],2:[[-18,-8],[18,8]],3:[[-20,-16],[20,-16],[0,18]],4:[[-20,-18],[20,-18],[-20,18],[20,18]]};
+function spot(g,p,moving){const cell=Math.max(1,p.pos);if(moving)return cellXY(cell);
+ const here=g.ps.filter(q=>Math.max(1,q.pos)===cell),o=OFFS[here.length][here.indexOf(p)],[x,y]=cellXY(cell);return[x+o[0],y+o[1]]}
+function settle(g,ms=160){return Promise.all(g.ps.map(p=>{const[x,y]=spot(g,p);return(Math.abs(p.x-x)+Math.abs(p.y-y)>.5)?tween(g,p,[x,y],ms):null}))}
+
+/* ---------- game ---------- */
+function start(g){
+ g.board=g.mode==='random'?randomBoard():CLASSIC;
+ const n=g.players||2;
+ g.ps=Array.from({length:n},(_,i)=>({i,name:g.cpu?(i===0?'You':CRITTERS[i]):CRITTERS[i],critter:CRITTERS[i],cpu:g.cpu&&i>0,pos:0,rolls:0,reroll:g.cpu&&i>0&&g.level==='hard'}));
+ g.turn=0;g.busy=false;
+ const wrap=FG.el('div','sl-wrap'),bw=FG.el('div','sl-board'),root=svg('svg',{viewBox:'0 0 1000 1000',role:'img','aria-label':'Snakes and ladders board'});
+ bw.append(root);g.paths=drawBoard(root,g.board);const tl=svg('g',{},root);
+ g.ps.forEach(p=>{p.el=svg('g',{class:'tok'},tl);svg('ellipse',{cx:0,cy:30,rx:26,ry:8,class:'tok-shadow'},p.el);svg('circle',{r:40,class:'tok-ring'},p.el);critter(p.i,p.el);
+  const[x,y]=spot(g,p);p.x=x;p.y=y;place(p)});
+ const bar=FG.el('div','sl-bar'),pl=FG.el('div','sl-players');
+ g.ps.forEach(p=>{p.chip=FG.el('div','sl-chip');p.chip.append(critterIcon(p.i));p.chip.append(FG.el('span',null,FG.esc(p.name)));p.posEl=FG.el('em',null,'0');p.chip.append(p.posEl);pl.append(p.chip)});
+ const rc=FG.el('div','sl-roll'),die=FG.el('div','sl-die');for(let k=0;k<9;k++)die.append(document.createElement('i'));showFace(die,1);
+ die.setAttribute('role','button');die.setAttribute('aria-label','Roll the die');die.tabIndex=0;
+ const btn=FG.el('button','fg-btn hot','Roll');rc.append(die,btn);bar.append(pl,rc);wrap.append(bw,bar);g.stage.append(wrap);
+ g.die=die;g.btn=btn;
+ const human=()=>{const p=g.ps[g.turn];if(!g.over&&!g.busy&&!p.cpu)doTurn(g)};
+ btn.onclick=human;die.onclick=human;
+ g.key=e=>{if((e.key===' '||e.key==='Enter')&&!e.target.closest('.fg-sheet,.fg-modal')&&document.activeElement!==btn){e.preventDefault();human()}};
+ addEventListener('keydown',g.key);
+ T.g=g;nextTurn(g,true)}
+
+function who(p){return`<b style="color:var(--p${p.i+1})">${FG.esc(p.name)}</b>`}
+function nextTurn(g,first){
+ if(g.over||g.dead)return;const p=g.ps[g.turn];
+ g.ps.forEach(q=>{q.el.classList.toggle('now',q===p);q.chip.classList.toggle('now',q===p);q.posEl.textContent=q.pos});
+ tl_raise(p);
+ if(p.cpu){FG.status(`${who(p)} is rolling…`);g.btn.disabled=true;g.btn.textContent='Wait…';g.die.setAttribute('aria-disabled','true');
+  FG.wait(first?700:650).then(()=>{if(!g.dead&&!g.over&&g.ps[g.turn]===p)doTurn(g)})}
+ else{const you=g.cpu?'Your turn':`${who(p)}'s turn`;FG.status(`${you} · tap the die or Roll`);g.btn.disabled=false;g.btn.textContent=g.cpu?'Roll':p.name+', roll';g.die.setAttribute('aria-disabled','false')}}
+function tl_raise(p){p.el.parentNode.append(p.el)}
+
+async function rollDie(g){
+ FG.sfx('roll');g.die.classList.remove('rolling');void g.die.offsetWidth;g.die.classList.add('rolling');
+ const v=T.dice.length?T.dice.shift():1+FG.rand(6);
+ for(let k=0;k<6;k++){showFace(g.die,1+FG.rand(6));await new Promise(r=>setTimeout(r,70*T.scale));if(g.dead)return v}
+ showFace(g.die,v);g.die.classList.remove('rolling');return v}
+
+async function doTurn(g){
+ g.busy=true;g.btn.disabled=true;g.die.setAttribute('aria-disabled','true');
+ const p=g.ps[g.turn],exact=(g.settings.exact||'on')==='on';
+ let v=await rollDie(g);if(g.dead)return;
+ const landing=v=>{let t=p.pos+v;if(t>100)t=exact?200-t:100;return t};
+ if(p.reroll&&g.board.snakes[landing(v)]){p.reroll=false;FG.status(`${who(p)} rolled <b>${v}</b>… and uses its one re-roll!`);FG.toast('Computer re-rolls to dodge a snake');
+  await FG.wait(700);if(g.dead)return;v=await rollDie(g);if(g.dead)return}
+ p.rolls++;FG.status(`${who(p)} rolled <b>${v}</b>`);
+ // step-by-step hops (bounce back from 100 when exact finish is on)
+ let pos=p.pos,dir=1;
+ for(let s=0;s<v;s++){
+  if(pos===100){if(!exact)break;dir=-1}
+  pos+=dir;p.pos=pos;FG.sfx('move');await tween(g,p,cellXY(pos),170,26);if(g.dead)return;
+ }
+ if(dir<0)FG.toast('Bounced back!');
+ await settle(g);if(g.dead)return;
+ const up=g.board.ladders[p.pos],down=g.board.snakes[p.pos];
+ if(up){FG.status(`${who(p)} climbs a ladder to <b>${up}</b>!`);FG.sfx('pop');await FG.wait(150);const foot=p.pos;p.pos=up;await tween(g,p,cellXY(up),420+(up-foot)*5,10);}
+ else if(down){FG.status(`${who(p)} slides down a snake to <b>${down}</b>`);FG.sfx('capture');FG.buzz(40);await FG.wait(150);const head=p.pos;p.pos=down;await slide(g,p,g.paths[head],750);}
+ if(g.dead)return;await settle(g);if(g.dead)return;
+ p.posEl.textContent=p.pos;
+ if(p.pos===100){finish(g,p);return}
+ g.busy=false;g.turn=(g.turn+1)%g.ps.length;
+ await new Promise(r=>setTimeout(r,(up||down?350:200)*T.scale));nextTurn(g)}
+
+function finish(g,p){
+ g.ps.forEach(q=>q.posEl.textContent=q.pos);g.btn.disabled=true;
+ FG.status(`${who(p)} reached <b>100</b>!`);
+ const detail=`${p.critter} won in ${p.rolls} rolls`+(g.mode==='random'?' · random board':'');
+ if(g.cpu){const won=!p.cpu;FG.end({outcome:won?'win':'loss',score:won?p.rolls:undefined,title:won?'You win!':`${p.name} wins`,text:won?`Home in ${p.rolls} rolls.`:`${p.name} got home first.`,detail,delay:700})}
+ else FG.end({outcome:'done',title:`${p.name} wins!`,text:`Home in ${p.rolls} rolls.`,detail,delay:700})}
+
+FG.init({id:'snakesladders',name:'Snakes & Ladders',tagline:'Climb the ladders, dodge the snakes, race to 100.',scoreLow:true,
+ logo:`<svg viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="16" style="fill:var(--board2)"/>
+ <path d="M30 84 L52 22 M46 88 L68 26" style="stroke:var(--gold);stroke-width:6;stroke-linecap:round"/>
+ <path d="M35 70 L51 76 M40 56 L56 62 M45 42 L61 48 M50 30 L64 34" style="stroke:var(--gold);stroke-width:5;stroke-linecap:round"/>
+ <path d="M76 22 Q56 36 74 50 Q90 64 66 76 Q50 84 40 78" style="fill:none;stroke:var(--good);stroke-width:10;stroke-linecap:round"/>
+ <ellipse cx="78" cy="21" rx="10" ry="8" style="fill:var(--good)"/><circle cx="80" cy="18" r="2.6" fill="#fff"/><circle cx="81" cy="18" r="1.3" fill="#1d1424"/>
+ <circle cx="24" cy="30" r="11" style="fill:var(--p1);stroke:rgba(0,0,0,.4);stroke-width:2"/><circle cx="20" cy="28" r="3" fill="#fff"/><circle cx="28" cy="28" r="3" fill="#fff"/></svg>`,
+ rules:`<ul><li>Take turns rolling the die. Your critter hops that many squares along the numbers.</li>
+ <li>Land at the foot of a <b>ladder</b> to climb it. Land on a <b>snake's head</b> to slide down to its tail.</li>
+ <li>First to square <b>100</b> wins.</li><li><b>Exact finish</b> (Settings): on = you must land on 100 exactly, extra steps bounce you back; off = any roll that reaches 100 wins.</li>
+ <li>Vs computer: on Hard each computer critter gets one re-roll per game to dodge a snake.</li><li>Random board: new snakes and ladders every game.</li>
+ <li>Keys: Space or Enter rolls.</li></ul>`,
+ modes:[{id:'cpu',name:'Vs computer',desc:'You and 1-3 computer critters',cpu:true,players:[2,4]},
+  {id:'pvp',name:'Pass and play',desc:'2-4 players, one device',players:[2,4]},
+  {id:'random',name:'Random board',desc:'New snakes and ladders each game, vs computer',cpu:true,players:[2,4],badge:'New'}],
+ settings:[{id:'exact',label:'Exact finish',options:[['on','On'],['off','Off']],default:'on'}],
+ hints:false,
+ start,
+ stop(g){g.dead=true;cancelAnimationFrame(g.raf);if(g.key)removeEventListener('keydown',g.key)}});
+})();
+</script></body></html>

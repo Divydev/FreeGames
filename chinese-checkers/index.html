@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04283a"><title>Chinese Checkers</title>
+<link rel="icon" href="../hub/icons/app-192.png">
+<link rel="stylesheet" href="../core/core.css">
+<style>
+/* two extra marble colours for 5-6 players, tuned per theme */
+:root{--cc5:#7be37f;--cc6:#5c9dff;--hole:rgba(0,0,0,.32)}
+html[data-theme=space]{--cc5:#8cf27a;--cc6:#6fa8ff}
+html[data-theme=forest]{--cc5:#e6f5ff;--cc6:#62a8ff}
+html[data-theme=candy]{--cc5:#2fae4f;--cc6:#3a74e8;--hole:rgba(120,40,80,.2)}
+.c0{--c:var(--p1)}.c1{--c:var(--p2)}.c2{--c:var(--p3)}.c3{--c:var(--p4)}.c4{--c:var(--cc5)}.c5{--c:var(--cc6)}
+.cc-game{flex:1;align-self:stretch;display:flex;flex-direction:column;align-items:center;min-height:0}
+.cc-mid{margin:auto 0;width:100%;display:flex;flex-direction:column;align-items:center}
+.cc-bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:6px;width:100%}
+.cc-chip{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:999px;background:var(--panel2);font-size:14px;font-weight:700;color:var(--muted);border:2px solid transparent}
+.cc-chip i{width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:inset -2px -2px 0 rgba(0,0,0,.25)}
+.cc-chip.on{border-color:var(--c);color:var(--text);background:var(--panel)}
+.cc-wrap{width:min(100%,calc((100dvh - 200px)*.9),640px);position:relative}
+.cc-wrap svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.cc-star{fill:var(--board);stroke:var(--board);stroke-width:1.5;stroke-linejoin:round}
+.cc-star2{fill:none;stroke:var(--line);stroke-width:.06;stroke-linejoin:round;opacity:.8}
+.cc-tri{fill:var(--c);stroke:var(--c);stroke-width:1;stroke-linejoin:round;opacity:.17}
+.cc-tri.goal{opacity:.07}
+.cc-hole{fill:var(--hole)}
+.cc-m circle.b{fill:var(--c);stroke:rgba(0,0,0,.35);stroke-width:.05}
+.cc-m circle.h{fill:#fff;opacity:.42}
+.cc-m.sel circle.b{stroke:var(--text);stroke-width:.1}
+.cc-m.can circle.b{stroke:var(--text);stroke-width:.06;stroke-dasharray:.12 .1}
+.cc-dest{fill:none;stroke:var(--gold);stroke-width:.08;animation:ccPulse 1s ease-in-out infinite alternate}
+.cc-dest-dot{fill:var(--gold)}
+.cc-trail{fill:none;stroke:var(--text);stroke-width:.07;stroke-dasharray:.18 .14;opacity:.45;stroke-linecap:round;stroke-linejoin:round}
+.cc-hit{fill:transparent;cursor:pointer}
+@keyframes ccPulse{from{opacity:.45}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.cc-dest{animation:none}}
+.cc-moves{color:var(--muted);font-size:14px;margin-top:6px}
+</style>
+</head><body>
+<script src="../core/core.js"></script>
+<script>
+(()=>{
+/* ---------- board geometry: 121-hole star in axial coords (q,r), s=-q-r ---------- */
+const H=Math.sqrt(3)/2, DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const CELLS=[], IDX=new Map();
+for(let q=-8;q<=8;q++)for(let r=-8;r<=8;r++){const s=-q-r;
+ if((q>=-4&&r>=-4&&s>=-4)||(q<=4&&r<=4&&s<=4)){IDX.set(q+','+r,CELLS.length);CELLS.push({q,r,s,x:q+r/2,y:r*H})}}
+const NB=CELLS.map(c=>DIRS.map(([dq,dr])=>IDX.get((c.q+dq)+','+(c.r+dr))??-1));
+const hexd=(a,b)=>Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r),Math.abs(a.s-b.s));
+// six corner triangles: one coordinate beyond +-4. Sorted clockwise on screen starting at the bottom tip.
+let CORNERS=[];
+['q','r','s'].forEach(k=>[1,-1].forEach(sg=>{
+ const cells=CELLS.map((c,i)=>i).filter(i=>CELLS[i][k]*sg>4);
+ const tip=cells.find(i=>CELLS[i][k]*sg===8);
+ cells.sort((a,b)=>hexd(CELLS[a],CELLS[tip])-hexd(CELLS[b],CELLS[tip]));
+ const t=CELLS[tip];CORNERS.push({cells,tip,ang:(Math.atan2(t.x,t.y)*180/Math.PI+360)%360});
+}));
+CORNERS.sort((a,b)=>a.ang-b.ang); // 0 = bottom, then going round (bottom-left side next)
+const OPP=i=>(i+3)%6;
+const DIST=CORNERS.map(c=>CELLS.map(x=>hexd(x,CELLS[c.tip]))); // distance of every hole to each tip
+const SEATS={1:[0],2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,3,4],6:[0,1,2,3,4,5]};
+const NAMES=['Coral','Teal','Gold','Violet','Lime','Sky'];
+const NS='http://www.w3.org/2000/svg';
+const sv=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.append(e);return e};
+
+/* ---------- rules ---------- */
+// state: occ[cell] = marble index or -1; marbles: {p, cell, moved}
+function destinations(st,c){ // Map dest -> path (list of cells)
+ const res=new Map(),occ=st.occ,me=occ[c];occ[c]=-1;
+ for(let d=0;d<6;d++){const n=NB[c][d];if(n>=0&&occ[n]<0)res.set(n,[c,n])}
+ const seen=new Set([c]),queue=[[c]];
+ while(queue.length){const path=queue.shift(),cur=path[path.length-1];
+  for(let d=0;d<6;d++){const m=NB[cur][d];if(m<0||occ[m]<0)continue;const j=NB[m][d];if(j<0||occ[j]>=0||seen.has(j))continue;
+   seen.add(j);const np=[...path,j];if(!res.has(j)||res.get(j).length===2)res.set(j,np);queue.push(np)}}
+ occ[c]=me;res.delete(c);return res}
+function movesFor(st,p){const out=[];st.marbles.forEach((m,i)=>{if(m.p!==p)return;destinations(st,m.cell).forEach((path,to)=>out.push({i,from:m.cell,to,path}))});return out}
+function apply(st,mv){const m=st.marbles[mv.i];const was=m.moved;st.occ[mv.from]=-1;st.occ[mv.to]=mv.i;m.cell=mv.to;m.moved=true;return was}
+function undo(st,mv,was){const m=st.marbles[mv.i];st.occ[mv.to]=-1;st.occ[mv.from]=mv.i;m.cell=mv.from;m.moved=was}
+function hasWon(st,p){ // anti-spoiling: an opponent's unmoved marble in the target counts as filled
+ let own=0;for(const c of st.target[p]){const o=st.occ[c];if(o<0)return false;const m=st.marbles[o];if(m.p===p)own++;else if(m.moved)return false}
+ return own>0}
+function inGoal(st,p){let n=0;for(const c of st.target[p]){const o=st.occ[c];if(o>=0&&st.marbles[o].p===p)n++}return n}
+
+/* ---------- computer ---------- */
+function distSum(st,p){const D=DIST[st.goal[p]];let s=0;for(const m of st.marbles)if(m.p===p)s+=D[m.cell];return s}
+function evalP(st,p){const D=DIST[st.goal[p]];const ds=[];for(const m of st.marbles)if(m.p===p)ds.push(D[m.cell]);
+ const avg=ds.reduce((a,b)=>a+b,0)/ds.length;let pen=0;for(const d of ds)pen+=Math.max(0,d-avg-2)*1.5;
+ // small push to fill the deepest goal holes
+ return -ds.reduce((a,b)=>a+b,0)-pen+inGoal(st,p)*.3}
+function aiMove(st,p,level){
+ const moves=movesFor(st,p);if(!moves.length)return null;const D=DIST[st.goal[p]];
+ moves.forEach(m=>m.gain=D[m.from]-D[m.to]);
+ for(const m of moves){const w=apply(st,m),won=hasWon(st,p);undo(st,m,w);if(won)return m}
+ if(level==='easy'){const fw=moves.filter(m=>m.gain>0);const pool=fw.length?fw:moves;return pool[FG.rand(pool.length)]}
+ if(level==='medium'){let best=-1e9,pick=[];for(const m of moves){const v=m.gain+D[m.from]*.05+Math.random()*.01;if(v>best){best=v;pick=[m]}}return pick[0]}
+ // hard: own move + best follow-up (2 plies), distance-sum eval with straggler penalty
+ let best=-1e9,pick=moves[0];const base=evalP(st,p);
+ for(const m of moves){const w=apply(st,m);const e1=evalP(st,p);let e2=e1;
+  if(!hasWon(st,p)){for(const m2 of movesFor(st,p)){const w2=apply(st,m2);const e=evalP(st,p);undo(st,m2,w2);if(e>e2)e2=e}}
+  undo(st,m,w);const v=(e1-base)+.6*(e2-e1)+Math.random()*.02;if(v>best){best=v;pick=m}}
+ return pick}
+
+/* ---------- game ---------- */
+let G=null;
+function newState(n,size){
+ const seats=SEATS[n],st={occ:new Int16Array(CELLS.length).fill(-1),marbles:[],home:[],target:[],goal:[],corner:[]};
+ seats.forEach((c,p)=>{st.corner[p]=c;st.goal[p]=OPP(c);st.home[p]=CORNERS[c].cells.slice(0,size);st.target[p]=CORNERS[OPP(c)].cells.slice(0,size);
+  st.home[p].forEach(cell=>{st.occ[cell]=st.marbles.length;st.marbles.push({p,cell,moved:false})})});
+ return st}
+
+function render(){
+ const g=G,st=g.st,svg=g.svg;svg.innerHTML='';
+ const star=[[8,-4],[-4,8],[-4,-4],[4,-8],[4,4],[-8,4]];
+ const tri=(a,b,c)=>[a,b,c].map(([q,r])=>(q+r/2).toFixed(3)+','+(r*H).toFixed(3)).join(' ');
+ sv('polygon',{class:'cc-star',points:tri(star[0],star[1],star[2])},svg);sv('polygon',{class:'cc-star',points:tri(star[3],star[4],star[5])},svg);
+ sv('polygon',{class:'cc-star2',points:tri(star[0],star[1],star[2])},svg);sv('polygon',{class:'cc-star2',points:tri(star[3],star[4],star[5])},svg);
+ // tint homes (solid) and goals (faint) in each seat colour
+ st.corner.forEach((c,p)=>{[[c,''],[OPP(c),' goal']].forEach(([k,cls])=>{const cells=CORNERS[k].cells.slice(0,g.size);
+  const tip=CELLS[cells[0]],far=cells.filter(i=>DIST[k][i]===DIST[k][cells[cells.length-1]]),a=CELLS[far[0]],b=CELLS[far[far.length-1]];
+  if(cls&&st.corner.includes(k))return; // goal is someone's home: already tinted
+  sv('polygon',{class:'cc-tri c'+p+cls,points:[tip,a,b].map(c=>c.x.toFixed(3)+','+c.y.toFixed(3)).join(' ')},svg)})});
+ CELLS.forEach(c=>sv('circle',{class:'cc-hole',cx:c.x,cy:c.y,r:.27},svg));
+ if(g.last&&g.settings.hints!=='off')sv('polyline',{class:'cc-trail',points:g.last.map(i=>CELLS[i].x+','+CELLS[i].y).join(' ')},svg);
+ const human=isHumanTurn();
+ const canMove=human&&g.settings.hints!=='off'&&g.sel==null?new Set(movesFor(st,g.turn).map(m=>m.i)):new Set();
+ g.mEls=st.marbles.map((m,i)=>{const c=CELLS[m.cell],e=sv('g',{class:'cc-m c'+m.p+(g.sel===i?' sel':'')+(canMove.has(i)?' can':''),transform:`translate(${c.x} ${c.y})`},svg);
+  sv('circle',{class:'b',r:.4},e);sv('circle',{class:'h',r:.13,cx:-.13,cy:-.14},e);return e});
+ if(g.sel!=null&&g.dest)g.dest.forEach((path,to)=>{const c=CELLS[to];sv('circle',{class:'cc-dest',cx:c.x,cy:c.y,r:.33},svg);sv('circle',{class:'cc-dest-dot',cx:c.x,cy:c.y,r:.1},svg)});
+ CELLS.forEach((c,i)=>sv('circle',{class:'cc-hit','data-c':i,cx:c.x,cy:c.y,r:.5},svg));
+ renderBar()}
+function renderBar(){const g=G,st=g.st;g.bar.innerHTML='';
+ st.corner.forEach((c,p)=>{const ch=FG.el('div','cc-chip c'+p+(p===g.turn&&!g.fin?' on':''),`<i></i>${FG.esc(seatName(p))} ${inGoal(st,p)}/${g.size}`);g.bar.append(ch)});
+ if(g.mode==='solo')g.info.textContent='Moves: '+g.moves;else g.info.textContent='Move '+(Math.floor(g.moves/st.corner.length)+1)}
+function seatName(p){const g=G;if(g.mode==='cpu')return p===0?'You':NAMES[p];return NAMES[p]}
+function isHumanTurn(){const g=G;return g&&!g.over&&!g.fin&&!g.busy&&!g.seatCpu[g.turn]}
+function setStatus(){const g=G,p=g.turn,dot=`<span class="c${p}" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);vertical-align:0"></span>`;
+ if(g.mode==='solo')FG.status('Race to the far corner in as few moves as you can');
+ else if(g.mode==='cpu')FG.status(p===0?`${dot} <b>Your turn</b>: tap a marble`:`${dot} ${NAMES[p]} is thinking...`);
+ else FG.status(`${dot} <b>${NAMES[p]}</b>'s turn`)}
+
+function animate(mv){return new Promise(res=>{const g=G,e=g.mEls[mv.i],pts=mv.path.map(i=>CELLS[i]);
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){res();return}
+ e.parentNode.append(e);const hop=pts.length>2||hexd(pts[0],pts[1])>1;let seg=0,t0=performance.now();const dur=hop?170:130;
+ const lift=hop?.35:0;
+ (function step(now){if(G!==g||g.dead){res();return}let t=(now-t0)/dur;
+  if(t>=1){seg++;t0=now;t=0;if(hop)FG.sfx('move');if(seg>=pts.length-1){res();return}}
+  const a=pts[seg],b=pts[seg+1],k=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,s=1+Math.sin(Math.PI*t)*lift*.5;
+  e.setAttribute('transform',`translate(${a.x+(b.x-a.x)*k} ${a.y+(b.y-a.y)*k-Math.sin(Math.PI*t)*lift}) scale(${s})`);requestAnimationFrame(step)})(t0)})}
+
+async function play(mv){const g=G;g.busy=true;g.sel=null;g.dest=null;render();
+ await animate(mv);if(G!==g||g.dead)return;
+ apply(g.st,mv);g.last=mv.path;g.moves++;FG.sfx(mv.path.length>2||hexd(CELLS[mv.path[0]],CELLS[mv.path[1]])>1?'pop':'place');
+ const p=g.turn;g.busy=false;
+ if(hasWon(g.st,p)){g.fin=true;render();finish(p);return}
+ if(g.moves>=g.cap){g.fin=true;render();
+  if(g.mode==='solo')FG.end({outcome:'done',record:false,title:'Out of moves',text:'Try a shorter route next time.'});
+  else FG.end({outcome:'draw',text:'The race ran too long. Call it even.'});return}
+ nextTurn()}
+function finish(p){const g=G,n=g.st.corner.length;
+ if(g.mode==='solo')FG.end({outcome:'done',score:g.moves,text:`All ${g.size} marbles home in ${g.moves} moves.`,detail:g.size+' marbles'});
+ else if(g.mode==='cpu')FG.end(p===0?{outcome:'win',text:`You filled the far corner first.`,detail:g.size+' marbles'}:{outcome:'loss',text:`${NAMES[p]} got home first.`,detail:g.size+' marbles'});
+ else FG.end({outcome:'done',title:NAMES[p]+' wins!',text:`${NAMES[p]} filled the far corner first.`,detail:g.size+' marbles'})}
+function nextTurn(){const g=G,n=g.st.corner.length;
+ if(g.mode!=='solo')g.turn=(g.turn+1)%n;
+ if(!movesFor(g.st,g.turn).length){FG.toast(NAMES[g.turn]+' has no move');g.turn=(g.turn+1)%n}
+ setStatus();render();
+ if(g.seatCpu[g.turn])cpuTurn()}
+async function cpuTurn(){const g=G;g.busy=true;render();await FG.wait(g.fastCpu?20:450);if(G!==g||g.dead||g.over||g.fin)return;
+ const mv=aiMove(g.st,g.turn,g.seatLevel[g.turn]);g.busy=false;if(mv)play(mv);else nextTurn()}
+
+function onTap(e){const g=G;if(!g||!isHumanTurn())return;const t=e.target.closest('[data-c]');if(!t)return;const c=+t.dataset.c,o=g.st.occ[c];
+ if(g.sel!=null&&g.dest&&g.dest.has(c)){play({i:g.sel,from:g.st.marbles[g.sel].cell,to:c,path:g.dest.get(c)});return}
+ if(o>=0&&g.st.marbles[o].p===g.turn){
+  if(g.sel===o){g.sel=null;g.dest=null;FG.sfx('tap');render();return}
+  const d=destinations(g.st,c);if(!d.size){FG.sfx('error');FG.toast('That marble is boxed in');return}
+  g.sel=o;g.dest=d;FG.sfx('tap');render();return}
+ if(g.sel!=null){g.sel=null;g.dest=null;render()}else if(o>=0)FG.sfx('error')}
+
+FG.init({id:'chinesecheckers',name:'Chinese Checkers',tagline:'Star Hop: chain your hops across the star.',scoreLow:true,
+ logo:`<svg viewBox="0 0 100 100"><polygon points="50,4 62,30 92,30 74,50 92,70 62,70 50,96 38,70 8,70 26,50 8,30 38,30" fill="var(--board2)" stroke="var(--line)" stroke-width="3" stroke-linejoin="round"/>
+ <path d="M30 64 Q40 36 50 52 Q60 30 70 40" fill="none" stroke="var(--gold)" stroke-width="3" stroke-dasharray="5 4" stroke-linecap="round"/>
+ <circle cx="30" cy="64" r="8" fill="var(--p1)"/><circle cx="50" cy="52" r="7" fill="var(--p2)"/><circle cx="70" cy="40" r="8" fill="var(--p3)"/><circle cx="28" cy="62" r="2.5" fill="#fff" opacity=".5"/><circle cx="68" cy="38" r="2.5" fill="#fff" opacity=".5"/></svg>`,
+ rules:`<ul><li>Move all your marbles into the corner opposite your start. First to fill it wins.</li>
+ <li>On your turn move one marble: either a single step to an empty neighbour hole, or a chain of hops.</li>
+ <li>A hop jumps over one marble (any colour) next to you into the empty hole right behind it. Keep hopping as long as you can, in any direction.</li>
+ <li>Tap a marble to see every hole it can reach, then tap a glowing hole. Nothing is ever captured.</li>
+ <li>No blocking trick: if an opponent never moved a marble out of your target corner, that hole counts as filled for you.</li>
+ <li>Players: 2 = opposite corners, 3 = every other corner, 4 = two opposite pairs, 5 or 6 = nearly all corners.</li>
+ <li>Solo race: one colour, empty board. Get home in the fewest moves.</li></ul>`,
+ modes:[{id:'cpu',name:'Vs computer',desc:'1 to 5 computer rivals',cpu:true,players:[2,6]},
+  {id:'pvp',name:'Pass and play',desc:'2 to 6 on one device',players:[2,6]},
+  {id:'solo',name:'Solo race',desc:'Fewest moves home',badge:'New'}],
+ settings:[{id:'marbles',label:'Marbles',options:[['10','10 classic'],['6','6 quick']],default:'10'}],
+ start(g){
+  const n=g.mode==='solo'?1:(g.players||2),size=+(g.settings.marbles||10);
+  Object.assign(g,{st:newState(n,size),size,turn:0,moves:0,sel:null,dest:null,last:null,busy:false,dead:false,cap:n*300,
+   seatCpu:SEATS[n].map((c,p)=>g.mode==='cpu'&&p>0),seatLevel:SEATS[n].map(()=>g.level||'medium')});
+  if(g.mode==='solo')g.cap=999;
+  G=g;FG.guardLeave(true);
+  g.bar=FG.el('div','cc-bar');const wrap=FG.el('div','cc-wrap');g.info=FG.el('div','cc-moves');
+  g.svg=sv('svg',{viewBox:'-7.1 -7.55 14.2 15.1',role:'img','aria-label':'Star board'},wrap);
+  g.svg.addEventListener('click',onTap);const box=FG.el('div','cc-game');const mid=FG.el('div','cc-mid');mid.append(wrap,g.info);box.append(g.bar,mid);g.stage.append(box);
+  setStatus();render();if(g.seatCpu[0])cpuTurn()},
+ stop(g){g.dead=true;if(G===g)G=null}});
+FG.onSettings(id=>{if(G&&id==='hints')render()});
+
+// test hook: let the computer play every seat
+window.__test={get g(){return G},autoplay(level='hard',fast=true){const g=G;g.seatCpu=g.seatCpu.map(()=>true);g.seatLevel=g.seatLevel.map(()=>level);g.fastCpu=fast;if(!g.busy)cpuTurn()},
+ destinations:(c)=>destinations(G.st,c),CELLS,CORNERS};
+})();
+</script></body></html>

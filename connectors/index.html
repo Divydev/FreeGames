@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04283a"><title>Connectors</title>
+<link rel="icon" href="../hub/icons/app-192.png">
+<link rel="stylesheet" href="../core/core.css">
+<style>
+/* Link colours: picked to stay apart for common colour blindness; every dot also carries a symbol. */
+:root{--k0:#e69f00;--k1:#56b4e9;--k2:#009e73;--k3:#f0e442;--k4:#0072b2;--k5:#d55e00;--k6:#cc79a7;--k7:#9b7bff;--k8:#7ed957;--k9:#eeeeee;--k10:#a0522d;--k11:#8e9aaf;
+ --water:var(--accent2);--pipe:var(--muted)}
+html[data-theme=candy]{--k3:#d9c400;--k9:#5d6b82;--pipe:#b98aa8}
+.cx-wrap{width:min(100%,560px,calc(100dvh - 270px));min-width:240px;aspect-ratio:1;position:relative}
+.cx-board{width:100%;height:100%;display:block;touch-action:none;border-radius:16px;background:var(--board);box-shadow:0 6px 0 var(--panel2)}
+.cx-bar{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.cx-bar .fg-btn{padding:10px 18px;font-size:16px;display:flex;align-items:center;gap:6px}
+.cx-bar svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.cx-prog{margin-top:10px;color:var(--muted);font-weight:600;font-size:15px;text-align:center;min-height:20px}
+.cx-prog b{color:var(--text)}
+.cx-phase{display:flex;gap:6px;justify-content:center;margin-bottom:8px}
+.cx-phase span{padding:4px 12px;border-radius:999px;background:var(--panel2);color:var(--muted);font-weight:700;font-size:13px}
+.cx-phase span.on{background:var(--accent);color:var(--on-accent)}
+.cx-phase span.ok{background:var(--good);color:#06210f}
+/* colour links */
+.cx-cell0{fill:var(--board)}.cx-cell1{fill:var(--board2)}
+.cx-out{fill:none;stroke:var(--bg2);stroke-opacity:.45;stroke-width:4.6;stroke-linecap:round;stroke-linejoin:round}
+.cx-line{fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.cx-dot{stroke:var(--bg2);stroke-opacity:.5;stroke-width:.6}
+.cx-done .cx-dot{stroke:var(--text);stroke-opacity:.9;stroke-width:.8}
+.cx-flash{animation:cxFlash .9s ease-out}
+@keyframes cxFlash{0%,60%{opacity:1}30%{opacity:.25}}
+/* pipes */
+.cx-tile{transition:transform .16s ease-out;transform-box:fill-box;transform-origin:center}
+.cx-casing{opacity:.5;transition:opacity .25s}
+.cx-case{fill:none;stroke:var(--pipe);stroke-width:3.6;stroke-linecap:butt}
+.cx-capc{fill:var(--pipe)}
+.cx-wat{fill:none;stroke:var(--water);stroke-width:1.9;stroke-linecap:butt;opacity:0;transition:opacity .25s}
+.cx-watc{fill:var(--water);opacity:0;transition:opacity .25s}
+.wet .cx-wat,.wet .cx-watc{opacity:1}
+.wet .cx-casing{opacity:.85}
+.cx-leak{fill:var(--bad)}
+.cx-src{fill:var(--gold);stroke:var(--bg2);stroke-opacity:.5;stroke-width:.5}
+.cx-hint{fill:var(--gold);opacity:0}
+.cx-hint.on{animation:cxGlow 1.2s ease-out}
+@keyframes cxGlow{0%{opacity:.6}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.cx-tile,.cx-wat,.cx-watc{transition:none}}
+</style>
+</head><body>
+<script src="../core/core.js"></script>
+<script>
+(()=>{
+/* ---------- shared helpers ---------- */
+const SIZE={'5x5':5,'7x7':7,'9x9':9}, PAIRS={5:5,7:8,9:11};
+const N_=1,E_=2,S_=4,W_=8, DX={1:0,2:1,4:0,8:-1}, DY={1:-1,2:0,4:1,8:0}, OPP={1:4,2:8,4:1,8:2};
+const ICO={undo:'<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>',
+ restart:'<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.6"/><path d="M20 4v5h-5"/></svg>',
+ hint:'<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg>'};
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const ri=(R,n)=>Math.floor(R()*n);
+function nbrs(i,n){const x=i%n,y=i/n|0,o=[];if(y>0)o.push(i-n);if(x<n-1)o.push(i+1);if(y<n-1)o.push(i+n);if(x>0)o.push(i-1);return o}
+const adj=(a,b,n)=>Math.abs(a%n-b%n)+Math.abs((a/n|0)-(b/n|0))===1;
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+
+/* ---------- generators ---------- */
+// Colour links: random Hamiltonian path (serpentine + many "backbite" moves), then cut into pieces.
+// Every piece is a path, the pieces cover the board, so the puzzle always has a full-board solution.
+function genLinks(n,R){const N=n*n,k=PAIRS[n];
+ for(let tries=0;tries<500;tries++){
+  const p=[];for(let y=0;y<n;y++)for(let x=0;x<n;x++)p.push(y*n+(y%2?n-1-x:x));
+  const pos=[];p.forEach((c,i)=>pos[c]=i);
+  const rev=(a,b)=>{while(a<b){const t=p[a];p[a]=p[b];p[b]=t;pos[p[a]]=a;pos[p[b]]=b;a++;b--}};
+  for(let it=0;it<N*40;it++){const atEnd=R()<.5,e=atEnd?p[N-1]:p[0],nb=nbrs(e,n),j=pos[nb[ri(R,nb.length)]];
+   if(atEnd){if(j!==N-2)rev(j+1,N-1)}else if(j!==1)rev(0,j-1)}
+  for(let c=0;c<40;c++){
+   const L=Array(k).fill(3);for(let r=N-3*k;r>0;r--)L[ri(R,k)]++;
+   const segs=[];let at=0;for(const l of L){segs.push(p.slice(at,at+l));at+=l}
+   if(segs.some(s=>adj(s[0],s[s.length-1],n)))continue;
+   const order=[...Array(k).keys()];for(let i=k-1;i>0;i--){const j=ri(R,i+1);[order[i],order[j]]=[order[j],order[i]]}
+   const sol=order.map(i=>segs[i]);
+   return{n,sol,ends:sol.map(s=>[s[0],s[s.length-1]])}}}
+ throw new Error('links generator failed')}
+const rotMask=(m,r)=>{for(let i=0;i<(r&3);i++)m=((m<<1)|(m>>3))&15;return m};
+// Pipes: random spanning tree grown from the source (Prim style, max 3 arms per tile so there are no crosses), then scrambled.
+function genPipes(n,R){const N=n*n,src=(n>>1)*n+(n>>1);
+ for(let tries=0;tries<200;tries++){
+  const mask=Array(N).fill(0),inT=Array(N).fill(false),deg=Array(N).fill(0);let fr=[],count=1;inT[src]=true;
+  const addF=a=>nbrs(a,n).forEach(b=>{if(!inT[b])fr.push([a,b])});addF(src);
+  while(fr.length){const idx=ri(R,fr.length),[a,b]=fr[idx];fr[idx]=fr[fr.length-1];fr.pop();
+   if(inT[b]||deg[a]>=3)continue;const d=b===a-n?N_:b===a+1?E_:b===a+n?S_:W_;
+   mask[a]|=d;mask[b]|=OPP[d];deg[a]++;deg[b]++;inT[b]=true;count++;addF(b)}
+  if(count<N)continue;
+  let rot;do{rot=mask.map(()=>ri(R,4))}while(mask.filter((m,i)=>rotMask(m,rot[i])!==m).length<N*.5);
+  return{n,src,base:mask,rot}}
+ throw new Error('pipes generator failed')}
+
+/* ---------- game state ---------- */
+let G=null; // the running game (core's g object)
+const el=FG.el;
+function setupBoard(g,label){
+ g.stage.innerHTML='';
+ if(g.mode==='daily'){const ph=el('div','cx-phase',`<span class="${g.phase==='links'?'on':'ok'}">1 · Colour links</span><span class="${g.phase==='pipes'?'on':''}">2 · Pipes</span>`);g.stage.append(ph)}
+ g.wrap=el('div','cx-wrap');g.svg=document.createElementNS('http://www.w3.org/2000/svg','svg');g.svg.setAttribute('class','cx-board');
+ g.svg.setAttribute('viewBox',`0 0 ${g.n*10} ${g.n*10}`);g.svg.setAttribute('aria-label',label);g.wrap.append(g.svg);
+ g.prog=el('div','cx-prog');const bar=el('div','cx-bar');
+ g.bUndo=el('button','fg-btn',ICO.undo+'Undo');g.bRe=el('button','fg-btn',ICO.restart+'Restart');g.bHint=el('button','fg-btn hot',ICO.hint+'Hint');
+ g.bUndo.onclick=()=>{FG.sfx('tap');g.undo()};g.bRe.onclick=()=>{FG.sfx('tap');g.restart()};g.bHint.onclick=()=>g.hint();
+ bar.append(g.bUndo,g.bRe,g.bHint);g.stage.append(g.wrap,g.prog,bar);showHint(g);
+ g.svg.addEventListener('pointerdown',e=>g.down&&g.down(e));
+ g.svg.addEventListener('pointermove',e=>g.move&&g.move(e));
+ ['pointerup','pointercancel'].forEach(t=>g.svg.addEventListener(t,e=>g.up&&g.up(e)));
+}
+function showHint(g){if(g.bHint)g.bHint.hidden=FG.settings.hints==='off'}
+function cellAt(g,e){const r=g.svg.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*g.n),y=Math.floor((e.clientY-r.top)/r.height*g.n);
+ return x<0||y<0||x>=g.n||y>=g.n?-1:y*g.n+x}
+function status(g){if(!g||g.over)return;const s=Math.round((Date.now()-g.t0)/1000);
+ FG.status(`<b>${g.n}×${g.n}</b> · ${fmt(s)} · ${g.moves} move${g.moves===1?'':'s'}`+(g.hints?` · ${g.hints} hint${g.hints>1?'s':''}`:''))}
+
+/* ---------- colour links ---------- */
+// Small symbols (unit radius) so every pair can be told apart without colour.
+const SYM=['<circle r=".42"/>','<rect x="-.45" y="-.45" width=".9" height=".9"/>','<path d="M0-.6L.55.4H-.55z"/>','<path d="M0-.62L.62 0 0 .62-.62 0z"/>',
+ '<path d="M-.18-.6h.36v.42h.42v.36h-.42v.42h-.36v-.42h-.42v-.36h.42z"/>','<path d="M-.5-.25l.25-.25.25.25.25-.25.25.25-.25.25.25.25-.25.25-.25-.25-.25.25-.25-.25.25-.25z"/>',
+ '<circle r=".42" fill="none" stroke-width=".22"/>','<path d="M0-.62l.17.4.43.04-.33.28.1.42L0 .3l-.37.24.1-.42-.33-.28.43-.04z"/>',
+ '<rect x="-.55" y="-.18" width="1.1" height=".36"/>','<path d="M-.3 0a.2.2 0 10.001 0zM.3 0a.2.2 0 10.001 0z" stroke-width=".4"/>',
+ '<path d="M-.5 0l.25-.45h.5L.5 0l-.25.45h-.5z"/>','<path d="M-.5-.2L0 .3.5-.2" fill="none" stroke-width=".24"/>'];
+const INK=['#2a1a00','#06263a','#fff','#2a2600','#fff','#fff','#2a0b1e','#fff','#0f2a06','#222','#fff','#141820'];
+function startLinks(g,R){const P=genLinks(g.n,R);g.kind='links';g.L=P;g.endAt=new Map();P.ends.forEach(([a,b],c)=>{g.endAt.set(a,c);g.endAt.set(b,c)});
+ g.paths=P.sol.map(()=>[]);g.hist=[];g.last=-1;setupBoard(g,'Colour links board');
+ const n=g.n;let bg='';for(let i=0;i<n*n;i++)bg+=`<rect class="cx-cell${((i%n)+(i/n|0))%2}" x="${i%n*10}" y="${(i/n|0)*10}" width="10" height="10"/>`;
+ g.svg.innerHTML=`<g>${bg}</g><g class="cx-dyn"></g>`;g.dyn=g.svg.lastChild;
+ g.down=e=>linkDown(g,e);g.move=e=>linkMove(g,e);g.up=()=>linkUp(g);
+ g.undo=()=>{if(!g.hist.length)return;g.paths=g.hist.pop();drawLinks(g)};
+ g.restart=()=>{if(g.paths.some(p=>p.length)){g.hist.push(copy(g.paths));g.paths=g.paths.map(()=>[]);drawLinks(g)}};
+ g.hint=()=>linkHint(g);drawLinks(g);
+ FG.status('Drag from a dot to its twin');}
+const copy=ps=>ps.map(p=>p.slice());
+const complete=(g,c,p=g.paths[c])=>p.length>1&&g.endAt.get(p[p.length-1])===c&&p[p.length-1]!==p[0];
+function drawLinks(g,flash=-1){const n=g.n;let tint='',lines='',dots='';const ctr=i=>`${i%n*10+5},${(i/n|0)*10+5}`;
+ g.paths.forEach((p,c)=>{const col=`var(--k${c})`;p.forEach(i=>tint+=`<rect x="${i%n*10+.7}" y="${(i/n|0)*10+.7}" width="8.6" height="8.6" rx="2" fill="${col}" opacity=".26"/>`);
+  if(p.length>1){const pts=p.map(ctr).join(' ');lines+=`<g${c===flash?' class="cx-flash"':''}><polyline class="cx-out" points="${pts}"/><polyline class="cx-line" stroke="${col}" points="${pts}"/></g>`}});
+ g.L.ends.forEach((e,c)=>{const done=complete(g,c);e.forEach(i=>{const [x,y]=ctr(i).split(',');
+  dots+=`<g class="${done?'cx-done':''}" transform="translate(${x} ${y})"><circle class="cx-dot" r="3.7" fill="var(--k${c})"/><g transform="scale(2.6)" fill="${INK[c]}" stroke="${INK[c]}" stroke-width="0">${SYM[c]}</g></g>`})});
+ g.dyn.innerHTML=tint+lines+dots;
+ const filled=new Set(g.paths.flat()).size,links=g.paths.filter((p,c)=>complete(g,c)).length;
+ g.prog.innerHTML=`Links <b>${links}/${g.paths.length}</b> · Board <b>${Math.round(filled/(n*n)*100)}%</b>`;
+ g.bUndo.disabled=!g.hist.length;status(g)}
+function linkDown(g,e){if(g.over)return;const i=cellAt(g,e);if(i<0)return;let c,cur;
+ if(g.endAt.has(i)){c=g.endAt.get(i);cur=[i]}
+ else{c=g.paths.findIndex(p=>p.includes(i));if(c<0)return;cur=g.paths[c].slice(0,g.paths[c].indexOf(i)+1)}
+ e.preventDefault();g.svg.setPointerCapture?.(e.pointerId);
+ g.drag={c,cur,before:copy(g.paths),base:copy(g.paths).map((p,d)=>d===c?[]:p)};FG.sfx('tap');applyDrag(g)}
+function linkMove(g,e){const D=g.drag;if(!D)return;const t=cellAt(g,e);if(t<0)return;let guard=0;
+ while(guard++<30){const h=D.cur[D.cur.length-1];if(h===t)break;const n=g.n,hx=h%n,hy=h/n|0,tx=t%n,ty=t/n|0;
+  const next=Math.abs(tx-hx)>=Math.abs(ty-hy)?h+Math.sign(tx-hx):h+Math.sign(ty-hy)*n;if(!stepLink(g,next))break}
+ applyDrag(g)}
+function stepLink(g,next){const D=g.drag,c=D.c,cur=D.cur,k=cur.indexOf(next);
+ if(k>=0){D.cur=cur.slice(0,k+1);return true}
+ if(complete(g,c,cur))return false;
+ if(g.endAt.has(next)&&g.endAt.get(next)!==c)return false;
+ cur.push(next);if(complete(g,c,cur)){FG.sfx('pop');FG.buzz(15)}else FG.sfx('tick');return true}
+function applyDrag(g){const D=g.drag,set=new Set(D.cur);
+ g.paths=D.base.map((p,d)=>{if(d===D.c)return D.cur.slice();const k=p.findIndex(i=>set.has(i));return k<0?p:p.slice(0,k)});drawLinks(g)}
+function linkUp(g){const D=g.drag;if(!D)return;g.drag=null;
+ if(JSON.stringify(D.before)!==JSON.stringify(g.paths)){g.hist.push(D.before);if(D.c!==g.last)g.moves++;g.last=D.c}
+ drawLinks(g);checkLinks(g)}
+function checkLinks(g){if(g.paths.every((p,c)=>complete(g,c))&&new Set(g.paths.flat()).size===g.n*g.n)solved(g)}
+function linkHint(g){if(g.over)return;
+ const same=(p,s)=>p.length===s.length&&(p.every((v,i)=>v===s[i])||p.every((v,i)=>v===s[s.length-1-i]));
+ let c=g.paths.findIndex((p,c)=>!complete(g,c));if(c<0)c=g.paths.findIndex((p,c)=>!same(p,g.L.sol[c]));if(c<0)return;
+ g.hist.push(copy(g.paths));const s=new Set(g.L.sol[c]);
+ g.paths=g.paths.map((p,d)=>{if(d===c)return g.L.sol[c].slice();const k=p.findIndex(i=>s.has(i));return k<0?p:p.slice(0,k)});
+ g.hints++;FG.sfx('pop');drawLinks(g,c);checkLinks(g)}
+
+/* ---------- pipes ---------- */
+const ARM={1:'0,-5',2:'5,0',4:'0,5',8:'-5,0'};
+function startPipes(g,R){const P=genPipes(g.n,R);g.kind='pipes';g.P=P;g.rot=P.rot.slice();g.deg=g.rot.map(r=>r*90);g.hist=[];setupBoard(g,'Pipes board');
+ const n=g.n;let s='';
+ for(let i=0;i<n*n;i++){const m=P.base[i],x=i%n*10+5,y=(i/n|0)*10+5;let arms='',wat='';
+  for(const d of [1,2,4,8])if(m&d){arms+=`<line class="cx-case" x1="0" y1="0" x2="${ARM[d].split(',')[0]}" y2="${ARM[d].split(',')[1]}"/>`;wat+=`<line class="cx-wat" x1="0" y1="0" x2="${ARM[d].split(',')[0]}" y2="${ARM[d].split(',')[1]}"/>`}
+  const one=[1,2,4,8].filter(d=>m&d).length===1;
+  s+=`<rect class="cx-cell${((i%n)+(i/n|0))%2}" x="${x-5}" y="${y-5}" width="10" height="10"/><rect class="cx-hint" data-h="${i}" x="${x-5}" y="${y-5}" width="10" height="10"/>`+
+   `<g transform="translate(${x} ${y})"><g class="cx-tile" data-t="${i}"><rect x="-5" y="-5" width="10" height="10" fill="none"/><g class="cx-casing">${arms}<circle class="cx-capc" r="${one?2.4:1.8}"/></g>${wat}<circle class="cx-watc" r="${one?1.4:.95}"/></g>`+
+   (i===P.src?'<circle class="cx-src" r="3"/><path d="M0-1.9C1 -.6 1.4 .1 1.4 .6a1.4 1.4 0 01-2.8 0c0-.5.4-1.2 1.4-2.5z" fill="var(--water)"/>':'')+'</g>'}
+ g.svg.innerHTML=s+'<g class="cx-leaks"></g>';g.tiles=[...g.svg.querySelectorAll('.cx-tile')];g.leaksG=g.svg.lastChild;
+ g.down=e=>{if(g.over)return;const i=cellAt(g,e);if(i<0)return;e.preventDefault();g.hist.push(i);g.moves++;turn(g,i,1);FG.sfx('tap')};g.move=g.up=null;
+ g.undo=()=>{if(!g.hist.length||g.over)return;turn(g,g.hist.pop(),-1)};
+ g.restart=()=>{if(g.over)return;g.hist=[];g.rot.forEach((r,i)=>{const d=((P.rot[i]-r)%4+4)%4;if(d)turn(g,i,d,true)});drawPipes(g)};
+ g.hint=()=>pipeHint(g);
+ g.tiles.forEach((t,i)=>t.style.transform=`rotate(${g.deg[i]}deg)`);drawPipes(g);FG.status('Tap a tile to turn it')}
+function turn(g,i,k,quiet){g.rot[i]=((g.rot[i]+k)%4+4)%4;g.deg[i]+=90*k;g.tiles[i].style.transform=`rotate(${g.deg[i]}deg)`;if(!quiet)drawPipes(g)}
+function flow(g){const n=g.n,N=n*n,cur=g.P.base.map((m,i)=>rotMask(m,g.rot[i])),dist=Array(N).fill(-1),q=[g.P.src],leaks=[];dist[g.P.src]=0;
+ for(let h=0;h<q.length;h++){const a=q[h],x=a%n,y=a/n|0;
+  for(const d of [1,2,4,8]){if(!(cur[a]&d))continue;const bx=x+DX[d],by=y+DY[d],b=by*n+bx;
+   if(bx<0||by<0||bx>=n||by>=n||!(cur[b]&OPP[d])){leaks.push([a,d]);continue}
+   if(dist[b]<0){dist[b]=dist[a]+1;q.push(b)}}}
+ return{dist,leaks,wet:q.length}}
+function drawPipes(g){const F=flow(g),n=g.n;g.flowState=F;
+ g.tiles.forEach((t,i)=>{const w=F.dist[i]>=0,was=t.classList.contains('wet');
+  if(w&&!was){t.querySelectorAll('.cx-wat,.cx-watc').forEach(e=>e.style.transitionDelay=Math.min(F.dist[i]*45,900)+'ms');t.classList.add('wet')}
+  else if(!w&&was){t.querySelectorAll('.cx-wat,.cx-watc').forEach(e=>e.style.transitionDelay='0ms');t.classList.remove('wet')}});
+ g.leaksG.innerHTML=F.leaks.map(([a,d])=>`<circle class="cx-leak" cx="${a%n*10+5+DX[d]*4}" cy="${(a/n|0)*10+5+DY[d]*4}" r="1.1"/>`).join('');
+ g.prog.innerHTML=`Water reaches <b>${F.wet}/${n*n}</b> · Leaks <b>${F.leaks.length}</b>`;g.bUndo.disabled=!g.hist.length;status(g);
+ if(F.wet===n*n&&!F.leaks.length&&!g.over)solved(g)}
+function pipeHint(g){if(g.over)return;const P=g.P,F=g.flowState,ok=i=>rotMask(P.base[i],g.rot[i])===P.base[i];
+ const wrong=g.rot.map((r,i)=>i).filter(i=>!ok(i));if(!wrong.length)return;
+ // prefer a wrong tile next to the water, so the hint grows the network
+ const near=wrong.filter(i=>F.dist[i]>=0||nbrs(i,g.n).some(b=>F.dist[b]>=0));const i=(near.length?near:wrong)[0];
+ let k=0;while(rotMask(P.base[i],g.rot[i]+k)!==P.base[i])k++;
+ for(let j=0;j<k;j++)g.hist.push(i);g.hints++;FG.sfx('pop');
+ const h=g.svg.querySelector(`[data-h="${i}"]`);h.classList.remove('on');void h.getBBox();h.classList.add('on');turn(g,i,k)}
+
+/* ---------- flow ---------- */
+function solved(g){if(g.kind==='links'&&g.mode==='daily'){g.phase='pipes';FG.sfx('win');FG.toast('Links done! Now the pipes');g.down=g.move=g.up=null;g.drag=null;
+  g.timer2=setTimeout(()=>{if(G===g&&!g.over)startPipes(g,mulberry(hashStr(today()+'-pipes')))},900);g.kind='wait';return}
+ g.kind==='pipes'?g.tiles.forEach(t=>t.classList.add('wet')):drawLinks(g);
+ const secs=Math.round((Date.now()-g.t0)/1000);clearInterval(g.tick);
+ if(g.mode==='daily'){const best=FG.store.get('daily',{});if(best.date!==today()||secs<best.secs)FG.store.set('daily',{date:today(),secs})}
+ FG.end({outcome:'done',score:secs,delay:1000,
+  text:`${g.mode==='daily'?'Daily puzzles':g.kind==='pipes'?'Every tile has water':'Board filled'} in ${fmt(secs)}, ${g.moves} move${g.moves===1?'':'s'}${g.hints?`, ${g.hints} hint${g.hints>1?'s':''}`:''}.`,
+  detail:`${g.n}×${g.n} · ${g.moves} move${g.moves===1?'':'s'}`+(g.hints?` · ${g.hints} hint${g.hints>1?'s':''}`:'')})}
+
+FG.init({id:'connectors',name:'Connectors',tagline:'Link the colours. Plumb the pipes.',scoreLow:true,
+ logo:`<svg viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="18" fill="var(--board)" stroke="var(--panel2)" stroke-width="3"/>
+  <path d="M28 30H50V50H72" fill="none" stroke="var(--bg2)" stroke-opacity=".4" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M28 30H50V50H72" fill="none" stroke="#e69f00" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="28" cy="30" r="10" fill="#e69f00"/><circle cx="72" cy="50" r="10" fill="#e69f00"/><circle cx="28" cy="30" r="3.5" fill="#2a1a00"/><circle cx="72" cy="50" r="3.5" fill="#2a1a00"/>
+  <path d="M28 72H50V60" fill="none" stroke="var(--muted)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M28 72H50V60" fill="none" stroke="var(--accent2)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="28" cy="72" r="7" fill="var(--gold)"/><circle cx="56" cy="38" r="5" fill="#56b4e9"/><circle cx="74" cy="76" r="5" fill="#56b4e9"/></svg>`,
+ rules:`<ul><li><b>Colour links:</b> drag from a dot to the dot with the same colour and symbol. Lines can't cross; drawing over a line cuts it. Solve it when every pair is linked <i>and</i> every square is filled.</li>
+  <li><b>Pipes:</b> tap a tile to turn it. Connect every tile to the water tank with no open ends (red drops show leaks).</li>
+  <li><b>Daily:</b> one Colour links and one Pipes puzzle, the same for everyone today. Your time is the score.</li>
+  <li>Pick the board size on this screen. Lower time is better. Hint shows one correct line or one correct tile.</li></ul>`,
+ modes:[{id:'links',name:'Colour links',desc:'Join the pairs, fill the board'},{id:'pipes',name:'Pipes',desc:'Turn tiles, get water everywhere'},{id:'daily',name:'Daily',desc:'Links + pipes, 7×7, same for all',badge:'Today'}],
+ settings:[{id:'size',label:'Size',options:[['5x5','5×5'],['7x7','7×7'],['9x9','9×9']],default:'7x7'}],
+ start(g){G=g;g.moves=0;g.hints=0;g.t0=Date.now();
+  if(g.mode==='daily'){g.n=7;g.phase='links';startLinks(g,mulberry(hashStr(today()+'-links')))}
+  else{g.level=FG.settings.size in SIZE?FG.settings.size:'7x7';g.n=SIZE[g.level];g.mode==='pipes'?startPipes(g,Math.random):startLinks(g,Math.random)}
+  status(g);g.tick=setInterval(()=>status(g),1000)},
+ stop(g){clearInterval(g.tick);clearTimeout(g.timer2);g.drag=null;if(G===g)G=null}});
+FG.onSettings(id=>{if(G)showHint(G);if(id==='size')syncSize()});
+
+/* Size picker on the menu (the core level picker is only for computer modes). */
+let sizeSeg;
+function syncSize(){if(sizeSeg)[...sizeSeg.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===FG.settings.size)))}
+function addSizePicker(){const brand=document.querySelector('.fg-brand');if(!brand)return setTimeout(addSizePicker,30);
+ const f=el('div','fg-field','<span>Board size</span>');sizeSeg=el('div','fg-seg');sizeSeg.setAttribute('role','group');sizeSeg.setAttribute('aria-label','Board size');
+ [['5x5','Small 5×5'],['7x7','7×7'],['9x9','9×9']].forEach(([v,l])=>{const b=el('button',null,l);b.dataset.v=v;
+  b.onclick=()=>{FG.sfx('tap');FG.settings.size=v;FG.store.set('settings',FG.settings);syncSize()};sizeSeg.append(b)});
+ f.append(sizeSeg);brand.after(f);syncSize()}
+addSizePicker();
+
+/* Test hooks (used by the automated checks). */
+window.__test={genLinks,genPipes,rotMask,mulberry,get g(){return G},
+ solve(){const g=G;if(!g||g.over)return false;
+  if(g.kind==='links'){g.paths=g.L.sol.map(s=>s.slice());drawLinks(g);checkLinks(g)}
+  else if(g.kind==='pipes'){g.rot.forEach((r,i)=>{const d=((4-r)%4);if(d)turn(g,i,d,true)});drawPipes(g)}
+  return true}};
+})();
+</script></body></html>
