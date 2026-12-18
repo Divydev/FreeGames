@@ -400,10 +400,14 @@ addEventListener('keydown',e=>{
 if(lbOn()){NAT.PlayGames.signIn({interactive:false}).catch(()=>{});$('lbM').hidden=false;
  const open=()=>{sfx('tap');NAT.PlayGames.showLeaderboard({id:G?LB[recKey()]||'':''}).catch(()=>{})};$('lbM').onclick=$('lbG').onclick=open}
 if(NAT.App)NAT.App.addListener('backButton',()=>{
- if(!$('settings').hidden)closeSet();else if(G)toMenu();else if(!$('fadeBox').hidden){$('fadeBox').hidden=true;$('goFade').setAttribute('aria-expanded','false')}else NAT.App.minimizeApp()});
+ if(!$('settings').hidden)closeSet();else if(G)toMenu();else if(!$('fadeBox').hidden){$('fadeBox').hidden=true;$('goFade').setAttribute('aria-expanded','false')}else if(window.FG_HUB)location.replace(window.FG_HUB);else NAT.App.minimizeApp()});
 document.body.classList.toggle('touch',matchMedia('(pointer: coarse)').matches);
 $('logo').innerHTML=piece('X','happy')+piece('O','happy');
 ambSize();applyTheme();menuSub();requestAnimationFrame(loop);
 </script>
+<!-- FreeGames hub: when opened from the hub (../index.html), show an "All games" button on the menu and make Back at the menu return to the hub -->
+<script>(()=>{let h;try{h=sessionStorage.getItem('freegames-hub')}catch(e){}if(!h)return;window.FG_HUB='../index.html';
+const box=document.querySelector('#menu .foot');if(!box)return;const b=document.createElement('button');b.id='fgHub';b.type='button';b.textContent='All games';
+b.onclick=()=>location.href=window.FG_HUB;box.append(b)})()</script>
 </body>
 </html>

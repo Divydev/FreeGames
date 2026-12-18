@@ -897,7 +897,7 @@ addEventListener('keydown',e=>{if(!$('settings').hidden)return;
  if(m){e.preventDefault();audio();doAct(m)}else if(e.key==='p'||e.key==='P'){S.state==='play'?pause():S.state==='pause'&&start()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 if(NAT.App){NAT.App.addListener('pause',()=>S&&pause());
- NAT.App.addListener('backButton',()=>{if(!$('settings').hidden)$('close').click();else if(S.state==='play')pause();else NAT.App.minimizeApp()})}
+ NAT.App.addListener('backButton',()=>{if(!$('settings').hidden)$('close').click();else if(S.state==='play')pause();else if(window.FG_HUB)location.replace(window.FG_HUB);else NAT.App.minimizeApp()})}
 const ro=new ResizeObserver(()=>S&&fit());ro.observe($('well'));
 
 function boot(d){S=d&&d.grid?d:fresh();if(S.cur&&S.state!=='over'&&S.mode&&S.mode!==set.mode){set.mode=S.mode;save()}applyTheme();modeUI();
@@ -907,5 +907,9 @@ window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
+<!-- FreeGames hub: when opened from the hub (../index.html), show an "All games" button on the menu and make Back at the menu return to the hub -->
+<script>(()=>{let h;try{h=sessionStorage.getItem('freegames-hub')}catch(e){}if(!h)return;window.FG_HUB='../index.html';
+const box=document.querySelector('#overlay > div');if(!box)return;const b=document.createElement('button');b.id='fgHub';b.type='button';b.textContent='All games';
+b.onclick=()=>location.href=window.FG_HUB;box.append(b)})()</script>
 </body>
 </html>

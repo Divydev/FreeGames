@@ -2,6 +2,10 @@
 
 Free browser games that run on phones and desktops. Each game is a single HTML file you can open directly in a browser.
 
+## All games in one place
+
+**FreeGames hub:** https://divydev.github.io/FreeGames/ lists every game with filters (Puzzle, Action, Board...), puts the one you played last first, and shows what's coming soon. Add it to your phone's home screen. Each game has an **All games** button on its menu when opened from the hub. There is also one Android app with every game (`hub-android/`).
+
 ## Games
 
 ### Noughtlets (`tic-tac-toe/`)

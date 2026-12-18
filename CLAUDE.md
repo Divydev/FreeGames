@@ -18,6 +18,8 @@ FreeGames/
     └── <assets>/      # optional: SVG art etc., loaded by relative path
 ```
 
+Hub: `index.html` at the repo root is the **FreeGames hub** (home page listing every game; assets and notes in `hub/`, see `hub/CLAUDE.md`). `hub-android/` is the one Android app holding the hub and all games (see `hub-android/CLAUDE.md`).
+
 Current games:
 - `reef-drop/`: **Stacklets**, falling-block puzzle game (see `reef-drop/CLAUDE.md`)
 - `gem-quest/`: **Stacklets Rescue**, level-based gem-collecting puzzle game built from Reef Drop's engine (see `gem-quest/CLAUDE.md`)
@@ -45,7 +47,8 @@ Plan, open items and decisions for Stacklets / Stacklets Rescue (Play Store, lea
 1. Create `<game-folder>/index.html` (kebab-case folder name) following the rules above.
 2. Add `<game-folder>/CLAUDE.md` with the game's modes, controls, scoring and any non-obvious design decisions.
 3. Add the game to the **Games** section of `README.md` (what it is, controls, play link) and to the list above.
-4. Commit and push (see below), then check the live URL.
+4. Add it to the hub: see "Adding a game to the hub" in `hub/CLAUDE.md`.
+5. Commit and push (see below), then check the live URL.
 
 For new games or big design changes, discuss a plan (genre, modes, look, controls) before building.
 

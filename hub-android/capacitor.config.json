@@ -1,0 +1,6 @@
+{
+  "appId": "io.github.divydev.freegames",
+  "appName": "FreeGames",
+  "webDir": "www",
+  "android": { "backgroundColor": "#04283a" }
+}

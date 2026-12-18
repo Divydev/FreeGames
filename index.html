@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04283a">
+<title>FreeGames</title>
+<meta name="description" content="Free games for your phone and computer. No ads, no sign-up.">
+<link rel="manifest" href="hub/manifest.webmanifest">
+<link rel="icon" href="hub/icons/app-192.png">
+<link rel="apple-touch-icon" href="hub/icons/app-192.png">
+<style>
+@font-face{font-family:Fredoka;font-weight:500 700;font-display:swap;src:url(hub/fonts/fredoka.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0}
+html{background:#021823}
+body{min-height:100vh;min-height:100dvh;font:500 16px/1.35 Fredoka,system-ui,sans-serif;color:#e9fbff;
+ background:linear-gradient(#0b5675 0,#04283a 420px,#021823 100%) fixed;
+ padding:calc(env(safe-area-inset-top) + 20px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 16px);
+ -webkit-tap-highlight-color:transparent}
+#bubbles{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+#bubbles i{position:absolute;bottom:-40px;border:2px solid #dff8ff;border-radius:50%;opacity:.25;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-110vh)}}
+main{position:relative;z-index:1;max-width:980px;margin:0 auto}
+header{text-align:center;margin:8px 0 22px}
+.logo{width:92px;height:92px;display:block;margin:0 auto 6px}
+h1{font-size:44px;font-weight:700;letter-spacing:.5px;text-shadow:0 4px 0 #021823}
+.lead{color:#9fdcec;margin-top:4px}
+h2{font-size:20px;font-weight:700;margin:26px 4px 12px;color:#cdeff8}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:4px}
+.chips button{font:inherit;font-weight:700;color:#e9fbff;background:#0c4a63;border:0;border-radius:999px;padding:8px 16px;cursor:pointer;box-shadow:0 3px 0 #06293a}
+.chips button[aria-pressed=true]{background:#ff7a59;color:#2b0d05;box-shadow:0 3px 0 #b84a30}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card{display:flex;gap:14px;align-items:center;padding:14px;border-radius:22px;text-decoration:none;color:inherit;
+ background:#0c4a63;box-shadow:0 5px 0 #06293a;position:relative;transition:transform .12s}
+.card:hover{transform:translateY(-2px)}
+.card:active{transform:translateY(3px);box-shadow:0 2px 0 #06293a}
+.card:focus-visible,.chips button:focus-visible{outline:3px solid #ffd166;outline-offset:3px}
+.card img{width:88px;height:88px;border-radius:20px;flex:none;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.card .t{flex:1;min-width:0}
+.card b{display:block;font-size:21px;font-weight:700}
+.card p{color:#a9dbe8;font-size:14.5px;margin:2px 0 7px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tags span{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#06293a;color:#9fdcec}
+.badge{position:absolute;top:-7px;right:12px;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:#ffd166;color:#2b1d00;box-shadow:0 2px 0 #b38a2a}
+.badge.last{background:#7cf0a0;color:#0d3a1e;box-shadow:0 2px 0 #3fae66}
+.play{flex:none;width:44px;height:44px;border-radius:50%;background:#ff7a59;display:grid;place-items:center;box-shadow:0 3px 0 #b84a30}
+.play svg{width:20px;height:20px;fill:#2b0d05;margin-left:3px}
+.soon .card{background:transparent;border:2px dashed #1d6683;box-shadow:none;cursor:default}
+.soon .card:hover,.soon .card:active{transform:none}
+.soon .card .ph{width:88px;height:88px;border-radius:20px;flex:none;display:grid;place-items:center;font-size:40px;font-weight:700;color:#1d6683;background:#06293a}
+.soon .card b{color:#9fdcec}
+.empty{text-align:center;color:#9fdcec;padding:18px}
+footer{text-align:center;color:#6fb3c7;font-size:14px;margin-top:30px}
+@media (max-width:420px){h1{font-size:38px}.card img,.soon .card .ph{width:74px;height:74px}.card b{font-size:19px}}
+@media (prefers-reduced-motion:reduce){#bubbles{display:none}.card{transition:none}}
+</style>
+</head>
+<body>
+<div id="bubbles" aria-hidden="true"></div>
+<main>
+ <header>
+  <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+   <rect x="8" y="52" width="40" height="40" rx="11" fill="#3fe0d0"/><rect x="52" y="52" width="40" height="40" rx="11" fill="#ff7a59"/><rect x="30" y="8" width="40" height="40" rx="11" fill="#ffd166"/>
+   <g fill="none" stroke="#1c1233" stroke-width="3" stroke-linecap="round"><path d="M42 26q3-4 6 0M53 26q3-4 6 0M46 33q4 4 8 0M20 70q3-4 6 0M31 70q3-4 6 0M24 77q4 4 8 0M64 70q3-4 6 0M75 70q3-4 6 0M68 77q4 4 8 0"/></g>
+  </svg>
+  <h1>FreeGames</h1>
+  <p class="lead">Free games for your phone and computer. No ads, no sign-up.</p>
+ </header>
+ <div class="chips" id="chips" role="group" aria-label="Filter games"></div>
+ <h2 id="allH">All games</h2>
+ <section class="grid" id="games" aria-labelledby="allH"></section>
+ <div class="soon"><h2 id="soonH">Coming soon</h2><section class="grid" id="soon" aria-labelledby="soonH"></section></div>
+ <footer>Tip: add this page to your home screen to keep every game one tap away.</footer>
+</main>
+<script>
+// The game list. To add a game: add one entry here (folder = the game's folder, kebab-case).
+const GAMES=[
+ {id:'reef-drop',name:'Stacklets',pitch:'Endless falling-block puzzle with cute critter blocks and power-ups.',icon:'hub/icons/stacklets.png',tags:['Puzzle','Endless']},
+ {id:'gem-quest',name:'Stacklets Rescue',pitch:'50 puzzle levels in five worlds: free trapped critters and find treasure.',icon:'hub/icons/stacklets-rescue.png',tags:['Puzzle','Levels']},
+ {id:'tower-tussle',name:'Tower Tussle',pitch:'3D island battle: grab bricks, build the tallest keep, raid your rivals.',icon:'hub/icons/tower-tussle.svg',tags:['Action','3D','Levels']},
+ {id:'tic-tac-toe',name:'Noughtlets',pitch:'Three in a row with critters, plus a Fade mode where pieces vanish.',icon:'hub/icons/noughtlets.png',tags:['Board','2 players'],badge:'New'},
+];
+// Placeholders for games on the way. Move an entry up to GAMES when it is ready.
+const SOON=[
+ {name:'Runner',pitch:'A quick one-thumb runner.'},
+ {name:'Board game',pitch:'A bigger board game to play with friends or the computer.'},
+ {name:'Cards & dice',pitch:'A luck-and-skill card or dice game.'},
+];
+const KEY='freegames-last',$=id=>document.getElementById(id);
+try{sessionStorage.setItem('freegames-hub','1')}catch(e){}
+let last=null;try{last=localStorage.getItem(KEY)}catch(e){}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const filters=['All',...new Set(GAMES.flatMap(g=>g.tags))];
+let filter='All';
+function chips(){$('chips').innerHTML=filters.map(f=>`<button aria-pressed="${f===filter}">${esc(f)}</button>`).join('');
+ [...$('chips').children].forEach((b,i)=>b.onclick=()=>{filter=filters[i];chips();render()})}
+function render(){
+ const list=GAMES.filter(g=>filter==='All'||g.tags.includes(filter));
+ // the game played last goes first
+ list.sort((a,b)=>(b.id===last)-(a.id===last));
+ $('allH').textContent=filter==='All'?'All games':filter+' games';
+ $('games').innerHTML=list.length?list.map(g=>{const badge=g.id===last?'<span class="badge last">Last played</span>':g.badge?`<span class="badge">${esc(g.badge)}</span>`:'';
+  return `<a class="card" href="${g.id}/index.html" data-id="${g.id}">${badge}<img src="${g.icon}" alt="" width="88" height="88"><div class="t"><b>${esc(g.name)}</b><p>${esc(g.pitch)}</p><div class="tags">${g.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div></div><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></span></a>`}).join('')
+  :'<p class="empty">No games here yet.</p>';
+}
+$('games').addEventListener('click',e=>{const a=e.target.closest('a.card');if(a)try{localStorage.setItem(KEY,a.dataset.id)}catch(err){}});
+$('soon').innerHTML=SOON.map(s=>`<div class="card" aria-disabled="true"><div class="ph" aria-hidden="true">?</div><div class="t"><b>${esc(s.name)}</b><p>${esc(s.pitch)}</p><div class="tags"><span>Coming soon</span></div></div></div>`).join('');
+chips();render();
+// back from a game with the browser button: refresh the "last played" order
+addEventListener('pageshow',e=>{if(e.persisted){try{last=localStorage.getItem(KEY)}catch(err){}render()}});
+// floating bubbles, like the games' Reef theme
+for(let i=0;i<14;i++){const b=document.createElement('i'),s=6+Math.random()*18;
+ b.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${12+Math.random()*16}s;animation-delay:${-Math.random()*28}s`;$('bubbles').append(b)}
+// Android app: Back on the hub leaves the app
+const NAT=window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins:{};
+if(NAT.App)NAT.App.addListener('backButton',()=>NAT.App.minimizeApp());
+</script>
+</body>
+</html>
