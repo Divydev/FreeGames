@@ -76,7 +76,8 @@ function setTop(mode){ // mode: menu | game | dash
  const hub=mode==='menu';backBtn.innerHTML=(hub?ICON.home:ICON.back)+'<span>'+(hub?'All games':'Menu')+'</span>';
  titleEl.textContent=mode==='dash'?'Dashboard':mode==='game'&&current?current.modeName:'';dashBtn.hidden=mode==='dash'}
 function show(s){[menuS,gameS,dashS].forEach(x=>x.hidden=x!==s);scrollTo(0,0)}
-function showMenu(){current=null;modal.hidden=true;show(menuS);setTop("menu")}
+function stopGame(){if(current&&!current.stopped&&cfg.stop){current.stopped=true;try{cfg.stop(current)}catch(e){console.error(e)}}}
+function showMenu(){stopGame();current=null;modal.hidden=true;show(menuS);setTop("menu")}
 function back(){
  if(!modal.hidden&&modal.dataset.closable){closeModal();return}
  if(!setSheet.hidden){closeSettings();return}
@@ -84,7 +85,7 @@ function back(){
  if(!gameS.hidden){if(current&&!current.over&&leaveGuard)confirmLeave();else leaveGame();return}
  sfx('tap');if(NAT.App&&!window.FG_HUB_LINK)NAT.App.minimizeApp();else location.href='../index.html'}
 function confirmLeave(){openModal('Leave this game?','Your progress in this game will be lost.',[['Stay',closeModal],['Leave',()=>{closeModal();leaveGame()},true]],true)}
-function leaveGame(){if(current&&cfg.stop)try{cfg.stop(current)}catch(e){console.error(e)}showMenu()}
+function leaveGame(){showMenu()}
 
 function renderMenu(){
  const lv=cfg.modes.some(m=>m.cpu);menuSel.level=menuSel.level||store.get('level','medium');
@@ -104,7 +105,7 @@ function segment(opts,cur,on){const s=el('div','fg-seg');s.setAttribute('role','
 /* ---------- game flow ---------- */
 function start(modeId,extra){
  const m=cfg.modes.find(x=>x.id===modeId)||cfg.modes[0];audio();sfx('tap');
- if(current&&!current.over&&cfg.stop)try{cfg.stop(current)}catch(e){}
+ stopGame();modal.hidden=true;
  current={mode:m.id,modeName:m.name,cpu:!!m.cpu,level:m.cpu?menuSel.level:null,players:m.players?(menuSel['players-'+m.id]||m.players[0]):null,
   settings:{...settings},stage,over:false,...(extra||{})};
  stage.innerHTML='';statusEl.innerHTML='';show(gameS);setTop('game');startedAt=Date.now();
