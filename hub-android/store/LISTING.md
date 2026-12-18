@@ -19,7 +19,7 @@ Rebuild the screenshots after big game changes (Claude has the script).
 
 ## Short description (max 80)
 
-20 free puzzle, board and arcade games in one app. No ads, no sign-up.
+Endless free puzzle, board and arcade games in one app. No ads, no sign-up.
 
 ## Full description
 
