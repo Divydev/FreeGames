@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04283a"><title>Dash Trail</title>
+<link rel="icon" href="../hub/icons/app-192.png">
+<link rel="stylesheet" href="../core/core.css">
+<style>
+.rn-wrap{position:relative;width:100%;flex:1;min-height:360px;border-radius:22px;overflow:hidden;touch-action:none;background:var(--panel2)}
+.rn-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.rn-hud{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:8px;align-items:center;pointer-events:none;font-weight:700}
+.rn-hud span{background:rgba(0,0,0,.38);color:#fff;border-radius:999px;padding:5px 12px;font-size:16px}
+.rn-hud .sp{flex:1}
+.rn-pause{pointer-events:auto;width:40px;height:40px;border-radius:12px;background:rgba(0,0,0,.38);color:#fff;display:grid;place-items:center;font-size:18px}
+.rn-banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35);pointer-events:none;width:90%}
+.rn-banner b{display:block;font-size:34px}
+.rn-banner small{font-size:18px;opacity:.95}
+.rn-paused{position:absolute;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center}
+.rn-paused[hidden]{display:none}
+.rn-help{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:#fff;font-size:14px;opacity:.85;pointer-events:none;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.rn-goal{height:8px;border-radius:999px;background:rgba(0,0,0,.3);overflow:hidden;position:absolute;left:10px;right:10px;top:58px}
+.rn-goal i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+</style>
+</head><body>
+<script src="lib/three.min.js"></script>
+<script src="../core/core.js"></script>
+<script>
+/* Dash Trail: an original 3-lane runner. Each world (it follows the theme in Endless and Daily, the level in Quest)
+   has its own ground, scenery, obstacles and collectibles, not just colours. Quest levels unlock one after another. */
+const LANES=[-2.2,0,2.2];
+const WORLDS={
+ forest:{name:'Jungle Ruins',sky:0x9ad8b0,fog:0x9ad8b0,ground:['#9b8763','#8a7754','#6f5f42'],edge:0x4f8a3a,gem:'Leaf gems',gemCol:0x46e07a,player:0xffb347,
+  side:'tree',low:'log',high:'vines',block:'pillar'},
+ reef:{name:'Coral Reef',sky:0x0e6a8a,fog:0x0b5675,ground:['#e9d6a0','#dcc68c','#c9b277'],edge:0xff7a59,gem:'Pearls',gemCol:0xf5f7ff,player:0x3fe0d0,
+  side:'coral',low:'clam',high:'jelly',block:'rock'},
+ space:{name:'Star Track',sky:0x0a0620,fog:0x15103a,ground:['#3b3f73','#2e3260','#7cf0ff'],edge:0x7cf0ff,gem:'Star bits',gemCol:0xffe27a,player:0xff6bd6,
+  side:'asteroid',low:'laser',high:'gate',block:'crate'},
+ candy:{name:'Candy Lane',sky:0xffd6e8,fog:0xffe3ef,ground:['#ffffff','#ffd0e2','#ff8fb8'],edge:0xff5c8a,gem:'Sweets',gemCol:0xff5c8a,player:0x25b3a3,
+  side:'lollipop',low:'choc',high:'cane',block:'gumdrop'}};
+// Quest: played in order, no free level select. Goals: reach a distance, or collect a number of gems.
+const LEVELS=[
+ {w:'forest',goal:'dist',n:350,speed:11},{w:'forest',goal:'gems',n:30,speed:12},{w:'forest',goal:'dist',n:700,speed:13},
+ {w:'reef',goal:'dist',n:600,speed:13},{w:'reef',goal:'gems',n:50,speed:14},{w:'reef',goal:'dist',n:1000,speed:15},
+ {w:'space',goal:'dist',n:900,speed:15},{w:'space',goal:'gems',n:70,speed:16},{w:'space',goal:'dist',n:1400,speed:17},
+ {w:'candy',goal:'dist',n:1200,speed:17},{w:'candy',goal:'gems',n:90,speed:18},{w:'candy',goal:'dist',n:2000,speed:19}];
+const TIER={easy:{hearts:4,ramp:.6},medium:{hearts:3,ramp:1},hard:{hearts:2,ramp:1.4}};
+
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const M=(c,o={})=>new THREE.MeshLambertMaterial({color:c,...o});
+const box=(w,h,d,c)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));
+const cyl=(r1,r2,h,c,s=12)=>new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,s),M(c));
+const ball=(r,c,s=14)=>new THREE.Mesh(new THREE.SphereGeometry(r,s,s),M(c));
+
+/* ---------- world art: each world builds its own scenery and obstacles ---------- */
+function sideProp(w,R){const g=new THREE.Group();
+ if(w.side==='tree'){const t=cyl(.25,.35,2.4,0x6b4a2e);t.position.y=1.2;g.add(t);const n=2+Math.floor(R()*2);
+  for(let i=0;i<n;i++){const l=ball(1.1-i*.2,[0x3f9a46,0x4fb35a,0x2f7d3a][i%3],10);l.position.set((R()-.5)*.6,2.6+i*.7,(R()-.5)*.6);g.add(l)}
+  if(R()<.35){const ru=box(1.2,1.6,1.2,0x8f8a7a);ru.position.set(1.4,.8,0);ru.rotation.y=R();g.add(ru)}}
+ else if(w.side==='coral'){const cols=[0xff7a59,0xffd166,0xb18cff,0xff6b8b];for(let i=0;i<3;i++){const c=cyl(.12,.2,1+R()*1.6,cols[(i+Math.floor(R()*4))%4],8);
+   c.position.set((R()-.5)*1.2,c.geometry.parameters.height/2,(R()-.5)*1.2);c.rotation.z=(R()-.5)*.6;g.add(c);const tip=ball(.25,c.material.color.getHex(),8);tip.position.copy(c.position);tip.position.y*=2;g.add(tip)}
+  if(R()<.4){const k=new THREE.Mesh(new THREE.ConeGeometry(.5,2.4,6),M(0x2fa36b));k.position.set(1,1.2,0);g.add(k)}}
+ else if(w.side==='asteroid'){const a=new THREE.Mesh(new THREE.DodecahedronGeometry(.6+R()*1.1,0),M(0x6a6f8c,{flatShading:true}));a.position.y=1+R()*3;a.rotation.set(R()*3,R()*3,0);a.userData.spin=.3+R();g.add(a);
+  if(R()<.3){const r=new THREE.Mesh(new THREE.TorusGeometry(.9,.08,6,20),M(0x7cf0ff,{emissive:0x226677}));r.position.y=a.position.y;r.rotation.x=1.2;g.add(r)}}
+ else{const s=cyl(.08,.08,2,0xffffff,8);s.position.y=1;g.add(s);const p=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,.2,20),M([0xff5c8a,0x25b3a3,0xf2a516,0xb18cff][Math.floor(R()*4)]));
+  p.rotation.x=Math.PI/2;p.position.y=2.2;g.add(p);if(R()<.4){const d=ball(.5,0x9be15d,10);d.scale.y=.8;d.position.set(1,.4,0);g.add(d)}}
+ return g}
+// kind: low (jump over), high (slide under), block (change lane)
+function obstacle(w,kind){const g=new THREE.Group();
+ if(kind==='low'){
+  if(w.low==='log'){const l=cyl(.4,.4,1.9,0x7a5230);l.rotation.z=Math.PI/2;l.position.y=.4;g.add(l)}
+  else if(w.low==='clam'){const c=ball(.75,0xb18cff,12);c.scale.set(1.2,.6,1);c.position.y=.35;g.add(c);const p=ball(.18,0xffffff);p.position.set(0,.55,.5);g.add(p)}
+  else if(w.low==='laser'){[-.9,.9].forEach(x=>{const p=box(.15,.9,.15,0x9aa1c6);p.position.set(x,.45,0);g.add(p)});const b=box(1.8,.08,.08,0xff3b6b);b.material.emissive=new THREE.Color(0xff1144);b.position.y=.6;g.add(b)}
+  else{const b=box(1.8,.6,.6,0x6b3a22);b.position.y=.3;g.add(b);for(let i=-1;i<=1;i++){const s=box(.5,.08,.62,0x8a4e2e);s.position.set(i*.6,.62,0);g.add(s)}}
+  g.userData.h=.85}
+ else if(kind==='high'){
+  const col=w.high==='vines'?0x3f9a46:w.high==='jelly'?0xff9ad5:w.high==='gate'?0x7cf0ff:0xffffff;
+  [-1,1].forEach(x=>{const p=box(.18,2.6,.18,w.high==='cane'?0xff5c8a:0x8f8a7a);p.position.set(x,1.3,0);g.add(p)});
+  const bar=box(2.2,.7,.4,col);bar.position.y=1.75;if(w.high==='gate')bar.material.emissive=new THREE.Color(0x1d5f6a);if(w.high==='jelly'){bar.material.transparent=true;bar.material.opacity=.8}g.add(bar);
+  g.userData.h=1.4}
+ else{
+  if(w.block==='pillar'){const p=box(1.6,2.6,1,0x8f8a7a);p.position.y=1.3;g.add(p);const t=box(1.8,.3,1.2,0x7a7566);t.position.y=2.7;g.add(t)}
+  else if(w.block==='rock'){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(1.1,0),M(0x6d6a7a,{flatShading:true}));r.position.y=1;g.add(r)}
+  else if(w.block==='crate'){const c=box(1.6,1.6,1.6,0x4a4f80);c.position.y=.8;g.add(c);const s=box(1.65,.15,1.65,0x7cf0ff);s.material.emissive=new THREE.Color(0x225566);s.position.y=1.2;g.add(s)}
+  else{const d=ball(1,0x9be15d,16);d.scale.y=1.3;d.position.y=1.1;g.add(d);const t=ball(.6,0xff5c8a,12);t.position.y=2.4;g.add(t)}
+  g.userData.h=9}
+ g.userData.kind=kind;return g}
+function gem(w){const geo=w.side==='coral'||w.side==='lollipop'?new THREE.SphereGeometry(.28,12,12):new THREE.OctahedronGeometry(.32,0);
+ const m=new THREE.Mesh(geo,M(w.gemCol,{emissive:new THREE.Color(w.gemCol).multiplyScalar(.35)}));m.position.y=.8;return m}
+function power(kind){const g=new THREE.Group();const c=kind==='magnet'?0xff4d4d:0x7cf0ff;
+ if(kind==='magnet'){const t=new THREE.Mesh(new THREE.TorusGeometry(.35,.11,8,16,Math.PI),M(c,{emissive:0x551111}));t.rotation.z=Math.PI;g.add(t)}
+ else{const s=new THREE.Mesh(new THREE.SphereGeometry(.42,14,14),M(c,{transparent:true,opacity:.55,emissive:0x1d5f6a}));g.add(s)}
+ g.position.y=1;g.userData.power=kind;return g}
+function groundTex(cols,kind){const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');x.fillStyle=cols[0];x.fillRect(0,0,128,128);
+ x.fillStyle=cols[1];if(kind==='tree'){for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i+j)%2)x.fillRect(i*32+1,j*32+1,30,30);x.strokeStyle=cols[2];x.lineWidth=2;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(0,i*32);x.lineTo(128,i*32);x.stroke()}}
+ else if(kind==='coral'){for(let i=0;i<40;i++){x.beginPath();x.arc(Math.random()*128,Math.random()*128,1+Math.random()*3,0,7);x.fill()}}
+ else if(kind==='asteroid'){x.fillRect(0,0,128,128);x.fillStyle=cols[0];for(let i=0;i<4;i++)x.fillRect(2,i*32+2,124,28);x.fillStyle=cols[2];x.fillRect(0,62,128,3)}
+ else{for(let i=0;i<4;i++){x.fillRect(0,i*32,128,16)}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,30);return t}
+function critter(col){const g=new THREE.Group(),b=ball(.55,col,18);b.position.y=.6;b.scale.set(1,1.05,1);g.add(b);
+ [-.2,.2].forEach(x=>{const e=ball(.14,0xffffff,10);e.position.set(x,.78,-.46);g.add(e);const p=ball(.07,0x1c1233,8);p.position.set(x,.78,-.58);g.add(p)});
+ const feet=[-.22,.22].map(x=>{const f=ball(.17,new THREE.Color(col).multiplyScalar(.7).getHex(),8);f.scale.set(1,.6,1.3);f.position.set(x,.12,0);g.add(f);return f});
+ const sh=new THREE.Mesh(new THREE.CircleGeometry(.55,20),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.25}));sh.rotation.x=-Math.PI/2;sh.position.y=.02;
+ const shield=new THREE.Mesh(new THREE.SphereGeometry(.95,16,16),new THREE.MeshBasicMaterial({color:0x7cf0ff,transparent:true,opacity:.25}));shield.position.y=.65;shield.visible=false;g.add(shield);
+ return{g,b,feet,sh,shield}}
+
+/* ---------- one run ---------- */
+let run=null;
+function startRun(g){
+ const tier=TIER[g.level]||TIER.medium,quest=g.mode==='quest';
+ const prog=FG.store.get('quest',{});let li=0;if(quest){li=LEVELS.findIndex((_,i)=>(prog[i]||0)<1);if(li<0)li=LEVELS.findIndex((_,i)=>(prog[i]||0)<3);if(li<0)li=0}
+ const L=quest?LEVELS[li]:null,wkey=quest?L.w:(WORLDS[FG.settings.theme]?FG.settings.theme:'reef'),w=WORLDS[wkey];
+ const today=new Date(),seed=today.getFullYear()*10000+(today.getMonth()+1)*100+today.getDate();
+ const R=g.mode==='daily'?rng(seed):Math.random;
+ const wrap=FG.el('div','rn-wrap');g.stage.append(wrap);
+ const hud=FG.el('div','rn-hud','<span class="d">0 m</span><span class="gm">0</span><span class="hp"></span><i class="sp"></i><button class="rn-pause" aria-label="Pause">II</button>');
+ const goal=FG.el('div','rn-goal','<i></i>');const ban=FG.el('div','rn-banner');const help=FG.el('div','rn-help','Swipe left/right to switch lanes, up to jump, down to slide');
+ const pz=FG.el('div','rn-paused','<button class="fg-btn hot">Resume</button>');pz.hidden=true;wrap.append(hud,goal,ban,help,pz);if(!quest)goal.hidden=true;
+ const W=()=>wrap.clientWidth||360,H=()=>wrap.clientHeight||560;
+ const ren=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(W(),H(),false);wrap.prepend(ren.domElement);
+ const sc=new THREE.Scene();sc.background=new THREE.Color(w.sky);sc.fog=new THREE.Fog(w.fog,30,95);
+ const cam=new THREE.PerspectiveCamera(62,W()/H(),.1,200);cam.position.set(0,4.2,6.5);cam.lookAt(0,1,-6);
+ sc.add(new THREE.HemisphereLight(0xffffff,0x445566,.95));const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(4,10,6);sc.add(sun);
+ const tex=groundTex(w.ground,w.side),gr=new THREE.Mesh(new THREE.PlaneGeometry(7.2,240),new THREE.MeshLambertMaterial({map:tex}));gr.rotation.x=-Math.PI/2;gr.position.z=-100;sc.add(gr);
+ [-3.75,3.75].forEach(x=>{const e=box(.3,.35,240,w.edge);e.position.set(x,.17,-100);if(wkey==='space')e.material.emissive=new THREE.Color(0x1d5f6a);sc.add(e)});
+ const far=new THREE.Mesh(new THREE.PlaneGeometry(400,240),M(new THREE.Color(w.ground[2]).getHex()));far.rotation.x=-Math.PI/2;far.position.set(0,-.4,-100);if(wkey==='space'){far.visible=false;
+  const sg=new THREE.BufferGeometry(),pts=[];for(let i=0;i<500;i++)pts.push((Math.random()-.5)*200,Math.random()*60-5,-Math.random()*150);sg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));sc.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.25})))}
+ sc.add(far);
+ const P=critter(w.player);sc.add(P.g);sc.add(P.sh);
+ const S={g,w,wkey,L,li,quest,tier,R,ren,sc,cam,wrap,hud,ban,pz,goal,P,tex,lane:1,x:0,y:0,vy:0,slide:0,dist:0,gems:0,hearts:tier.hearts,lost:0,inv:0,
+  speed:quest?L.speed:12,objs:[],props:[],nextRow:-30,nextProp:-100,magnet:0,shield:false,paused:false,started:false,t:0,raf:0,dead:false};
+ run=S;g.run=S;
+ for(let z=-4;z>-100;z-=5)addProps(S,z);
+ // input
+ let sx=0,sy=0,st=0;
+ S.down=e=>{if(e.target.closest('button'))return;sx=e.clientX;sy=e.clientY;st=performance.now();help.hidden=true};
+ S.up=e=>{if(!st)return;const dx=e.clientX-sx,dy=e.clientY-sy;st=0;if(Math.max(Math.abs(dx),Math.abs(dy))<24){if(!S.started)go(S);return}
+  if(Math.abs(dx)>Math.abs(dy))act(S,dx>0?'right':'left');else act(S,dy<0?'jump':'slide')};
+ wrap.addEventListener('pointerdown',S.down);wrap.addEventListener('pointerup',S.up);
+ S.key=e=>{if(!S.g||S.g.over||document.querySelector('.fg-sheet:not([hidden]),.fg-modal:not([hidden])'))return;const k=e.key.toLowerCase();
+  const m={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'jump',w:'jump',' ':'jump',arrowdown:'slide',s:'slide'}[k];
+  if(k==='p'){togglePause(S);e.preventDefault();return}if(m){e.preventDefault();if(!S.started)go(S);act(S,m)}};
+ addEventListener('keydown',S.key);
+ hud.querySelector('.rn-pause').onclick=()=>togglePause(S);pz.firstChild.onclick=()=>togglePause(S);
+ S.vis=()=>{if(document.hidden&&S.started&&!S.paused)togglePause(S)};document.addEventListener('visibilitychange',S.vis);
+ S.rs=()=>{ren.setSize(W(),H(),false);cam.aspect=W()/H();cam.updateProjectionMatrix()};addEventListener('resize',S.rs);
+ const goalTxt=quest?(L.goal==='dist'?`Run ${L.n} m`:`Collect ${L.n} ${w.gem.toLowerCase()}`):g.mode==='daily'?'Same course for everyone today':'Run as far as you can';
+ ban.innerHTML=`<b>${quest?'Level '+(li+1)+' · ':''}${w.name}</b><small>${goalTxt}<br>Tap or swipe to start</small>`;
+ FG.status(quest?`Quest level <b>${li+1}</b> of ${LEVELS.length} · ${goalTxt}`:`<b>${w.name}</b> · ${goalTxt}`);
+ hearts(S);S.last=performance.now();S.raf=requestAnimationFrame(t=>loop(S,t));
+ window.__test={run:()=>S,go:()=>go(S),act:a=>act(S,a),finish:()=>{if(quest){if(L.goal==='dist')S.dist=L.n;else S.gems=L.n}},crash:()=>{S.hearts=1;S.inv=0;hit(S)}};
+}
+function go(S){if(S.started)return;S.started=true;S.ban.innerHTML='';FG.sfx('pop')}
+function act(S,a){if(!S.started||S.paused||S.dead)return;
+ if(a==='left'&&S.lane>0){S.lane--;FG.sfx('move')}else if(a==='right'&&S.lane<2){S.lane++;FG.sfx('move')}
+ else if(a==='jump'&&S.y<.05){S.vy=9.5;S.slide=0;FG.sfx('tap')}else if(a==='slide'){S.slide=.75;if(S.y>.05)S.vy=-14;FG.sfx('move')}}
+function togglePause(S){if(!S.started||S.dead)return;S.paused=!S.paused;S.pz.hidden=!S.paused;S.last=performance.now()}
+function hearts(S){S.hud.querySelector('.hp').textContent='\u2665'.repeat(Math.max(0,S.hearts))+(S.shield?' \u25C9':'')}
+function addProps(S,z){[-1,1].forEach(s=>{if(S.R()<.75){const p=sideProp(S.w,S.R);p.position.set(s*(5+S.R()*4),0,z);p.rotation.y=S.R()*6;S.sc.add(p);S.props.push(p)}})}
+function addRow(S,z){const R=S.R,kinds=['low','high','block'],free=Math.floor(R()*3),n=R()<.45?2:1,used=new Set();
+ for(let i=0;i<n;i++){let ln;do ln=Math.floor(R()*3);while(ln===free||used.has(ln));used.add(ln);
+  const k=kinds[Math.floor(R()*3)];const o=obstacle(S.w,k);o.position.set(LANES[ln],0,z);S.sc.add(o);S.objs.push({m:o,lane:ln,kind:k})}
+ // gems: a line in the free lane, sometimes an arc over a low obstacle
+ const gl=R()<.7?free:[...used][0];const over=S.objs.find(o=>o.lane===gl&&o.m.position.z===z&&o.kind==='low');
+ for(let i=0;i<5;i++){const m=gem(S.w),gz=z+4-i*2;m.position.set(LANES[gl],over?.8+Math.sin(i/4*Math.PI)*1.6:.8,gz);if(!over&&S.objs.some(o=>o.lane===gl&&Math.abs(o.m.position.z-gz)<1.2))continue;S.sc.add(m);S.objs.push({m,lane:gl,kind:'gem'})}
+ if(R()<.06){const k=R()<.5?'magnet':'shield',m=power(k);m.position.set(LANES[free],1,z-7);S.sc.add(m);S.objs.push({m,lane:free,kind:k})}}
+function loop(S,t){if(S.dead)return;S.raf=requestAnimationFrame(t2=>loop(S,t2));const dt=Math.min(.05,(t-S.last)/1000);S.last=t;
+ if(!S.paused){S.t+=dt;if(S.started)step(S,dt);else{S.P.g.position.y=Math.abs(Math.sin(S.t*4))*.15}}
+ S.ren.render(S.sc,S.cam)}
+function step(S,dt){const P=S.P,v=S.speed;
+ if(!S.quest)S.speed=Math.min(32,S.speed+dt*.22*S.tier.ramp);else S.speed=Math.min(S.L.speed+6,S.speed+dt*.05*S.tier.ramp);
+ const dz=v*dt;S.dist+=dz;S.tex.offset.y+=dz/8;
+ // player
+ S.x+=(LANES[S.lane]-S.x)*Math.min(1,dt*14);S.vy-=28*dt;S.y=Math.max(0,S.y+S.vy*dt);if(S.y===0)S.vy=0;S.slide=Math.max(0,S.slide-dt);
+ P.g.position.set(S.x,S.y,0);P.sh.position.x=S.x;P.sh.scale.setScalar(1-Math.min(.6,S.y/4));
+ const sl=S.slide>0;P.b.scale.set(sl?1.25:1,sl?.55:1.05,1);P.b.position.y=sl?.35:.6;P.g.rotation.z=(LANES[S.lane]-S.x)*-.12;
+ P.feet.forEach((f,i)=>{f.position.z=S.y>0?0:Math.sin(S.t*18+i*Math.PI)*.22});
+ S.inv=Math.max(0,S.inv-dt);P.g.visible=S.inv<=0||Math.floor(S.t*12)%2===0;P.shield.visible=S.shield;
+ S.magnet=Math.max(0,S.magnet-dt);
+ // world
+ S.nextRow+=dz;while(S.nextRow>-100){addRow(S,S.nextRow);S.nextRow-=Math.max(13,22-S.speed*.25)+S.R()*6}
+ S.nextProp+=dz;while(S.nextProp>-100){addProps(S,S.nextProp);S.nextProp-=5}
+ for(const p of S.props){p.position.z+=dz;p.children.forEach(c=>{if(c.userData.spin)c.rotation.y+=dt*c.userData.spin})}
+ S.props=S.props.filter(p=>{if(p.position.z>12){S.sc.remove(p);return false}return true});
+ const ph=sl?.7:1.5;
+ for(const o of S.objs){o.m.position.z+=dz;const z=o.m.position.z;
+  if(o.kind==='gem'||o.kind==='magnet'||o.kind==='shield'){o.m.rotation.y+=dt*3;
+   if(S.magnet>0&&o.kind==='gem'&&z>-14&&z<1){o.m.position.x+=(S.x-o.m.position.x)*Math.min(1,dt*8);o.m.position.y+=(S.y+.8-o.m.position.y)*Math.min(1,dt*8)}
+   if(Math.abs(z)<.8&&Math.abs(o.m.position.x-S.x)<1&&Math.abs(o.m.position.y-(S.y+.7))<1.2){o.done=true;S.sc.remove(o.m);
+    if(o.kind==='gem'){S.gems++;FG.sfx('pop')}else if(o.kind==='magnet'){S.magnet=8;FG.toast('Magnet!');FG.sfx('win')}else{S.shield=true;hearts(S);FG.toast('Shield!');FG.sfx('win')}}
+   continue}
+  if(o.hit||Math.abs(z)>.75||Math.abs(LANES[o.lane]-S.x)>1.1)continue;
+  const clear=o.kind==='low'?S.y>o.m.userData.h-.15:o.kind==='high'?(sl&&S.y<.3):false;
+  if(!clear){o.hit=true;hit(S)}}
+ S.objs=S.objs.filter(o=>{if(o.done||o.m.position.z>12){if(!o.done)S.sc.remove(o.m);return false}return true});
+ S.hud.querySelector('.d').textContent=Math.floor(S.dist)+' m';S.hud.querySelector('.gm').textContent=S.gems+' '+S.w.gem.split(' ')[0].toLowerCase();
+ if(S.quest){const pr=S.L.goal==='dist'?S.dist/S.L.n:S.gems/S.L.n;S.goal.firstChild.style.width=Math.min(100,pr*100)+'%';if(pr>=1)finish(S,true)}
+ S.cam.position.x+=(S.x*.35-S.cam.position.x)*Math.min(1,dt*5)}
+function hit(S){if(S.inv>0||S.dead)return;FG.buzz(80);
+ if(S.shield){S.shield=false;S.inv=1;hearts(S);FG.sfx('error');return}
+ S.hearts--;S.lost++;S.inv=1.6;S.speed=Math.max(S.quest?S.L.speed:12,S.speed*.85);FG.sfx('capture');hearts(S);
+ S.wrap.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:220});
+ if(S.hearts<=0)finish(S,false)}
+function finish(S,won){if(S.dead)return;S.dead=true;cancelAnimationFrame(S.raf);S.ren.render(S.sc,S.cam);
+ const score=Math.floor(S.dist)+S.gems*10;
+ if(S.quest){if(won){const stars=S.lost===0?3:S.lost===1?2:1,prog=FG.store.get('quest',{});prog[S.li]=Math.max(prog[S.li]||0,stars);FG.store.set('quest',prog);
+   const nxt=S.li+1<LEVELS.length?`Next: level ${S.li+2}, ${WORLDS[LEVELS[S.li+1].w].name}.`:'You finished the whole quest!';
+   FG.end({outcome:'done',title:`Level ${S.li+1} cleared!`,text:`${'\u2605'.repeat(stars)}${'\u2606'.repeat(3-stars)}  ${nxt}`,score,detail:'Level '+(S.li+1)})}
+  else FG.end({outcome:'loss',title:'Out of hearts',text:`Level ${S.li+1}: try again.`,score,detail:'Level '+(S.li+1)})}
+ else FG.end({outcome:'done',title:S.g.mode==='daily'?'Daily run over':'Run over',text:`${Math.floor(S.dist)} m and ${S.gems} ${S.w.gem.toLowerCase()}.`,score})}
+function stopRun(g){const S=g.run;if(!S)return;S.dead=true;cancelAnimationFrame(S.raf);removeEventListener('keydown',S.key);removeEventListener('resize',S.rs);
+ document.removeEventListener('visibilitychange',S.vis);S.sc.traverse(o=>{o.geometry?.dispose?.();if(o.material){[].concat(o.material).forEach(m=>{m.map?.dispose?.();m.dispose()})}});
+ S.ren.dispose();S.ren.forceContextLoss?.();g.run=null;if(run===S)run=null}
+
+FG.init({id:'runner',name:'Dash Trail',tagline:'Run, jump and slide through four worlds.',
+ logo:'<svg viewBox="0 0 100 100"><path d="M20 92L42 20h16l22 72z" fill="var(--board2)"/><path d="M50 26v62" stroke="var(--gold)" stroke-width="3" stroke-dasharray="6 6"/><circle cx="50" cy="58" r="17" fill="var(--accent)"/><circle cx="44" cy="54" r="4" fill="#fff"/><circle cx="56" cy="54" r="4" fill="#fff"/><circle cx="44" cy="55" r="2" fill="#1c1233"/><circle cx="56" cy="55" r="2" fill="#1c1233"/><path d="M45 63q5 4 10 0" stroke="#1c1233" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M28 30l6-6M70 24l6 6M76 44l8-2" stroke="var(--accent2)" stroke-width="4" stroke-linecap="round"/></svg>',
+ rules:'<ul><li>Swipe left or right to switch lanes, up to jump, down to slide (arrow keys or WASD on a keyboard, P to pause).</li><li>Jump over low obstacles, slide under high ones, switch lanes around blocks.</li><li>Grab gems for points. A magnet pulls gems to you; a shield saves one hit.</li><li><b>Quest</b>: 12 levels in four worlds, played in order. Finish without losing a heart for 3 stars.</li><li>In Endless and Daily, the world follows your theme: Forest = Jungle Ruins, Reef = Coral Reef, Space = Star Track, Candy = Candy Lane.</li></ul>',
+ modes:[{id:'quest',name:'Quest',desc:'12 levels, one after another',cpu:true},{id:'endless',name:'Endless',desc:'How far can you go?',cpu:true},{id:'daily',name:'Daily run',desc:'Same course for everyone today',cpu:true,badge:'New'}],
+ levelLabel:'Difficulty',start:startRun,stop:stopRun});
+</script></body></html>

@@ -99,7 +99,6 @@ const GAMES=[
 ];
 // Placeholders for games on the way. Move an entry up to GAMES when it is ready.
 const SOON=[
- {name:'Runner',pitch:'A quick one-thumb runner.'},
  {name:'Board game',pitch:'A bigger board game to play with friends or the computer.'},
  {name:'Cards & dice',pitch:'A luck-and-skill card or dice game.'},
 ];
@@ -132,7 +131,8 @@ const PROTOS=[
  ['pick-up-sticks','Pick-Up Sticks','Lift sticks without moving the others.','Skill'],['roll-em','Roll \'Em','Dice games: push your luck and five dice.','Dice'],
  ['insanity','Insanity','Peg-swap puzzle and peg solitaire.','Puzzle'],['connectors','Connectors','Colour links and pipe puzzles.','Puzzle'],
  ['minesweeper','Minesweeper','Logic grid with no-guess boards.','Puzzle'],['nonograms','Nonograms','Fill the grid to reveal a picture.','Puzzle'],
- ['snake','Snake','Eat, grow, and duel a computer snake.','Arcade']];
+ ['snake','Snake','Eat, grow, and duel a computer snake.','Arcade'],
+ ['runner','Dash Trail','3-lane runner through four themed worlds, quest levels.','Arcade']];
 const PK='freegames-picks',MONO=['#ff7a59','#3fe0d0','#ffd166','#b18cff','#7cf0a0'];
 let picks={};try{picks=JSON.parse(localStorage.getItem(PK))||{}}catch(e){}
 async function lab(){

@@ -12,7 +12,7 @@ cpSync(repo + 'index.html', out + 'index.html');
 cpSync(repo + 'hub', out + 'hub', { recursive: true });
 // Brainstorm prototypes (built on ../core): copied when their folder has an index.html
 const PROTOS = ['ludo', 'snakes-ladders', 'chess', 'checkers', 'backgammon', 'chinese-checkers', 'mancala', 'mill',
-  'pick-up-sticks', 'roll-em', 'insanity', 'connectors', 'minesweeper', 'nonograms', 'snake'];
+  'pick-up-sticks', 'roll-em', 'insanity', 'connectors', 'minesweeper', 'nonograms', 'snake', 'runner'];
 const protos = PROTOS.filter(g => existsSync(repo + g + '/index.html'));
 if (protos.length) cpSync(repo + 'core', out + 'core', { recursive: true, filter: src => !SKIP.has(src.split('/').pop()) && !src.includes('/demo') });
 for (const g of protos) cpSync(repo + g, out + g, { recursive: true, filter: src => !SKIP.has(src.split('/').pop()) });

@@ -90,7 +90,7 @@ function leaveGame(){showMenu()}
 function renderMenu(){
  const lv=cfg.modes.some(m=>m.cpu);menuSel.level=menuSel.level||store.get('level','medium');
  menuS.innerHTML='';const brand=el('div','fg-brand',`<div class="fg-logo">${cfg.logo||''}</div><h2>${esc(cfg.name)}</h2><p>${esc(cfg.tagline||'')}</p>`);menuS.append(brand);
- if(lv){const f=el('div','fg-field','<span>Computer</span>'),seg=segment(LEVELS,menuSel.level,v=>{menuSel.level=v;store.set('level',v)});seg.setAttribute('aria-label','Computer level');f.append(seg);menuS.append(f)}
+ if(lv){const f=el('div','fg-field',`<span>${esc(cfg.levelLabel||'Computer')}</span>`),seg=segment(LEVELS,menuSel.level,v=>{menuSel.level=v;store.set('level',v)});seg.setAttribute('aria-label',cfg.levelLabel||'Computer level');f.append(seg);menuS.append(f)}
  cfg.modes.forEach((m,i)=>{
   if(m.players){const key='players-'+m.id;menuSel[key]=menuSel[key]||store.get(key,m.players[0]);}
   const b=el('button','fg-mode'+(i===0?' hot':''),`<b>${esc(m.name)}${m.badge?`<span class="fg-tag">${esc(m.badge)}</span>`:''}</b><small>${esc(m.desc||'')}</small>`);
@@ -133,7 +133,7 @@ function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)ret
  document.body.append(c);setTimeout(()=>c.remove(),2600)}
 
 /* ---------- settings ---------- */
-function allSettings(){return[...BASE_SETTINGS.filter(s=>!(s.id==='speed'&&!cfg.modes.some(m=>m.cpu))&&!(s.id==='hints'&&cfg.hints===false)),...(cfg.settings||[])]}
+function allSettings(){return[...BASE_SETTINGS.filter(s=>!(s.id==='speed'&&(cfg.levelLabel||!cfg.modes.some(m=>m.cpu)))&&!(s.id==='hints'&&cfg.hints===false)),...(cfg.settings||[])]}
 function openSettings(){const d=setSheet.firstChild;d.innerHTML='<h3>Settings</h3>';const x=el('button','fg-ib',ICON.x);x.setAttribute('aria-label','Close');x.onclick=closeSettings;d.firstChild.append(x);
  allSettings().forEach(s=>{const f=el('div','fg-field',`<span>${esc(s.label)}</span>`);f.append(segment(s.options,settings[s.id],v=>{settings[s.id]=v;store.set('settings',settings);applySettings(s.id)}));d.append(f)});
  const reset=el('button','fg-btn','Reset stats');reset.style.marginTop='8px';let armed=0;

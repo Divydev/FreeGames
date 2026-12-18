@@ -6,6 +6,52 @@ Free browser games that run on phones and desktops. Each game is a single HTML f
 
 **FreeGames hub:** https://divydev.github.io/FreeGames/ lists every game with filters (Puzzle, Action, Board...), puts the one you played last first, and shows what's coming soon. Add it to your phone's home screen. Each game has an **All games** button on its menu when opened from the hub. There is also one Android app with every game (`hub-android/`).
 
+## Brainstorm: new game prototypes (local branch `brainstorm/new-games`, not live)
+
+Started 18 Dec 2026. Goal: build quick, playable versions of many classic games on one shared core, try them on the phone, then pick which ones to develop further. Nothing here is pushed or live yet.
+
+### How it is set up
+- **Shared core** (`core/`, API in `core/CLAUDE.md`): every prototype gets the same top bar, mode menu, Easy/Medium/Hard picker, player-count picker, Settings sheet (theme, sound, volume, vibration, computer speed, hints, plus game settings), stats **Dashboard** (played, won, win rate, streaks, time, per-mode table, recent games), result popup, "Leave this game?" guard, sounds and vibration.
+- **Hub Brainstorm board** (`index.html`): lists every prototype with **Develop / Maybe / Drop** buttons and "Copy my picks".
+- **Phone:** the FreeGames Android app (`hub-android/`) bundles the core and every prototype folder that exists.
+- Built by 15 parallel agents (one per game) plus Dash Trail by hand; each was tested at phone and desktop size with headless Chrome (full games played to the result popup, all 4 themes, Dashboard, no console errors). Notes per game in `<folder>/CLAUDE.md`.
+
+### The prototypes
+
+| Game (folder) | Modes | Stand-out | Best idea to develop |
+|---|---|---|---|
+| Ludo (`ludo/`) | Vs computer 2-4, Pass and play 2-4, Quick Ludo | Hard computer weighs risk | 2v2 teams, Party mode with power squares |
+| Snakes and Ladders (`snakes-ladders/`) | Vs computer, Pass and play, Random board | Snake slides follow the snake's curve | Board editor, power squares, kids' 50-square race |
+| Chess (`chess/`) | Vs computer, Pass and play, Puzzles | Full rules, engine in a Web Worker, perft-verified, 10 checked mates | Daily puzzle streak, move coach, clocks, Chess960 |
+| Checkers (`checkers/`) | Vs computer, Pass and play, Puzzles | Classic or flying kings, branching multi-jumps | Daily puzzle, more rule sets (10x10, Russian, Turkish) |
+| Backgammon (`backgammon/`) | Vs computer, Pass and play, Match to 5 | Doubling cube, Crawford rule | Hints and mistake review, animations |
+| Chinese Checkers (`chinese-checkers/`) | Vs computer 2-6, Pass and play, Solo race | Hop-chain trails, 6 or 10 marbles | Team mode, hop-chain puzzles |
+| Mancala (`mancala/`) | Vs computer (Kalah), Pass and play, Oware | Pebble sowing animation, deep Hard search | Tutorial, coach, more variants |
+| Mill (`mill/`) | Vs computer, Pass and play | Nine, Six and Twelve Men's, flying | "Win in N" puzzles, undo |
+| Pick-Up Sticks (`pick-up-sticks/`) | Solo, Vs computer, Pass and play 2-4 | Real stacking, wobble on a failed lift, zoom | Drag-out steadiness test, master-stick power |
+| Roll 'Em (`roll-em/`) | Push your luck (vs computer / pass and play), Five dice, Five dice duel | Two dice games in one | Daily card, odds meter |
+| Insanity (`insanity/`) | Levels (2-6 pegs, 5x5 grid), Classic, Peg solitaire | Searching hint, stars | Replay that teaches the pattern |
+| Connectors (`connectors/`) | Colour links, Pipes, Daily | Generated puzzles, 900+900 validated | One-solution check, level packs with stars |
+| Minesweeper (`minesweeper/`) | Easy, Medium, Hard, No-guess, Daily | Boards solvable by logic | Shaped boards, daily streak |
+| Nonograms (`nonograms/`) | Picture book, Random, Daily | 20 original pictures, unique solutions | Colour nonograms, solver hints, puzzle maker |
+| Snake (`snake/`) | Classic, Wrap, Maze, Power, Duel vs computer | Smooth movement, buffered turns | Maze campaign, 2-player duel |
+| Dash Trail (`runner/`) | Quest (12 levels in order), Endless, Daily run | 3D, four worlds with their own scenery | Junctions, unlockable characters, boss chase |
+
+Tic-Tac-Toe was not rebuilt: Noughtlets (`tic-tac-toe/`) already covers it, and its upgrade is queued separately.
+
+### Divy's feedback (18 Dec 2026) and what it means for the next round
+1. **Themes must change the look and feel, not only colours, and match the game.** A theme should be a *world*: its own board/ground art, pieces, scenery, effects and sounds, chosen to suit the game (for example a jungle or reef world for a runner, a wooden or marble set for chess). Dash Trail is the first example (Jungle Ruins, Coral Reef, Star Track, Candy Lane). Next: give the core a "world" hook (art kit per theme) and give each chosen game 2-4 worlds that fit it.
+2. **Puzzles are a quest, one level after another.** No free level select: the player gets the next level, earns stars, and unlocks the next one (Dash Trail Quest works this way). Apply to Chess and Checkers puzzles, Insanity, Connectors, Nonograms (Picture book becomes chapters), Minesweeper and Mill puzzles.
+3. Picks: Divy is marking Develop / Maybe / Drop on the phone; the chosen games get the full treatment (worlds, quest, polish, review) before anything goes live.
+
+### Core improvements suggested by the agents
+- A size or difficulty picker for solo games (added: `levelLabel`), and per-mode allowed player counts (e.g. 2, 3, 4, 6).
+- A "hand the phone to the next player" screen for pass and play; board turning for player 2.
+- A per-game timer that leaves out time in pickers; `scoreLow` per mode; a score label for the Dashboard.
+- Popups for game messages that are not game over; result popup that can show a picture.
+- Pause hook (page hidden, popup open), `FG.onKey` that ignores keys while a popup is open, a shared Web Worker helper for computer thinking.
+- Done already: timers always stop when a game ends, restarts or returns to the menu.
+
 ## Games
 
 ### Noughtlets (`tic-tac-toe/`)

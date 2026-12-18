@@ -32,6 +32,7 @@ FG.init({ id:'ludo', name:'Ludo', tagline:'...', logo:'<svg ...>', rules:'<ul><l
 - `name`, `tagline`, `logo` (inline SVG string, drawn in a 96 px box), `rules` (HTML for "How to play").
 - `modes`: list shown as big buttons (the first is highlighted). Per mode: `id`, `name`, `desc`, `badge` (e.g. `'New'`), `cpu:true` (shows the Easy/Medium/Hard picker, `g.level`), `players:[min,max]` (shows a players picker, `g.players`).
 - `settings`: extra game settings, shown under the shared ones (Theme, Sound, Volume, Vibration, Computer speed, Show hints). Read with `FG.settings.<id>` or `g.settings.<id>`; `FG.onSettings((id,all)=>...)` to react live (for example redraw a canvas when the theme changes).
+- `levelLabel:'Difficulty'`: renames the Easy/Medium/Hard picker for games without a computer opponent (and hides Computer speed).
 - `hints:false` hides the Show hints setting. `scoreLow:true` when a lower score is better (time, moves).
 - `start(g)`: called for every new game. `g = {mode, modeName, cpu, level, players, settings, stage, over}`; you can store your own state on `g`.
 - `stop(g)`: called when a running game is left or restarted: clear intervals, timeouts, rAF loops, listeners.
