@@ -1,7 +1,7 @@
 {
-  "name": "FreeGames",
-  "short_name": "FreeGames",
-  "description": "Free games for your phone and computer. No ads, no sign-up.",
+  "name": "D-Endless Games",
+  "short_name": "D-Endless",
+  "description": "Endless free games for your phone and computer. No ads, no sign-up.",
   "start_url": "../index.html",
   "scope": "../",
   "display": "standalone",

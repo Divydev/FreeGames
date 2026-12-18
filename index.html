@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04283a">
-<title>FreeGames</title>
+<title>D-Endless Games</title>
 <meta name="description" content="Free games for your phone and computer. No ads, no sign-up.">
 <link rel="manifest" href="hub/manifest.webmanifest">
 <link rel="icon" href="hub/icons/app-192.png">
@@ -62,6 +62,49 @@ h2{font-size:20px;font-weight:700;margin:26px 4px 12px;color:#cdeff8}
 .chipbtn{font:inherit;font-weight:700;color:#2b0d05;background:#ff7a59;border:0;border-radius:999px;padding:8px 16px;cursor:pointer;box-shadow:0 3px 0 #b84a30}
 .missing{opacity:.5}
 footer{text-align:center;color:#6fb3c7;font-size:14px;margin-top:30px}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:-8px 0 16px}
+.tool,.net{font:inherit;font-weight:700;font-size:14px;color:#e9fbff;background:#0c4a63;border:0;border-radius:999px;padding:8px 11px;cursor:pointer;box-shadow:0 3px 0 #06293a;display:inline-flex;align-items:center;gap:6px}
+.tool svg{width:18px;height:18px;fill:currentColor}
+.net .dot{width:10px;height:10px;border-radius:50%;background:#7cf0a0;box-shadow:0 0 0 3px rgba(124,240,160,.25)}
+.net[aria-checked=false] .dot{background:#8aa3ad;box-shadow:none}
+.net[aria-checked=false]{color:#9fb7c0}
+.tool:focus-visible,.net:focus-visible,.acts button:focus-visible{outline:3px solid #ffd166;outline-offset:3px}
+body.offline .online-only{opacity:.4;filter:grayscale(1);pointer-events:none}
+.card a.hit{display:contents;color:inherit;text-decoration:none}
+.card a.hit::after{content:"";position:absolute;inset:0;border-radius:22px}
+.acts{flex:none;display:flex;flex-direction:column;gap:8px;position:relative;z-index:2}
+.acts button{width:44px;height:44px;border-radius:50%;border:0;background:#06293a;display:grid;place-items:center;cursor:pointer;color:#9fdcec}
+.acts svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.acts .fav[aria-pressed=true]{color:#ffd166}.acts .fav[aria-pressed=true] svg{fill:#ffd166}
+.acts .like[aria-pressed=true]{color:#ff6b8a}.acts .like[aria-pressed=true] svg{fill:#ff6b8a}
+.acts .like.pop svg{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.35)}}
+#lab .card{align-items:flex-start}#lab .acts{flex-direction:row}#lab .picks{position:relative;z-index:2}
+dialog{margin:auto;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 40px);border:0;border-radius:22px;padding:18px;background:#0a3d53;color:#e9fbff;font:inherit;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(2,24,35,.75)}
+.dhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.dhead h3{font-size:24px}
+.x{font:inherit;font-size:30px;line-height:1;width:44px;height:44px;border:0;border-radius:50%;background:#06293a;color:#e9fbff;cursor:pointer}
+dialog select,dialog textarea{width:100%;font:inherit;color:#e9fbff;background:#06293a;border:2px solid #1d6683;border-radius:14px;padding:10px 12px}
+dialog textarea{resize:vertical}
+.lab{display:block;font-weight:700;color:#cdeff8;margin:12px 2px 6px}
+.tabs{display:flex;gap:6px;margin:12px 0}
+.tabs button{flex:1;font:inherit;font-weight:700;color:#e9fbff;background:#06293a;border:0;border-radius:12px;padding:9px;cursor:pointer}
+.tabs button[aria-selected=true]{background:#ff7a59;color:#2b0d05}
+.lbt{width:100%;border-collapse:collapse;font-size:15px}
+.lbt th{text-align:left;color:#9fdcec;font-weight:700;padding:6px 4px;border-bottom:2px solid #1d6683}
+.lbt td{padding:8px 4px;border-bottom:1px solid #12546f}
+.lbt td.n{text-align:right;font-weight:700;color:#ffd166;white-space:nowrap}
+.note{color:#9fdcec;font-size:14px;margin-top:10px}
+.stars{display:flex;gap:4px}
+.stars button{width:44px;height:44px;border:0;background:none;cursor:pointer;color:#5c8a9b;padding:0}
+.stars svg{width:36px;height:36px;fill:currentColor}
+.stars button.on{color:#ffd166}
+.kinds{display:flex;gap:6px;flex-wrap:wrap}
+.kinds button{font:inherit;font-weight:700;font-size:14px;color:#e9fbff;background:#06293a;border:0;border-radius:999px;padding:8px 14px;cursor:pointer}
+.kinds button[aria-checked=true]{background:#3fe0d0;color:#04283a}
+.wide{width:100%;margin-top:14px}
+.fbsent{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;color:#9fdcec;flex-wrap:wrap}
 @media (max-width:420px){h1{font-size:38px}.card img,.soon .card .ph{width:74px;height:74px}.card b{font-size:19px}}
 @media (prefers-reduced-motion:reduce){#bubbles{display:none}.card{transition:none}}
 </style>
@@ -74,9 +117,14 @@ footer{text-align:center;color:#6fb3c7;font-size:14px;margin-top:30px}
    <rect x="8" y="52" width="40" height="40" rx="11" fill="#3fe0d0"/><rect x="52" y="52" width="40" height="40" rx="11" fill="#ff7a59"/><rect x="30" y="8" width="40" height="40" rx="11" fill="#ffd166"/>
    <g fill="none" stroke="#1c1233" stroke-width="3" stroke-linecap="round"><path d="M42 26q3-4 6 0M53 26q3-4 6 0M46 33q4 4 8 0M20 70q3-4 6 0M31 70q3-4 6 0M24 77q4 4 8 0M64 70q3-4 6 0M75 70q3-4 6 0M68 77q4 4 8 0"/></g>
   </svg>
-  <h1>FreeGames</h1>
-  <p class="lead">Free games for your phone and computer. No ads, no sign-up.</p>
+  <h1>D-Endless Games</h1>
+  <p class="lead">Endless free games for your phone and computer. No ads, no sign-up.</p>
  </header>
+ <div class="bar">
+  <button id="netBtn" class="net" role="switch" aria-checked="true"><span class="dot"></span><span id="netTxt">Online</span></button>
+  <button id="lbBtn" class="tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3h3v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 16v2h3v3H8v-3h3v-2a5 5 0 0 1-1.7-2H9a5 5 0 0 1-5-5V6h3zm-1 5v1a3 3 0 0 0 2 2.8V8zm12 0v3.8A3 3 0 0 0 20 9V8z"/></svg>Leaderboard</button>
+  <button id="fbBtn" class="tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3 5v2h10V8zm0 4v2h7v-2z"/></svg>Feedback</button>
+ </div>
  <div class="chips" id="chips" role="group" aria-label="Filter games"></div>
  <h2 id="allH">All games</h2>
  <section class="grid" id="games" aria-labelledby="allH"></section>
@@ -89,7 +137,28 @@ footer{text-align:center;color:#6fb3c7;font-size:14px;margin-top:30px}
  <div class="soon"><h2 id="soonH">Coming soon</h2><section class="grid" id="soon" aria-labelledby="soonH"></section></div>
  <footer>Tip: add this page to your home screen to keep every game one tap away.</footer>
 </main>
+<dialog id="lbDlg" aria-labelledby="lbH">
+ <div class="dhead"><h3 id="lbH">Leaderboard</h3><button class="x" data-close aria-label="Close">&times;</button></div>
+ <select id="lbGame" aria-label="Game"></select>
+ <div class="tabs" role="tablist"><button role="tab" data-t="me" aria-selected="true">My bests</button><button role="tab" data-t="all" aria-selected="false" class="online-only">Everyone</button></div>
+ <div id="lbBody"></div>
+</dialog>
+<dialog id="fbDlg" aria-labelledby="fbH">
+ <div class="dhead"><h3 id="fbH">Feedback</h3><button class="x" data-close aria-label="Close">&times;</button></div>
+ <label class="lab" for="fbGame">Which game?</label>
+ <select id="fbGame"></select>
+ <span class="lab">How do you like it?</span>
+ <div class="stars" id="fbStars" role="radiogroup" aria-label="Rating"></div>
+ <span class="lab">What kind?</span>
+ <div class="kinds" id="fbKind" role="radiogroup" aria-label="Kind"></div>
+ <label class="lab" for="fbText">Tell us more</label>
+ <textarea id="fbText" rows="4" maxlength="1000" placeholder="What did you love? What was hard or broken? Ideas?"></textarea>
+ <button id="fbSave" class="chipbtn wide">Save feedback</button>
+ <div class="fbsent"><span id="fbCount"></span><button id="fbSend" class="tool online-only">Send to Divy</button></div>
+ <p class="note" id="fbNote"></p>
+</dialog>
 <script>
+const NAT=window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins:{};
 // The game list. To add a game: add one entry here (folder = the game's folder, kebab-case).
 const GAMES=[
  {id:'reef-drop',name:'Stacklets',pitch:'Endless falling-block puzzle with cute critter blocks and power-ups.',icon:'hub/icons/stacklets.png',tags:['Puzzle','Endless']},
@@ -105,21 +174,40 @@ const SOON=[
 const KEY='freegames-last',$=id=>document.getElementById(id);
 try{sessionStorage.setItem('freegames-hub','1')}catch(e){}
 let last=null;try{last=localStorage.getItem(KEY)}catch(e){}
-const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const filters=['All',...new Set(GAMES.flatMap(g=>g.tags))];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+// favourites and likes: lists of game folder ids, kept on this device
+let favs=load('freegames-favs',[]),likes=load('freegames-likes',[]);
+const FAVF='★ Favourites',filters=['All',FAVF,...new Set(GAMES.flatMap(g=>g.tags))];
 let filter='All';
-function chips(){$('chips').innerHTML=filters.map(f=>`<button aria-pressed="${f===filter}">${esc(f)}</button>`).join('');
+const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>',
+ HEART='<svg viewBox="0 0 24 24"><path d="M12 20.5S3 15 3 8.8A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 9 2.2C21 15 12 20.5 12 20.5z"/></svg>';
+function acts(id,name){return `<div class="acts"><button class="fav" data-fav="${id}" aria-pressed="${favs.includes(id)}" aria-label="Favourite: ${esc(name)}">${STAR}</button><button class="like" data-like="${id}" aria-pressed="${likes.includes(id)}" aria-label="Like: ${esc(name)}">${HEART}</button></div>`}
+function chips(){$('chips').innerHTML=filters.map(f=>`<button aria-pressed="${f===filter}">${esc(f===FAVF&&favs.length?f+' '+favs.length:f)}</button>`).join('');
  [...$('chips').children].forEach((b,i)=>b.onclick=()=>{filter=filters[i];chips();render()})}
+function card(g){const badge=g.id===last?'<span class="badge last">Last played</span>':g.badge?`<span class="badge">${esc(g.badge)}</span>`:'';
+ const pic=g.icon?`<img src="${g.icon}" alt="" width="88" height="88">`:`<div class="mono" style="background:${g.color}">${esc(g.name[0])}</div>`;
+ return `<div class="card" data-id="${g.id}">${badge}<a class="hit" href="${g.id}/index.html">${pic}<div class="t"><b>${esc(g.name)}</b><p>${esc(g.pitch)}</p><div class="tags">${g.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div></div></a>${acts(g.id,g.name)}</div>`}
 function render(){
- const list=GAMES.filter(g=>filter==='All'||g.tags.includes(filter));
- // the game played last goes first
- list.sort((a,b)=>(b.id===last)-(a.id===last));
- $('allH').textContent=filter==='All'?'All games':filter+' games';
- $('games').innerHTML=list.length?list.map(g=>{const badge=g.id===last?'<span class="badge last">Last played</span>':g.badge?`<span class="badge">${esc(g.badge)}</span>`:'';
-  return `<a class="card" href="${g.id}/index.html" data-id="${g.id}">${badge}<img src="${g.icon}" alt="" width="88" height="88"><div class="t"><b>${esc(g.name)}</b><p>${esc(g.pitch)}</p><div class="tags">${g.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div></div><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></span></a>`}).join('')
-  :'<p class="empty">No games here yet.</p>';
+ const pool=filter===FAVF?allGames():GAMES;
+ const list=pool.filter(g=>filter==='All'||(filter===FAVF?favs.includes(g.id):g.tags.includes(filter)));
+ // last played first, then favourites
+ list.sort((a,b)=>(b.id===last)-(a.id===last)||favs.includes(b.id)-favs.includes(a.id));
+ $('allH').textContent=filter==='All'?'All games':filter===FAVF?'Your favourites':filter+' games';
+ $('games').innerHTML=list.length?list.map(card).join('')
+  :`<p class="empty">${filter===FAVF?'Tap the star on any game to add it here.':'No games here yet.'}</p>`;
 }
-$('games').addEventListener('click',e=>{const a=e.target.closest('a.card');if(a)try{localStorage.setItem(KEY,a.dataset.id)}catch(err){}});
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a[href$="/index.html"]');if(a&&a.closest('.card'))try{localStorage.setItem(KEY,a.closest('[data-id],[data-p]').dataset.id||a.closest('[data-p]').dataset.p)}catch(err){}
+ const f=e.target.closest('[data-fav]');
+ if(f){const id=f.dataset.fav,on=!favs.includes(id);favs=on?[...favs,id]:favs.filter(x=>x!==id);save('freegames-favs',favs);
+  document.querySelectorAll(`[data-fav="${id}"]`).forEach(x=>x.setAttribute('aria-pressed',on));chips();if(filter===FAVF)render();buzz()}
+ const l=e.target.closest('[data-like]');
+ if(l){const id=l.dataset.like,on=!likes.includes(id);likes=on?[...likes,id]:likes.filter(x=>x!==id);save('freegames-likes',likes);
+  document.querySelectorAll(`[data-like="${id}"]`).forEach(x=>{x.setAttribute('aria-pressed',on);x.classList.remove('pop');if(on){void x.offsetWidth;x.classList.add('pop')}});buzz()}
+});
+function buzz(){try{NAT.Haptics?NAT.Haptics.impact({style:'LIGHT'}):navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 $('soon').innerHTML=SOON.map(s=>`<div class="card" aria-disabled="true"><div class="ph" aria-hidden="true">?</div><div class="t"><b>${esc(s.name)}</b><p>${esc(s.pitch)}</p><div class="tags"><span>Coming soon</span></div></div></div>`).join('');
 chips();render();
 // Brainstorm prototypes (branch brainstorm/new-games, local only). Each is built on core/ (shared menu, settings, dashboard).
@@ -134,11 +222,14 @@ const PROTOS=[
  ['snake','Snake','Eat, grow, and duel a computer snake.','Arcade'],
  ['runner','Dash Trail','3-lane runner through four themed worlds, quest levels.','Arcade']];
 const PK='freegames-picks',MONO=['#ff7a59','#3fe0d0','#ffd166','#b18cff','#7cf0a0'];
+const protoOK=new Set();
+const allGames=()=>[...GAMES,...PROTOS.map(([id,name,pitch,tag],i)=>({id,name,pitch,tags:[tag,'Prototype'],color:MONO[i%5]})).filter(g=>protoOK.has(g.id))];
 let picks={};try{picks=JSON.parse(localStorage.getItem(PK))||{}}catch(e){}
 async function lab(){
  const have=await Promise.all(PROTOS.map(([id])=>fetch(id+'/index.html',{method:'HEAD'}).then(r=>r.ok).catch(()=>false)));
  if(!have.some(Boolean))return; $('lab').hidden=false;
- $('protos').innerHTML=PROTOS.map(([id,name,pitch,tag],i)=>`<div class="card${have[i]?'':' missing'}" data-p="${id}"><a href="${have[i]?id+'/index.html':'#'}" style="display:contents;color:inherit;text-decoration:none"><div class="mono" style="background:${MONO[i%5]}">${esc(name[0])}</div><div class="t"><b>${esc(name)}</b><p>${esc(pitch)}${have[i]?'':' (building...)'}</p><div class="tags"><span>${esc(tag)}</span><span>Prototype</span></div></div></a><div class="picks">${[['dev','Develop'],['maybe','Maybe'],['drop','Drop']].map(([v,l])=>`<button data-v="${v}" aria-pressed="${picks[id]===v}">${l}</button>`).join('')}</div></div>`).join('');
+ PROTOS.forEach(([id],i)=>{if(have[i])protoOK.add(id)});chips();render();fillSelects();
+ $('protos').innerHTML=PROTOS.map(([id,name,pitch,tag],i)=>`<div class="card${have[i]?'':' missing'}" data-p="${id}" data-id="${id}"><a class="hit" href="${have[i]?id+'/index.html':'#'}"><div class="mono" style="background:${MONO[i%5]}">${esc(name[0])}</div><div class="t"><b>${esc(name)}</b><p>${esc(pitch)}${have[i]?'':' (building...)'}</p><div class="tags"><span>${esc(tag)}</span><span>Prototype</span></div></div></a>${have[i]?acts(id,name):''}<div class="picks">${[['dev','Develop'],['maybe','Maybe'],['drop','Drop']].map(([v,l])=>`<button data-v="${v}" aria-pressed="${picks[id]===v}">${l}</button>`).join('')}</div></div>`).join('');
  $('protos').querySelectorAll('.picks button').forEach(b=>b.onclick=()=>{const id=b.closest('[data-p]').dataset.p;picks[id]=picks[id]===b.dataset.v?undefined:b.dataset.v;
   try{localStorage.setItem(PK,JSON.stringify(picks))}catch(e){}b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',picks[id]===x.dataset.v));sum()});
  sum()}
@@ -147,14 +238,79 @@ $('copyPicks').onclick=()=>{const c=sum(),t=`My game picks:\nDevelop: ${c.dev.jo
  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('copyPicks').textContent='Copied!',()=>prompt('Copy this:',t))};
 lab();
 
+/* ---------- Online / Offline ----------
+   Offline greys out everything that needs the internet: the Everyone leaderboard and sending feedback.
+   No online service is connected yet (local first), so Online shows "coming soon" for those parts. */
+let online=load('freegames-online',true);
+function net(){document.body.classList.toggle('offline',!online);$('netBtn').setAttribute('aria-checked',online);$('netTxt').textContent=online?'Online':'Offline';
+ if($('lbDlg').open)lb();if($('fbDlg').open)fbInfo()}
+$('netBtn').onclick=()=>{online=!online;save('freegames-online',online);net();buzz()};
+addEventListener('offline',()=>{online=false;net()});
+net();
+
+/* ---------- Leaderboard: My bests read from each game's own saved data ---------- */
+const LOW=new Set(['chinese-checkers','connectors','insanity','minesweeper','nonograms','snakes-ladders']);
+function coreRows(id){const st=load(id.replace(/-/g,'')+'-stats',null);if(!st||!st.modes)return null;
+ const rows=Object.values(st.modes).map(m=>{const best=LOW.has(id)?m.bestLow:m.best;
+  return[m.name,[m.won+' won of '+m.played,m.bestStreak>1?'streak '+m.bestStreak:'',best!=null?'best '+best:''].filter(Boolean).join(' · ')]});
+ return{rows,played:Object.values(st.modes).reduce((a,m)=>a+m.played,0)}}
+function bests(id){
+ if(id==='reef-drop'){const b=+load('reefdrop-best',0)||0;return{rows:b?[['Best score',b]]:[],played:b?1:0,head:b?'best '+b:''}}
+ if(id==='gem-quest'){const b=+load('gemquest-best',0)||0,j=load('gemquest-journey',{})||{},sv=Object.values(j.s||{}),stars=sv.reduce((a,x)=>a+x,0),rows=[];
+  if(b)rows.push(['Best score',b]);if(sv.length)rows.push(['Journey',sv.length+' levels · '+stars+' ★']);return{rows,played:rows.length,head:stars?stars+' ★':b?'best '+b:''}}
+ if(id==='tower-tussle'){const v=load('towertussle-save',{})||{};if(!v.games)return{rows:[],played:0};
+  return{rows:[['Matches',v.wins+' won of '+v.games],['Best',v.best||0],['Coins',v.coins||0]],played:v.games,head:v.wins+' wins'}}
+ if(id==='tic-tac-toe'){const rec=load('tictactoe-record',{})||{},ks=Object.keys(rec).filter(k=>rec[k].w+rec[k].l+rec[k].d);
+  return{rows:ks.map(k=>[k.replace('-',' · '),`${rec[k].w} won · ${rec[k].l} lost · ${rec[k].d} draw${rec[k].best?' · streak '+rec[k].best:''}`]),played:ks.reduce((a,k)=>a+rec[k].w+rec[k].l+rec[k].d,0),head:ks.length?Math.max(...ks.map(k=>rec[k].best||0))+' streak':''}}
+ const c=coreRows(id);return c?{...c,head:c.played+' played'}:{rows:[],played:0}}
+let lbTab='me';
+function fillSelects(){const gs=allGames(),opt=gs.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
+ const lv=$('lbGame').value||'*',fv=$('fbGame').value||last||'hub';
+ $('lbGame').innerHTML='<option value="*">All games</option>'+opt;$('lbGame').value=lv;if(!$('lbGame').value)$('lbGame').value='*';
+ $('fbGame').innerHTML=opt+'<option value="hub">The hub / the app</option>';$('fbGame').value=fv;if(!$('fbGame').value)$('fbGame').value=gs[0].id}
+function lb(){const id=$('lbGame').value;document.querySelectorAll('#lbDlg [role=tab]').forEach(t=>t.setAttribute('aria-selected',t.dataset.t===lbTab));
+ if(lbTab==='all'){$('lbBody').innerHTML=online?'<p class="note">The worldwide leaderboard arrives once the online service is set up. Your bests will be sent up then, with a nickname.</p>':'<p class="note">You are offline. Switch to Online to see everyone\'s scores.</p>';return}
+ if(id==='*'){const rows=allGames().map(g=>({g,b:bests(g.id)})).filter(x=>x.b.played).sort((a,b)=>b.b.played-a.b.played);
+  $('lbBody').innerHTML=rows.length?`<table class="lbt"><tr><th>Game</th><th>Played</th><th style="text-align:right">Top</th></tr>${rows.map(x=>`<tr><td>${esc(x.g.name)}</td><td>${x.b.played}</td><td class="n">${esc(x.b.head||'')}</td></tr>`).join('')}</table><p class="note">Pick a game above to see every mode.</p>`:'<p class="note">Play a game and your bests show up here.</p>';return}
+ const b=bests(id);$('lbBody').innerHTML=b.rows.length?`<table class="lbt"><tr><th>Mode</th><th style="text-align:right">Your best</th></tr>${b.rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${esc(v)}</td></tr>`).join('')}</table>`:'<p class="note">No games of this one yet. Play it and come back.</p>'}
+$('lbGame').onchange=lb;
+document.querySelectorAll('#lbDlg [role=tab]').forEach(t=>t.onclick=()=>{lbTab=t.dataset.t;lb()});
+$('lbBtn').onclick=()=>{fillSelects();lb();$('lbDlg').showModal()};
+
+/* ---------- Feedback: saved on this device; Send (online) copies or shares the unsent ones ---------- */
+let fb=load('freegames-feedback',[]),rating=0,kind='';
+const KINDS=[['love','Love it'],['idea','Idea'],['hard','Too hard'],['bug','Bug']];
+$('fbStars').innerHTML=[1,2,3,4,5].map(n=>`<button role="radio" aria-checked="false" aria-label="${n} star${n>1?'s':''}" data-n="${n}"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button>`).join('');
+$('fbKind').innerHTML=KINDS.map(([v,l])=>`<button role="radio" aria-checked="false" data-k="${v}">${l}</button>`).join('');
+function fbMarks(){$('fbStars').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',+b.dataset.n<=rating);b.setAttribute('aria-checked',+b.dataset.n===rating)});
+ $('fbKind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.k===kind))}
+$('fbStars').onclick=e=>{const b=e.target.closest('button');if(b){rating=+b.dataset.n;fbMarks()}};
+$('fbKind').onclick=e=>{const b=e.target.closest('button');if(b){kind=kind===b.dataset.k?'':b.dataset.k;fbMarks()}};
+const gname=id=>id==='hub'?'The hub':(allGames().find(g=>g.id===id)||{name:id}).name;
+function fbInfo(msg){const un=fb.filter(x=>!x.sent).length;$('fbCount').textContent=fb.length?`${fb.length} saved · ${un} not sent yet`:'';
+ $('fbSend').disabled=!un;$('fbNote').textContent=msg||(online?'':'You are offline: feedback is saved on this phone and can be sent when you are back online.')}
+$('fbSave').onclick=()=>{const text=$('fbText').value.trim();if(!rating&&!kind&&!text){fbInfo('Pick a star rating, a kind or write a few words first.');return}
+ fb.push({game:$('fbGame').value,rating,kind,text,t:Date.now(),sent:false});save('freegames-feedback',fb);
+ rating=0;kind='';$('fbText').value='';fbMarks();buzz();fbInfo('Thanks! Saved for '+gname(fb[fb.length-1].game)+'.')};
+$('fbSend').onclick=async()=>{const un=fb.filter(x=>!x.sent);if(!un.length)return;
+ const txt='D-Endless Games feedback\n'+un.map(x=>`- ${gname(x.game)}: ${x.rating?x.rating+'/5':'-'}${x.kind?' ('+KINDS.find(k=>k[0]===x.kind)[1]+')':''}${x.text?' - '+x.text:''} [${new Date(x.t).toLocaleDateString()}]`).join('\n');
+ let ok=false;try{if(navigator.share){await navigator.share({title:'Game feedback',text:txt});ok=true}}catch(e){}
+ // the clipboard can hang without an answer in some WebViews: give it 1.5 s, then show the text to copy by hand
+ if(!ok)try{await Promise.race([navigator.clipboard.writeText(txt),new Promise((_,no)=>setTimeout(no,1500))]);ok=true}catch(e){}
+ if(!ok){prompt('Copy this and send it to Divy:',txt);ok=true}
+ un.forEach(x=>x.sent=true);save('freegames-feedback',fb);fbInfo(navigator.share?'Shared.':'Copied. Paste it in a message to Divy.')};
+$('fbBtn').onclick=()=>{fillSelects();fbMarks();fbInfo();$('fbDlg').showModal()};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}));
+fillSelects();
+
 // back from a game with the browser button: refresh the "last played" order
-addEventListener('pageshow',e=>{if(e.persisted){try{last=localStorage.getItem(KEY)}catch(err){}render()}});
+addEventListener('pageshow',e=>{if(e.persisted){try{last=localStorage.getItem(KEY)}catch(err){}render();fillSelects()}});
 // floating bubbles, like the games' Reef theme
 for(let i=0;i<14;i++){const b=document.createElement('i'),s=6+Math.random()*18;
  b.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${12+Math.random()*16}s;animation-delay:${-Math.random()*28}s`;$('bubbles').append(b)}
 // Android app: Back on the hub leaves the app
-const NAT=window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins:{};
-if(NAT.App)NAT.App.addListener('backButton',()=>NAT.App.minimizeApp());
+if(NAT.App)NAT.App.addListener('backButton',()=>{const d=document.querySelector('dialog[open]');if(d)d.close();else NAT.App.minimizeApp()});
 </script>
 </body>
 </html>

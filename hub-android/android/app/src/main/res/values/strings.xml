@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">FreeGames</string>
-    <string name="title_activity_main">FreeGames</string>
+    <string name="app_name">D-Endless Games</string>
+    <string name="title_activity_main">D-Endless Games</string>
     <string name="package_name">io.github.divydev.freegames</string>
     <string name="custom_url_scheme">io.github.divydev.freegames</string>
 </resources>
