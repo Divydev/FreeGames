@@ -62,6 +62,10 @@ Ads: No. App access: all features open without login. Government / news / health
 
 ## Internal testing (first release)
 
+**Live since 2026-12-18.** Tester join link: https://play.google.com/apps/internaltest/4701517607814444806
+Testers must be on the "D-Endless testers" list with the Gmail they use in the Play Store. Until Google reviews the listing (likely with the first closed test), testers see the temporary name "io.github.divydev.dendless (unreviewed)".
+
+
 1. Play Console > Create app (values above).
 2. Testing > Internal testing > Testers: create the list "D-Endless testers" and add Gmail addresses (up to 100).
 3. Create new release > upload `app-play-release.aab` (Claude builds it with `npm run bundle:play`). Play App Signing: accept Google's default.

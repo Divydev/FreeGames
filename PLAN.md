@@ -17,6 +17,14 @@ Claude: at the start of the next FreeGames session, before anything else, ask th
 
 **Q2. How do you want testers to play the game?** Offer the options in "Sharing with testers" below (recommend Internal testing now, Closed testing when 12 testers are ready), then do Claude's part and guide the user's part.
 
+## D-Endless Games (the hub app) on Play
+
+- Internal testing live since 2026-12-18: app `io.github.divydev.dendless`, version 1.0 (1), all 4 games + 16 previews.
+- Tester join link: https://play.google.com/apps/internaltest/4701517607814444806 (add each tester's Gmail to the "D-Endless testers" list first).
+- Setup tasks, content rating (cartoon violence), data safety (no data) all done. Listing review likely comes with closed testing.
+- Next: version 1.1 with the new Tower Tussle and Noughtlets after Divy approves them; Play Games leaderboards in a later release; closed test with 12 testers for 14 days before a public launch.
+- Store kit and answers: `hub-android/store/LISTING.md`.
+
 ## At a glance
 
 | | **Stacklets** | **Stacklets Rescue** |
