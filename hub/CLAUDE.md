@@ -24,7 +24,7 @@ Saved data: `freegames-last` (the game played last, shown first with a "Last pla
 The hub and app are named **D-Endless Games** (folder and app id unchanged: `io.github.divydev.freegames`).
 
 - **Favourites** (star on each card): `freegames-favs` (list of folder ids). "★ Favourites" chip shows them, prototypes included; favourites sort after "last played".
-- **Like** (heart on each card): `freegames-likes`. Own like only; a shared like count needs the online service.
+- Like button: removed on 2026-12-18 at Divy's request (favourites are enough).
 - **Leaderboard** dialog: "My bests" reads each game's own saved data (`bests()` in index.html: `reefdrop-best`, `gemquest-best` + `gemquest-journey`, `towertussle-save`, `tictactoe-record`, and `<id>-stats` for core games; `LOW` lists core games where lower is better). "Everyone" is a placeholder until an online service exists. A new game with its own storage format needs a case in `bests()`.
 - **Feedback** dialog: pick a game (all games + prototypes + "The hub"), star rating, kind, text. Saved in `freegames-feedback`; "Send to Divy" (online only) shares or copies the unsent ones and marks them sent.
 - **Online / Offline** switch: `freegames-online`. Offline adds `body.offline`, which greys out every `.online-only` element (Everyone tab, Send to Divy). Going offline in the browser switches it off too.

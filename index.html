@@ -76,9 +76,6 @@ body.offline .online-only{opacity:.4;filter:grayscale(1);pointer-events:none}
 .acts button{width:44px;height:44px;border-radius:50%;border:0;background:#06293a;display:grid;place-items:center;cursor:pointer;color:#9fdcec}
 .acts svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .acts .fav[aria-pressed=true]{color:#ffd166}.acts .fav[aria-pressed=true] svg{fill:#ffd166}
-.acts .like[aria-pressed=true]{color:#ff6b8a}.acts .like[aria-pressed=true] svg{fill:#ff6b8a}
-.acts .like.pop svg{animation:pop .35s}
-@keyframes pop{50%{transform:scale(1.35)}}
 #lab .card{align-items:flex-start}#lab .acts{flex-direction:row}#lab .picks{position:relative;z-index:2}
 dialog{margin:auto;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 40px);border:0;border-radius:22px;padding:18px;background:#0a3d53;color:#e9fbff;font:inherit;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 dialog::backdrop{background:rgba(2,24,35,.75)}
@@ -177,13 +174,12 @@ let last=null;try{last=localStorage.getItem(KEY)}catch(e){}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-// favourites and likes: lists of game folder ids, kept on this device
-let favs=load('freegames-favs',[]),likes=load('freegames-likes',[]);
+// favourites: lists of game folder ids, kept on this device
+let favs=load('freegames-favs',[]);
 const FAVF='★ Favourites',filters=['All',FAVF,...new Set(GAMES.flatMap(g=>g.tags))];
 let filter='All';
-const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>',
- HEART='<svg viewBox="0 0 24 24"><path d="M12 20.5S3 15 3 8.8A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 9 2.2C21 15 12 20.5 12 20.5z"/></svg>';
-function acts(id,name){return `<div class="acts"><button class="fav" data-fav="${id}" aria-pressed="${favs.includes(id)}" aria-label="Favourite: ${esc(name)}">${STAR}</button><button class="like" data-like="${id}" aria-pressed="${likes.includes(id)}" aria-label="Like: ${esc(name)}">${HEART}</button></div>`}
+const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>';
+function acts(id,name){return `<div class="acts"><button class="fav" data-fav="${id}" aria-pressed="${favs.includes(id)}" aria-label="Favourite: ${esc(name)}">${STAR}</button></div>`}
 function chips(){$('chips').innerHTML=filters.map(f=>`<button aria-pressed="${f===filter}">${esc(f===FAVF&&favs.length?f+' '+favs.length:f)}</button>`).join('');
  [...$('chips').children].forEach((b,i)=>b.onclick=()=>{filter=filters[i];chips();render()})}
 function card(g){const badge=g.id===last?'<span class="badge last">Last played</span>':g.badge?`<span class="badge">${esc(g.badge)}</span>`:'';
@@ -203,9 +199,6 @@ document.addEventListener('click',e=>{
  const f=e.target.closest('[data-fav]');
  if(f){const id=f.dataset.fav,on=!favs.includes(id);favs=on?[...favs,id]:favs.filter(x=>x!==id);save('freegames-favs',favs);
   document.querySelectorAll(`[data-fav="${id}"]`).forEach(x=>x.setAttribute('aria-pressed',on));chips();if(filter===FAVF)render();buzz()}
- const l=e.target.closest('[data-like]');
- if(l){const id=l.dataset.like,on=!likes.includes(id);likes=on?[...likes,id]:likes.filter(x=>x!==id);save('freegames-likes',likes);
-  document.querySelectorAll(`[data-like="${id}"]`).forEach(x=>{x.setAttribute('aria-pressed',on);x.classList.remove('pop');if(on){void x.offsetWidth;x.classList.add('pop')}});buzz()}
 });
 function buzz(){try{NAT.Haptics?NAT.Haptics.impact({style:'LIGHT'}):navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 $('soon').innerHTML=SOON.map(s=>`<div class="card" aria-disabled="true"><div class="ph" aria-hidden="true">?</div><div class="t"><b>${esc(s.name)}</b><p>${esc(s.pitch)}</p><div class="tags"><span>Coming soon</span></div></div></div>`).join('');
