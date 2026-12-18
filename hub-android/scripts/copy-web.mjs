@@ -1,6 +1,6 @@
 // Copies the hub page (../index.html + ../hub) and every game folder into www/, which Capacitor bundles into the app.
 // When a new game is added to the hub, add its folder here too.
-import { cpSync, rmSync, mkdirSync, existsSync } from 'node:fs';
+import { cpSync, rmSync, mkdirSync, existsSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const repo = root + '../', out = root + 'www/';
@@ -21,4 +21,8 @@ for (const g of GAMES) {
   if (!existsSync(repo + g + '/index.html')) throw new Error('missing game ' + g);
   cpSync(repo + g, out + g, { recursive: true, filter: src => !SKIP.has(src.split('/').pop()) });
 }
+// Build flavor for the hub page: 'dev' (Divy's phone, shows Develop/Maybe/Drop picks) or 'play' (testers).
+const build = process.env.FG_BUILD === 'play' ? 'play' : 'dev';
+writeFileSync(out + 'hub/build.js', `window.FG_BUILD='${build}';\n`);
+console.log('Build: ' + build);
 console.log('Copied hub and ' + GAMES.length + ' games into www/');

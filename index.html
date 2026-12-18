@@ -61,6 +61,7 @@ h2{font-size:20px;font-weight:700;margin:26px 4px 12px;color:#cdeff8}
 .labbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;color:#9fdcec;flex-wrap:wrap}
 .chipbtn{font:inherit;font-weight:700;color:#2b0d05;background:#ff7a59;border:0;border-radius:999px;padding:8px 16px;cursor:pointer;box-shadow:0 3px 0 #b84a30}
 .missing{opacity:.5}
+#lab.tester .picks,#lab.tester .labbar,#lab.tester .missing{display:none}
 footer{text-align:center;color:#6fb3c7;font-size:14px;margin-top:30px}
 .bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:-8px 0 16px}
 .tool,.net{font:inherit;font-weight:700;font-size:14px;color:#e9fbff;background:#0c4a63;border:0;border-radius:999px;padding:8px 11px;cursor:pointer;box-shadow:0 3px 0 #06293a;display:inline-flex;align-items:center;gap:6px}
@@ -127,7 +128,7 @@ dialog textarea{resize:vertical}
  <section class="grid" id="games" aria-labelledby="allH"></section>
  <section id="lab" hidden>
   <h2 id="labH">Brainstorm: new game prototypes</h2>
-  <p class="labp">Local test versions. Play each one, then mark it: <b>Develop</b>, <b>Maybe</b> or <b>Drop</b>.</p>
+  <p class="labp" id="labp">Local test versions. Play each one, then mark it: <b>Develop</b>, <b>Maybe</b> or <b>Drop</b>.</p>
   <div class="grid" id="protos"></div>
   <div class="labbar"><span id="pickSum"></span><button id="copyPicks" class="chipbtn">Copy my picks</button></div>
  </section>
@@ -154,6 +155,7 @@ dialog textarea{resize:vertical}
  <div class="fbsent"><span id="fbCount"></span><button id="fbSend" class="tool online-only">Send to Divy</button></div>
  <p class="note" id="fbNote"></p>
 </dialog>
+<script src="hub/build.js"></script>
 <script>
 const NAT=window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins:{};
 // The game list. To add a game: add one entry here (folder = the game's folder, kebab-case).
@@ -214,15 +216,18 @@ const PROTOS=[
  ['minesweeper','Minesweeper','Logic grid with no-guess boards.','Puzzle'],['nonograms','Nonograms','Fill the grid to reveal a picture.','Puzzle'],
  ['snake','Snake','Eat, grow, and duel a computer snake.','Arcade'],
  ['runner','Dash Trail','3-lane runner through four themed worlds, quest levels.','Arcade']];
+// Develop/Maybe/Drop picks are Divy's own: only in the dev app and a local web server. Testers (Play app, public site) see "Preview games".
+const PICKS=window.FG_BUILD==='dev'||(window.FG_BUILD!=='play'&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)));
 const PK='freegames-picks',MONO=['#ff7a59','#3fe0d0','#ffd166','#b18cff','#7cf0a0'];
 const protoOK=new Set();
-const allGames=()=>[...GAMES,...PROTOS.map(([id,name,pitch,tag],i)=>({id,name,pitch,tags:[tag,'Prototype'],color:MONO[i%5]})).filter(g=>protoOK.has(g.id))];
+const allGames=()=>[...GAMES,...PROTOS.map(([id,name,pitch,tag],i)=>({id,name,pitch,tags:[tag,PICKS?'Prototype':'Preview'],color:MONO[i%5]})).filter(g=>protoOK.has(g.id))];
 let picks={};try{picks=JSON.parse(localStorage.getItem(PK))||{}}catch(e){}
 async function lab(){
  const have=await Promise.all(PROTOS.map(([id])=>fetch(id+'/index.html',{method:'HEAD'}).then(r=>r.ok).catch(()=>false)));
  if(!have.some(Boolean))return; $('lab').hidden=false;
+ if(!PICKS){$('labH').textContent='Preview games';$('labp').innerHTML='Early versions of new games. Play them and tell us what you think with <b>Feedback</b>.';$('lab').classList.add('tester')}
  PROTOS.forEach(([id],i)=>{if(have[i])protoOK.add(id)});chips();render();fillSelects();
- $('protos').innerHTML=PROTOS.map(([id,name,pitch,tag],i)=>`<div class="card${have[i]?'':' missing'}" data-p="${id}" data-id="${id}"><a class="hit" href="${have[i]?id+'/index.html':'#'}"><div class="mono" style="background:${MONO[i%5]}">${esc(name[0])}</div><div class="t"><b>${esc(name)}</b><p>${esc(pitch)}${have[i]?'':' (building...)'}</p><div class="tags"><span>${esc(tag)}</span><span>Prototype</span></div></div></a>${have[i]?acts(id,name):''}<div class="picks">${[['dev','Develop'],['maybe','Maybe'],['drop','Drop']].map(([v,l])=>`<button data-v="${v}" aria-pressed="${picks[id]===v}">${l}</button>`).join('')}</div></div>`).join('');
+ $('protos').innerHTML=PROTOS.map(([id,name,pitch,tag],i)=>`<div class="card${have[i]?'':' missing'}" data-p="${id}" data-id="${id}"><a class="hit" href="${have[i]?id+'/index.html':'#'}"><div class="mono" style="background:${MONO[i%5]}">${esc(name[0])}</div><div class="t"><b>${esc(name)}</b><p>${esc(pitch)}${have[i]?'':' (building...)'}</p><div class="tags"><span>${esc(tag)}</span><span>${PICKS?'Prototype':'Preview'}</span></div></div></a>${have[i]?acts(id,name):''}<div class="picks">${[['dev','Develop'],['maybe','Maybe'],['drop','Drop']].map(([v,l])=>`<button data-v="${v}" aria-pressed="${picks[id]===v}">${l}</button>`).join('')}</div></div>`).join('');
  $('protos').querySelectorAll('.picks button').forEach(b=>b.onclick=()=>{const id=b.closest('[data-p]').dataset.p;picks[id]=picks[id]===b.dataset.v?undefined:b.dataset.v;
   try{localStorage.setItem(PK,JSON.stringify(picks))}catch(e){}b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',picks[id]===x.dataset.v));sum()});
  sum()}
