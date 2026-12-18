@@ -1,0 +1,92 @@
+/* FreeGames core: shared look for every game built on core.js (menu, settings, dashboard, result).
+   Games draw with the theme variables below so every theme works. */
+@font-face{font-family:Fredoka;font-weight:500 700;font-display:swap;src:url(../hub/fonts/fredoka.woff2) format("woff2")}
+:root{--bg1:#0b5675;--bg2:#021823;--panel:#0c4a63;--panel2:#06293a;--line:#1d6683;--accent:#ff7a59;--accent-d:#b84a30;--on-accent:#2b0d05;
+ --accent2:#3fe0d0;--gold:#ffd166;--text:#e9fbff;--muted:#9fdcec;--good:#7cf0a0;--bad:#ff6b6b;
+ --p1:#ff7a59;--p2:#3fe0d0;--p3:#ffd166;--p4:#b18cff;--board:#0e3d52;--board2:#145a75;--shadow:rgba(0,0,0,.28);
+ --safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom);--safe-l:env(safe-area-inset-left);--safe-r:env(safe-area-inset-right)}
+html[data-theme=space]{--bg1:#2a1b5c;--bg2:#0a0620;--panel:#2b2168;--panel2:#15103a;--line:#4a3d9a;--accent:#ff6bd6;--accent-d:#a8378b;--on-accent:#2a0622;
+ --accent2:#7cf0ff;--gold:#ffe27a;--text:#f3eeff;--muted:#b9aee8;--board:#1d1650;--board2:#2c2373}
+html[data-theme=forest]{--bg1:#2f6b3a;--bg2:#0f2a16;--panel:#2c5a34;--panel2:#173a1f;--line:#47804f;--accent:#ffb347;--accent-d:#b9741c;--on-accent:#2e1800;
+ --accent2:#9be15d;--gold:#ffe066;--text:#f0ffe9;--muted:#b5d8a8;--board:#204a28;--board2:#2d6337}
+html[data-theme=candy]{--bg1:#ffe3ef;--bg2:#ffc6de;--panel:#ffffff;--panel2:#ffe9f2;--line:#f6b3cf;--accent:#ff5c8a;--accent-d:#c43263;--on-accent:#fff;
+ --accent2:#25b3a3;--gold:#f2a516;--text:#4a2340;--muted:#8a5b7e;--good:#1f9d55;--bad:#d93a3a;--board:#fff4f8;--board2:#ffd9e8;--shadow:rgba(120,40,80,.18)}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg2);height:100%}
+body{min-height:100%;font:500 16px/1.35 Fredoka,system-ui,sans-serif;color:var(--text);background:linear-gradient(var(--bg1),var(--bg2)) fixed;
+ -webkit-tap-highlight-color:transparent;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.fg-app{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding:calc(var(--safe-t) + 8px) calc(var(--safe-r) + 12px) calc(var(--safe-b) + 12px) calc(var(--safe-l) + 12px)}
+.fg-top{display:flex;align-items:center;gap:8px;height:48px;flex:none}
+.fg-top h1{flex:1;font-size:20px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fg-ib{width:44px;height:44px;border-radius:14px;background:var(--panel);display:grid;place-items:center;box-shadow:0 3px 0 var(--panel2);flex:none}
+.fg-ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.fg-ib.wide{width:auto;padding:0 12px;gap:4px;display:flex;align-items:center;font-weight:700;font-size:15px}
+.fg-ib:active{transform:translateY(2px);box-shadow:0 1px 0 var(--panel2)}
+.fg-screen{flex:1;display:flex;flex-direction:column;min-height:0;width:100%;max-width:720px;margin:0 auto}
+.fg-screen[hidden]{display:none}
+/* menu */
+.fg-brand{text-align:center;margin:10px 0 16px}
+.fg-logo{width:96px;height:96px;margin:0 auto 6px;display:grid;place-items:center}
+.fg-logo svg{width:100%;height:100%}
+.fg-brand h2{font-size:38px;font-weight:700;text-shadow:0 3px 0 var(--shadow)}
+.fg-brand p{color:var(--muted);margin-top:2px}
+.fg-field{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel2);border-radius:18px;padding:8px 8px 8px 16px;margin-bottom:10px}
+.fg-field>span{color:var(--muted);font-weight:600}
+.fg-seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:2px;flex-wrap:wrap;justify-content:flex-end}
+html[data-theme=candy] .fg-seg{background:var(--panel2)}
+.fg-seg button{padding:7px 12px;border-radius:11px;font-weight:700;font-size:15px;color:var(--text)}
+.fg-seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.fg-mode{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:16px 18px;border-radius:20px;margin-bottom:10px;
+ background:var(--panel);box-shadow:0 5px 0 var(--panel2)}
+.fg-mode b{font-size:21px;font-weight:700}
+.fg-mode small{color:var(--muted);font-size:14px;text-align:right}
+.fg-mode.hot{background:var(--accent);color:var(--on-accent);box-shadow:0 5px 0 var(--accent-d)}
+.fg-mode.hot small{color:var(--on-accent);opacity:.8}
+.fg-mode:active{transform:translateY(3px);box-shadow:0 2px 0 var(--panel2)}
+.fg-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--gold);color:#2b1d00;margin-left:8px;vertical-align:3px}
+.fg-how{background:var(--panel2);border-radius:18px;padding:12px 16px;margin-top:6px;color:var(--muted);font-size:15px}
+.fg-how summary{cursor:pointer;font-weight:700;color:var(--text)}
+.fg-how ul{padding-left:18px;margin-top:6px}.fg-how li{margin:4px 0}
+/* game */
+.fg-status{min-height:30px;text-align:center;font-weight:600;color:var(--muted);margin:4px 0 6px;font-size:17px}
+.fg-status b{color:var(--text)}
+.fg-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;position:relative}
+.fg-btn{padding:12px 22px;border-radius:16px;font-weight:700;font-size:18px;background:var(--panel);box-shadow:0 4px 0 var(--panel2)}
+.fg-btn.hot{background:var(--accent);color:var(--on-accent);box-shadow:0 4px 0 var(--accent-d)}
+.fg-btn:disabled{opacity:.45;cursor:default}
+.fg-btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--panel2)}
+/* sheets and modals */
+.fg-sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.fg-sheet[hidden]{display:none}
+.fg-sheet>div{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--panel);border-radius:26px 26px 0 0;padding:18px 18px calc(var(--safe-b) + 18px)}
+.fg-sheet h3{font-size:24px;font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.fg-sheet .fg-field{background:var(--panel2)}
+.fg-modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:20px}
+.fg-modal[hidden]{display:none}
+.fg-modal>div{background:var(--panel);border-radius:26px;padding:22px;width:100%;max-width:380px;text-align:center;box-shadow:0 8px 0 var(--panel2);animation:fgPop .25s ease-out}
+.fg-modal h3{font-size:30px;font-weight:700}
+.fg-modal p{color:var(--muted);margin:6px 0 16px}
+.fg-modal .fg-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@keyframes fgPop{from{transform:scale(.85);opacity:0}}
+.fg-toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 24px);transform:translateX(-50%);background:var(--panel2);color:var(--text);padding:10px 18px;border-radius:999px;font-weight:700;z-index:70;pointer-events:none;box-shadow:0 4px 12px var(--shadow)}
+/* dashboard */
+.fg-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:6px 0 14px}
+.fg-tile{background:var(--panel);border-radius:18px;padding:12px 14px;box-shadow:0 4px 0 var(--panel2)}
+.fg-tile b{display:block;font-size:28px;font-weight:700}
+.fg-tile span{color:var(--muted);font-size:14px}
+.fg-dash h4{font-size:18px;margin:14px 2px 8px}
+.fg-table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:18px;overflow:hidden;font-size:15px}
+.fg-table th,.fg-table td{padding:9px 10px;text-align:right}
+.fg-table th:first-child,.fg-table td:first-child{text-align:left}
+.fg-table th{color:var(--muted);font-weight:600;background:var(--panel2)}
+.fg-table tr+tr td{border-top:1px solid var(--panel2)}
+.fg-recent{list-style:none;padding:0}
+.fg-recent li{display:flex;justify-content:space-between;gap:8px;background:var(--panel);border-radius:14px;padding:9px 12px;margin-bottom:6px;font-size:15px}
+.fg-recent .w{color:var(--good)}.fg-recent .l{color:var(--bad)}.fg-recent .d{color:var(--muted)}
+.fg-empty{color:var(--muted);text-align:center;padding:20px}
+.fg-confetti{position:fixed;inset:0;pointer-events:none;z-index:65;overflow:hidden}
+.fg-confetti i{position:absolute;top:-12px;width:9px;height:14px;border-radius:3px;animation:fgFall 1.6s ease-in forwards}
+@keyframes fgFall{to{transform:translateY(110vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.fg-modal>div{animation:none}.fg-confetti{display:none}}
