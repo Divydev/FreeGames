@@ -83,3 +83,25 @@ If it is lost, Play Console can reset the upload key (Setup > App signing), so i
 
 - Upload key SHA-1: `29:21:55:1C:A3:8A:8F:F2:C6:88:11:CD:98:16:8F:A1:82:0A:54:35`
 - Upload key SHA-256: `AA:A0:47:A0:D2:B1:DD:EA:8D:AA:58:22:C6:94:92:BB:3D:34:9C:C9:B3:21:87:81:95:88:73:DA:1D:24:E3:F2`
+
+## Message for a new tester
+
+Add their Gmail to the "D-Endless testers" list first, then send (replace the placeholder):
+
+```
+Hi! I made a free games app, D-Endless Games, and I'd love you to try it.
+
+I've given access to: [their Gmail]
+(Please use this Gmail in the Play Store on your Android phone.)
+
+1. Tester guide (2 min read, with pictures):
+   https://divydev.github.io/FreeGames/hub/testers.html
+2. Join and install:
+   https://play.google.com/apps/internaltest/4701517607814444806
+   If Play says "Item not found", try again in 30 minutes.
+3. Play for about 10 minutes, then tap Feedback in the app and send it to me.
+
+Know someone who'd like to play too? Send me their Gmail and I'll add them.
+
+Thank you!
+```
