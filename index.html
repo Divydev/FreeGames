@@ -37,7 +37,8 @@ h2{font-size:26px;line-height:1.2;color:#fff;margin:40px 0 12px}
 ol{padding-left:24px;max-width:40em}li{margin:8px 0}b{color:#fff}
 #join{background:#0c4a63;border-radius:24px;padding:22px;margin-top:36px;box-shadow:0 5px 0 #06293a;scroll-margin-top:14px}
 #join h2{margin-top:0}
-#join iframe{width:100%;height:900px;border:0;border-radius:16px;background:#fff;margin-top:16px;display:block}
+#join iframe{width:100%;height:1120px;border:0;border-radius:16px;background:#fff;margin-top:16px;display:block}
+@media (max-width:640px){#join{padding:22px 10px}#join iframe{height:1340px}}
 dl{max-width:40em}dt{font-weight:700;color:#fff;margin-top:16px}
 a{color:#ffd166}
 footer{margin-top:44px;color:#9fdcec;font-size:15px}
@@ -83,7 +84,7 @@ footer{margin-top:44px;color:#9fdcec;font-size:15px}
 </div>
 <script>
 // Public link of the sign-up form (https://docs.google.com/forms/d/e/.../viewform). Empty = "opens soon".
-const FORM='';
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSeKeQQLulMLwTNk7v4RblKzSsBHiGZmua6mPs3zwmyDFe6Neg/viewform';
 if(FORM){const u=new URL(FORM);u.searchParams.set('embedded','true');const s=document.getElementById('signup');s.textContent='';
  const p=document.createElement('p'),a=document.createElement('a'),f=document.createElement('iframe');
  p.append('Fill in the form here, or ');a.href=FORM;a.target='_blank';a.rel='noopener';a.textContent='open it in its own page';p.append(a,'.');
