@@ -1,6 +1,6 @@
-# D-Endless Games
+# D-Nonstop Arcade
 
-Public pages for D-Endless Games, a free Android app with 14 finished games and 6 early previews. No ads, no sign-up, works offline.
+Public pages for D-Nonstop Arcade, a free Android app with 20 games. No ads, no sign-up, works offline.
 
 - Become a tester: https://divydev.github.io/FreeGames/
 - Message to share: https://divydev.github.io/FreeGames/share.html
